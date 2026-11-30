@@ -708,7 +708,7 @@ export const FamilyExplorerView: React.FC<FamilyExplorerViewProps> = ({
               onSelectPerson={(key) => handleOpenPerson(key)}
               onSwitchToTree={onSwitchToFullTree}
               isPrivacyRestricted={isPrivacyRestricted}
-              onUnlockFamilyMode={onUnlockFamilyMode}
+              onRequestFamilyUnlock={() => setIsFamilyPassModalOpen(true)}
             />
           </div>
 
@@ -769,6 +769,7 @@ export const FamilyExplorerView: React.FC<FamilyExplorerViewProps> = ({
         touchAction: 'pan-y'
       }}
     >
+      {renderFamilyPasswordModal()}
       {/* Top Sticky Breadcrumbs & Back Bar */}
       <div className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200/80 shadow-xs px-4 py-3">
         <div className="max-w-4xl mx-auto flex items-center justify-between gap-2">
@@ -1260,7 +1261,7 @@ export const FamilyExplorerView: React.FC<FamilyExplorerViewProps> = ({
               onSelectPerson={(key) => handleOpenPerson(key)}
               onSwitchToTree={onSwitchToFullTree}
               isPrivacyRestricted={isPrivacyRestricted}
-              onUnlockFamilyMode={onUnlockFamilyMode}
+              onRequestFamilyUnlock={() => setIsFamilyPassModalOpen(true)}
             />
           </div>
 

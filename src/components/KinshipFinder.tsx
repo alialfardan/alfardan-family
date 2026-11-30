@@ -34,7 +34,7 @@ interface KinshipFinderProps {
   onSelectPerson?: (key: string, opts?: { reveal?: boolean; center?: boolean }) => void;
   onSwitchToTree?: (key?: string) => void;
   isPrivacyRestricted?: boolean;
-  onUnlockFamilyMode?: () => void;
+  onRequestFamilyUnlock?: () => void;
 }
 
 type PerspectiveTab = 'paternal' | 'maternal' | 'cross' | 'inlaw' | null;
@@ -44,7 +44,7 @@ export const KinshipFinder: React.FC<KinshipFinderProps> = ({
   onSelectPerson,
   onSwitchToTree,
   isPrivacyRestricted = false,
-  onUnlockFamilyMode
+  onRequestFamilyUnlock
 }) => {
   const [keyA, setKeyA] = useState<string>('');
   const [keyB, setKeyB] = useState<string>('');
@@ -1169,10 +1169,10 @@ export const KinshipFinder: React.FC<KinshipFinderProps> = ({
                       تظهر الأسماء النسائية بصيغة <b>«كريمة [اسم والدها]»</b> للزوار، وتظهر كاملة عند تفعيل زر <b>«أنا من العائلة 🔒»</b>.
                     </span>
                   </div>
-                  {onUnlockFamilyMode && (
+                  {onRequestFamilyUnlock && (
                     <button
                       type="button"
-                      onClick={onUnlockFamilyMode}
+                      onClick={onRequestFamilyUnlock}
                       className="px-3.5 py-2 bg-amber-600 hover:bg-amber-700 text-white rounded-xl text-xs sm:text-sm font-bold cursor-pointer flex-shrink-0"
                     >
                       تفعيل أنا من العائلة 🔒

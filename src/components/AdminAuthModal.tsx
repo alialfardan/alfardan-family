@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
 import { X, Lock, Unlock, Shield, ShieldCheck, KeyRound, AlertCircle, LogOut } from 'lucide-react';
+import { signInWithEmailAndPassword, signOut } from 'firebase/auth';
+import { auth } from '../firebase/config';
 
 interface AdminAuthModalProps {
   isOpen: boolean;
@@ -10,10 +12,6 @@ interface AdminAuthModalProps {
   onShowToast?: (message: string) => void;
 }
 
-// Official Admin Credentials - Strictly Only These Are Permitted
-const REQUIRED_USERNAME = 'alfardan2026';
-const REQUIRED_PASSWORD = 'ali34112119ali';
-
 export const AdminAuthModal: React.FC<AdminAuthModalProps> = ({
   isOpen,
   onClose,
@@ -22,7 +20,7 @@ export const AdminAuthModal: React.FC<AdminAuthModalProps> = ({
   onDeauthorize,
   onShowToast,
 }) => {
-  const [username, setUsername] = useState('');
+  const [email, setEmail] = useState('');
   const [passcode, setPasscode] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [showPassword, setShowPassword] = useState(false);
@@ -36,31 +34,35 @@ export const AdminAuthModal: React.FC<AdminAuthModalProps> = ({
       .replace(/[۰-۹]/g, d => String(d.charCodeAt(0) - 1776))
       .trim();
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const inputUser = sanitizeCredential(username).toLowerCase();
+    const inputEmail = sanitizeCredential(email).toLowerCase();
     const inputPass = sanitizeCredential(passcode);
 
-    if (!inputUser || !inputPass) {
-      setError('يرجى إدخال اسم المستخدم وكلمة السر.');
+    if (!inputEmail || !inputPass) {
+      setError('البريد أو كلمة السر غير صحيحة');
       return;
     }
 
-    if (inputUser === REQUIRED_USERNAME && inputPass === REQUIRED_PASSWORD) {
+    try {
+      await signInWithEmailAndPassword(auth, inputEmail, inputPass);
       onAuthorize();
       setError(null);
       setPasscode('');
-      setUsername('');
+      setEmail('');
       if (onShowToast) {
         onShowToast('مرحباً بك! تم تسجيل الدخول بصلاحية المشرف وتفعيل المزامنة اللحظية.');
       }
       onClose();
-    } else {
-      setError('اسم المستخدم أو كلمة السر غير صحيحة.');
+    } catch {
+      setError('البريد أو كلمة السر غير صحيحة');
     }
   };
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
+    try {
+      await signOut(auth);
+    } catch {}
     onDeauthorize();
     if (onShowToast) {
       onShowToast('تم تسجيل الخروج والعودة إلى وضع الزائر (للمشاهدة فقط).');
@@ -148,21 +150,21 @@ export const AdminAuthModal: React.FC<AdminAuthModalProps> = ({
 
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                  اسم المستخدم:
+                  البريد الإلكتروني:
                 </label>
                 <input
-                  type="text"
+                  type="email"
                   dir="ltr"
                   autoCapitalize="none"
                   autoCorrect="off"
                   spellCheck={false}
-                  autoComplete="username"
-                  value={username}
+                  autoComplete="email"
+                  value={email}
                   onChange={e => {
-                    setUsername(e.target.value);
+                    setEmail(e.target.value);
                     setError(null);
                   }}
-                  placeholder="أدخل اسم المستخدم المصرح به"
+                  placeholder="أدخل البريد الإلكتروني للمشرف"
                   className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:border-transparent transition-all mb-3 font-mono text-left"
                   autoFocus
                 />

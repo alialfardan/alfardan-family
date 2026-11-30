@@ -66,6 +66,8 @@ import {
 } from './services/notificationService';
 import { WelcomeDisclaimerModal } from './components/WelcomeDisclaimerModal';
 import { CheckCircle2, AlertTriangle } from 'lucide-react';
+import { onAuthStateChanged, signOut } from 'firebase/auth';
+import { auth } from './firebase/config';
 
 export default function App() {
   // Family Data State
@@ -73,16 +75,15 @@ export default function App() {
   const [isSavingForPublish, setIsSavingForPublish] = useState<boolean>(false);
   const [hasUnsavedServerChanges, setHasUnsavedServerChanges] = useState<boolean>(false);
 
-  // Authorization State (Default: Visitor Mode / false)
-  const [isAuthorized, setIsAuthorized] = useState<boolean>(() => {
-    try {
-      if (localStorage.getItem('fardan_authorized') === 'true') return true;
-    } catch (_) {}
-    try {
-      if (sessionStorage.getItem('fardan_authorized') === 'true') return true;
-    } catch (_) {}
-    return false;
-  });
+  // Authorization State (Default: Visitor Mode / false, determined solely by onAuthStateChanged)
+  const [isAuthorized, setIsAuthorized] = useState<boolean>(false);
+
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, (user) => {
+      setIsAuthorized(!!user);
+    });
+    return () => unsubscribe();
+  }, []);
 
   // Family Member Unlocked Mode State (Default: false unless unlocked via password in localStorage)
   const [isFamilyMember, setIsFamilyMember] = useState<boolean>(() => {
@@ -489,13 +490,6 @@ export default function App() {
   const [isContactModalOpen, setIsContactModalOpen] = useState(false);
 
   const handleAuthorize = useCallback(() => {
-    setIsAuthorized(true);
-    try {
-      localStorage.setItem('fardan_authorized', 'true');
-    } catch (_) {}
-    try {
-      sessionStorage.setItem('fardan_authorized', 'true');
-    } catch (_) {}
     if (pendingArchivalModalCategoryRef.current) {
       const cat = pendingArchivalModalCategoryRef.current;
       pendingArchivalModalCategoryRef.current = null;
@@ -506,13 +500,7 @@ export default function App() {
   }, []);
 
   const handleDeauthorize = useCallback(() => {
-    setIsAuthorized(false);
-    try {
-      localStorage.removeItem('fardan_authorized');
-    } catch (_) {}
-    try {
-      sessionStorage.removeItem('fardan_authorized');
-    } catch (_) {}
+    signOut(auth).catch(() => {});
   }, []);
 
   // Toast Notification
