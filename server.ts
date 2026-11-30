@@ -1181,9 +1181,6 @@ async function startServer() {
         return res.status(400).json({ error: 'Invalid tree state' });
       }
       const { syncedFamilyData, updatedAt, filesWritten } = persistStateToTargetJsonFiles(state);
-      if (syncedFamilyData && filesWritten.length > 0) {
-        syncToFirestoreFromServer(syncedFamilyData).catch(() => {});
-      }
       const effectiveFilesWritten =
         filesWritten.length > 0
           ? filesWritten

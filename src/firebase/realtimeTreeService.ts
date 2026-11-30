@@ -400,12 +400,19 @@ export async function syncFamilyStateToCloud(state: FamilyState): Promise<void> 
     clearTimeout(pendingCloudWriteTimer);
   }
 
-  return new Promise((resolve) => {
+  return new Promise((resolve, reject) => {
     pendingCloudWriteTimer = setTimeout(async () => {
       pendingCloudWriteTimer = null;
       const targetState = latestPendingState;
-      if (!targetState || isFirestoreQuotaExhausted()) {
+      if (!targetState) {
         resolve();
+        return;
+      }
+      if (isFirestoreQuotaExhausted()) {
+        const quotaErr: any = new Error('Firestore quota exhausted');
+        quotaErr.code = 'resource-exhausted';
+        console.error('Firestore sync error:', quotaErr.code, quotaErr.message);
+        reject(quotaErr);
         return;
       }
 
@@ -473,17 +480,19 @@ export async function syncFamilyStateToCloud(state: FamilyState): Promise<void> 
         });
 
         const writePromise = setDoc(STATE_DOC_REF, payload, { merge: true });
-        const timeoutPromise = new Promise((_, reject) =>
-          setTimeout(() => reject(new Error('TIMEOUT_OR_BACKOFF')), 6000)
+        const timeoutPromise = new Promise((_, rejectTimeout) =>
+          setTimeout(() => rejectTimeout(new Error('TIMEOUT_OR_BACKOFF')), 6000)
         );
 
         await Promise.race([writePromise, timeoutPromise]);
+        resolve();
       } catch (err: any) {
+        console.error('Firestore sync error:', err?.code, err?.message);
         if (isQuotaError(err)) {
           tripFirestoreCircuitBreaker();
         }
+        reject(err);
       }
-      resolve();
     }, 25);
   });
 }

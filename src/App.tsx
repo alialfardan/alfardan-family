@@ -120,6 +120,7 @@ export default function App() {
   const isApplyingCloudUpdateRef = useRef(false);
   const lastImmediateSyncAtRef = useRef<number>(0);
   const isModalEditingRef = useRef<boolean>(false);
+  const hasInitializedCloudRef = useRef<boolean>(false);
 
   // Global fallback for any <img> tag whose /avatars/{key}.jpg is missing or fails to load:
   // Immediately falls back to local base64 backup or an inline SVG Data URI without making failed network requests.
@@ -206,11 +207,6 @@ export default function App() {
             Object.keys(next.photos || {}).length > Object.keys(unwrappedServer.photos || {}).length
           ) {
             next = mergeFamilyStates(unwrappedServer, next);
-            apiFetch('/api/save-family-data', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify(next)
-            }).catch(() => {});
           }
         }
         saveStateToStorage(next);
@@ -238,30 +234,22 @@ export default function App() {
     };
   }, []);
 
-  // 1. Initial Cloud Firestore Check & Real-time Live Subscription
+  // Seed Firestore only when isAuthorized is true, and only once per session
   useEffect(() => {
-    // Seed Firestore if empty
-    ensureCloudInitialized(familyState);
+    if (isAuthorized === true && !hasInitializedCloudRef.current) {
+      hasInitializedCloudRef.current = true;
+      ensureCloudInitialized(familyState);
+    }
+  }, [isAuthorized]);
 
+  // 1. Real-time Live Subscription from Cloud Firestore
+  useEffect(() => {
     // Subscribe to instant updates from Firestore (< 300ms latency across all browsers & domains)
     const unsubscribeState = subscribeToFamilyState((cloudUpdate) => {
       isApplyingCloudUpdateRef.current = true;
       setFamilyState(prev => {
-        const prevUpdated = prev.updatedAt || 0;
-        const cloudUpdated = cloudUpdate.updatedAt || 0;
         const nextMergedState = mergeFamilyStates(prev, cloudUpdate);
         saveStateToStorage(nextMergedState);
-
-        // If cloud update is newer than local/server, mirror to /api/save-family-data so server JSON & GitHub stay in sync
-        if (cloudUpdated > prevUpdated && Date.now() - lastImmediateSyncAtRef.current > 2000) {
-          lastImmediateSyncAtRef.current = cloudUpdated;
-          apiFetch('/api/save-family-data', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(nextMergedState)
-          }).catch(() => {});
-        }
-
         return nextMergedState;
       });
     });
@@ -703,10 +691,12 @@ export default function App() {
     });
 
     // 2. Direct instant write to Firebase Firestore
-    syncFamilyStateToCloud(stampedState).catch(err => {
+    syncFamilyStateToCloud(stampedState).catch((err: any) => {
       console.warn('Immediate cloud sync error:', err);
+      const errCode = err?.code || err?.message || 'unknown';
+      showToast(`فشل الحفظ في السحابة: ${errCode}`, 'warning');
     });
-  }, []);
+  }, [showToast]);
 
   // Admin Toggle for Women's Privacy Mode (persisted in initialTreeData.json, Firestore, and GitHub)
   const handleTogglePrivacyMode = useCallback((enabled: boolean) => {
