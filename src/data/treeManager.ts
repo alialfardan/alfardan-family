@@ -1,5 +1,6 @@
 import initialData from './initialTreeData.json';
 import { RawTreeNode, AddedMember, MemberOverrides, FamilyState, ProcessedPerson, ArchivalPhoto, MotherInfo, SpouseInfo, ContactInfo, NotableFigure } from '../types/family';
+import { getAuthHeaders } from '../utils/apiClient';
 
 export const RAW_TREE: RawTreeNode = initialData.treeData as unknown as RawTreeNode;
 export const DEFAULT_FAMILY_DATA: FamilyState = initialData.familyData as unknown as FamilyState;
@@ -832,9 +833,10 @@ export async function uploadMemberAvatarToDisk(key: string, dataUrl: string): Pr
   }
   if (typeof window === 'undefined') return fallbackCleanPath;
   try {
+    const authHeaders = await getAuthHeaders();
     const res = await fetch('/api/upload-avatar', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...authHeaders },
       body: JSON.stringify({ key, dataUrl })
     });
     if (res.ok) {
@@ -862,9 +864,10 @@ export async function deleteMemberAvatarFromDisk(key: string): Promise<boolean> 
   }
   if (typeof window === 'undefined') return false;
   try {
+    const authHeaders = await getAuthHeaders();
     const res = await fetch('/api/delete-avatar', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...authHeaders },
       body: JSON.stringify({ key })
     });
     return res.ok;
@@ -923,9 +926,10 @@ export async function saveTreeToDisk(
         updatedAt: normalizeTimestamp(state.updatedAt) || Date.now()
       }
     };
+    const authHeaders = await getAuthHeaders();
     const res = await fetch('/api/save-tree', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...authHeaders },
       body: JSON.stringify(fullPayload)
     });
     if (res.ok) {

@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { X, Download, Upload, RotateCcw, ShieldCheck, Github, Globe, CheckCircle2, AlertCircle, Loader2, KeyRound } from 'lucide-react';
 import { FamilyState } from '../types/family';
-import { apiFetch } from '../utils/apiClient';
+import { apiFetch, getAuthHeaders } from '../utils/apiClient';
 import { RAW_TREE, deduplicateMembers } from '../data/treeManager';
 
 export const GITHUB_PAT_STORAGE_KEY = 'fardan_github_pat';
@@ -46,9 +46,15 @@ export const BackupModal: React.FC<BackupModalProps> = ({
       storedToken = localStorage.getItem(GITHUB_PAT_STORAGE_KEY) || '';
     } catch {}
 
-    apiFetch('/api/github-sync-status', {
-      headers: storedToken ? { 'X-GitHub-Token': storedToken } : undefined
-    })
+    getAuthHeaders()
+      .then(authHeaders =>
+        apiFetch('/api/github-sync-status', {
+          headers: {
+            ...authHeaders,
+            ...(storedToken ? { 'X-GitHub-Token': storedToken } : {})
+          }
+        })
+      )
       .then(r => r.json())
       .then(data => {
         if (data) {
@@ -97,10 +103,12 @@ export const BackupModal: React.FC<BackupModalProps> = ({
         }
       }
 
+      const authHeaders = await getAuthHeaders();
       const res = await apiFetch('/api/publish-to-github', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
+          ...authHeaders,
           ...(activeToken ? { 'X-GitHub-Token': activeToken } : {})
         },
         body: JSON.stringify({

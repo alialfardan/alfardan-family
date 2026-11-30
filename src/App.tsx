@@ -55,7 +55,7 @@ import { AddEditArchivalPhotoModal } from './components/AddEditArchivalPhotoModa
 import { FaceCropModal } from './components/FaceCropModal';
 import { AvatarGalleryModal } from './components/AvatarGalleryModal';
 import { ContactCreditsModal } from './components/ContactCreditsModal';
-import { apiFetch, isStaticProductionHost } from './utils/apiClient';
+import { apiFetch, isStaticProductionHost, getAuthHeaders } from './utils/apiClient';
 import { fastCompressAvatar } from './utils/imageDownload';
 import {
   getNotificationPermission,
@@ -1380,7 +1380,9 @@ export default function App() {
       return nextState;
     });
 
-    apiFetch('/api/publish-to-github', { method: 'POST' }).catch(() => {});
+    getAuthHeaders()
+      .then(headers => apiFetch('/api/publish-to-github', { method: 'POST', headers }))
+      .catch(() => {});
     showToast('تم حذف الصورة/الوثيقة ومزامنة التحديث على جميع المواقع بنجاح');
   };
 
@@ -1421,7 +1423,9 @@ export default function App() {
       return nextState;
     });
 
-    apiFetch('/api/publish-to-github', { method: 'POST' }).catch(() => {});
+    getAuthHeaders()
+      .then(headers => apiFetch('/api/publish-to-github', { method: 'POST', headers }))
+      .catch(() => {});
     showToast(`تم حفظ وتثبيت بيانات «${figure.name}» ومزامنتها في جميع المواقع بنجاح 🌿`);
   }, [isAuthorized, familyState.updatedAt, getMonotonicTimestamp, persistAndSyncImmediately, showToast]);
 
@@ -1470,7 +1474,9 @@ export default function App() {
       return nextState;
     });
 
-    apiFetch('/api/publish-to-github', { method: 'POST' }).catch(() => {});
+    getAuthHeaders()
+      .then(headers => apiFetch('/api/publish-to-github', { method: 'POST', headers }))
+      .catch(() => {});
     showToast('تم تثبيت حذف الشخصية من أعلام العائلة ومزامنة التحديث في جميع المواقع بنجاح');
   }, [isAuthorized, familyState.updatedAt, getMonotonicTimestamp, persistAndSyncImmediately, showToast]);
 
@@ -1745,9 +1751,10 @@ export default function App() {
 
     // Save to initialTreeData.json so it bakes into git commits and GitHub releases
     try {
+      const authHeaders = await getAuthHeaders();
       await apiFetch('/api/save-family-data', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...authHeaders },
         body: JSON.stringify({ ...familyState, contactInfo: resolved })
       });
     } catch (e) {
@@ -1804,10 +1811,12 @@ export default function App() {
         storedToken = localStorage.getItem(GITHUB_PAT_STORAGE_KEY) || '';
       } catch {}
 
+      const authHeaders = await getAuthHeaders();
       const pubRes = await apiFetch('/api/publish-to-github', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
+          ...authHeaders,
           ...(storedToken ? { 'X-GitHub-Token': storedToken } : {})
         },
         body: JSON.stringify({

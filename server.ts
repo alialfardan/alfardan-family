@@ -47,16 +47,78 @@ function computeGitBlobSha(buf: Buffer): string {
 
 // Initialize server-side Firestore client so backend API saves also guarantee instant Firestore metadata sync
 let serverDb: ReturnType<typeof getFirestore> | null = null;
+let firebaseApiKey = '';
 try {
   setLogLevel('silent');
   const cfgPath = path.resolve(__dirname, 'firebase-applet-config.json');
   if (fs.existsSync(cfgPath)) {
     const cfg = JSON.parse(fs.readFileSync(cfgPath, 'utf-8'));
+    firebaseApiKey = typeof cfg.apiKey === 'string' ? cfg.apiKey.trim() : '';
     const fbApp = getApps().length > 0 ? getApp() : initializeApp(cfg);
     serverDb = cfg.firestoreDatabaseId ? getFirestore(fbApp, cfg.firestoreDatabaseId) : getFirestore(fbApp);
   }
 } catch (e) {
   console.warn('Server Firestore init notice:', e);
+}
+
+const ADMIN_UIDS = ['QdqekX7KB4R1wpetifX3o7h5xgd2'];
+const TOKEN_CACHE_TTL_MS = 5 * 60 * 1000;
+const verifiedTokenCache = new Map<string, { isAdmin: boolean; expiresAt: number }>();
+
+async function requireAdmin(req: express.Request, res: express.Response, next: express.NextFunction) {
+  try {
+    const authHeader = req.headers.authorization;
+    if (!authHeader || typeof authHeader !== 'string' || !authHeader.startsWith('Bearer ')) {
+      return res.status(401).json({ error: 'UNAUTHORIZED' });
+    }
+    const token = authHeader.slice(7).trim();
+    if (!token) {
+      return res.status(401).json({ error: 'UNAUTHORIZED' });
+    }
+
+    const now = Date.now();
+    const cached = verifiedTokenCache.get(token);
+    if (cached && now < cached.expiresAt) {
+      if (cached.isAdmin) {
+        return next();
+      }
+      return res.status(401).json({ error: 'UNAUTHORIZED' });
+    }
+
+    if (!firebaseApiKey) {
+      return res.status(401).json({ error: 'UNAUTHORIZED' });
+    }
+
+    const verifyRes = await fetch(
+      `https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${encodeURIComponent(firebaseApiKey)}`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ idToken: token })
+      }
+    );
+
+    if (!verifyRes.ok) {
+      return res.status(401).json({ error: 'UNAUTHORIZED' });
+    }
+
+    const data: any = await verifyRes.json();
+    const localId = data?.users?.[0]?.localId;
+    const isAdmin = typeof localId === 'string' && ADMIN_UIDS.includes(localId);
+
+    verifiedTokenCache.set(token, {
+      isAdmin,
+      expiresAt: now + TOKEN_CACHE_TTL_MS
+    });
+
+    if (!isAdmin) {
+      return res.status(401).json({ error: 'UNAUTHORIZED' });
+    }
+
+    return next();
+  } catch {
+    return res.status(401).json({ error: 'UNAUTHORIZED' });
+  }
 }
 
 function sanitizeForFirestore(obj: any): any {
@@ -370,6 +432,9 @@ async function startServer() {
 
     if (trimmed.startsWith('/avatars/')) {
       const cleanFile = trimmed.split('?')[0].replace(/^\/avatars\//, '');
+      if (!/^[a-zA-Z0-9_-]+\.(jpg|jpeg|png|webp)$/.test(cleanFile)) {
+        return { cleanPath: null, filesWritten };
+      }
       const sourcePath = path.join(avatarsDir, cleanFile);
       const targetFilename = `${cleanKey}.jpg`;
       const relTargetPath = `public/avatars/${targetFilename}`;
@@ -1035,7 +1100,7 @@ async function startServer() {
   }
 
   // 1. API: Upload Avatar — saves file directly to public/avatars/[key].jpg and records /avatars/[key].jpg?v=[timestamp] in JSON files
-  app.post('/api/upload-avatar', (req, res) => {
+  app.post('/api/upload-avatar', requireAdmin, (req, res) => {
     try {
       const { key, dataUrl } = req.body;
       if (!key || !dataUrl) {
@@ -1119,7 +1184,7 @@ async function startServer() {
   });
 
   // 1b. API: Delete Avatar — permanently deletes public/avatars/[key].jpg and removes photos[key] from JSON files
-  app.post('/api/delete-avatar', (req, res) => {
+  app.post('/api/delete-avatar', requireAdmin, (req, res) => {
     try {
       const { key } = req.body || {};
       if (!key || typeof key !== 'string') {
@@ -1199,9 +1264,9 @@ async function startServer() {
     }
   };
 
-  app.post('/api/save-tree', handleSaveTreeEndpoint);
-  app.post('/__save_tree_to_disk', handleSaveTreeEndpoint);
-  app.post('/api/save-family-data', handleSaveTreeEndpoint);
+  app.post('/api/save-tree', requireAdmin, handleSaveTreeEndpoint);
+  app.post('/__save_tree_to_disk', requireAdmin, handleSaveTreeEndpoint);
+  app.post('/api/save-family-data', requireAdmin, handleSaveTreeEndpoint);
 
   // Real-time Server-Side Firestore Listener
   if (serverDb) {
@@ -1274,7 +1339,7 @@ async function startServer() {
   });
 
   // 5. API: Direct Admin Sync & Publish to GitHub via GitHub REST API (alialfardan/alfardan-family main branch)
-  app.post('/api/publish-to-github', async (req, res) => {
+  app.post('/api/publish-to-github', requireAdmin, async (req, res) => {
     try {
       const body = req.body || {};
       const headerToken = req.headers['x-github-token'] as string | undefined;
@@ -1324,7 +1389,7 @@ async function startServer() {
   });
 
   // 6. API: Save GitHub Token and immediately push all changed files to GitHub
-  app.post('/api/save-github-token', async (req, res) => {
+  app.post('/api/save-github-token', requireAdmin, async (req, res) => {
     try {
       const { token } = req.body || {};
       if (!token || typeof token !== 'string' || !token.trim()) {
@@ -1354,7 +1419,7 @@ async function startServer() {
   });
 
   // 7. API: Get GitHub sync status (comparing local disk files with GitHub main branch)
-  app.get('/api/github-sync-status', async (req, res) => {
+  app.get('/api/github-sync-status', requireAdmin, async (req, res) => {
     try {
       const headerToken = req.headers['x-github-token'] as string | undefined;
       if (headerToken && headerToken.trim() && !getGitHubToken()) {
@@ -1417,14 +1482,22 @@ async function startServer() {
 
   app.use('/avatars', (req, res, next) => {
     try {
-      const cleanRel = decodeURIComponent(req.path.replace(/^\//, ''));
+      const rawPath = req.path || '';
+      const rawUrl = req.url || '';
+      const decodedPath = decodeURIComponent(rawPath);
+      if (rawPath.includes('..') || rawUrl.includes('..') || decodedPath.includes('..')) {
+        return res.status(400).send('Bad Request');
+      }
+      const cleanRel = decodedPath.replace(/^\//, '');
       const fullPath = path.join(avatarsDir, cleanRel);
       if (!fs.existsSync(fullPath)) {
         res.setHeader('Content-Type', 'image/svg+xml; charset=utf-8');
         res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
         return res.status(200).send(FALLBACK_AVATAR_SVG);
       }
-    } catch {}
+    } catch {
+      return res.status(400).send('Bad Request');
+    }
     next();
   }, express.static(avatarsDir));
 
