@@ -36,6 +36,11 @@ import {
   markPhotoDeletedForCloud,
   clearPhotoDeletedForCloud
 } from './firebase/treeService';
+import {
+  saveAvatarToCloud,
+  deleteAvatarFromCloud,
+  subscribeToCloudAvatars
+} from './firebase/avatarStore';
 import { Navbar } from './components/Navbar';
 import { TreeCanvas } from './components/TreeCanvas';
 import { BranchLegend } from './components/BranchLegend';
@@ -72,8 +77,16 @@ import { auth } from './firebase/config';
 export default function App() {
   // Family Data State
   const [familyState, setFamilyState] = useState<FamilyState>(() => loadSavedState());
+  const [cloudAvatars, setCloudAvatars] = useState<Record<string, string>>({});
   const [isSavingForPublish, setIsSavingForPublish] = useState<boolean>(false);
   const [hasUnsavedServerChanges, setHasUnsavedServerChanges] = useState<boolean>(false);
+
+  useEffect(() => {
+    const unsubscribe = subscribeToCloudAvatars((avatars) => {
+      setCloudAvatars(avatars);
+    });
+    return () => unsubscribe();
+  }, []);
 
   // Authorization State (Default: Visitor Mode / false, determined solely by onAuthStateChanged)
   const [isAuthorized, setIsAuthorized] = useState<boolean>(false);
@@ -386,8 +399,23 @@ export default function App() {
 
   // Compute Processed Registry
   const registry = useMemo(() => {
-    return buildFamilyRegistry(familyState);
-  }, [familyState]);
+    const resolvedPhotos: Record<string, string> = {};
+    if (familyState.photos && typeof familyState.photos === 'object') {
+      for (const [k, v] of Object.entries(familyState.photos)) {
+        if (typeof v === 'string' && v.startsWith('cloud:')) {
+          if (cloudAvatars[k]) {
+            resolvedPhotos[k] = cloudAvatars[k];
+          }
+        } else {
+          resolvedPhotos[k] = v;
+        }
+      }
+    }
+    return buildFamilyRegistry({
+      ...familyState,
+      photos: resolvedPhotos
+    });
+  }, [familyState, cloudAvatars]);
 
   // Primary founding Fardan (son of Abdulhussain ot2, father of Mohammad o4 & Hussain o15)
   const mainFardanKey = useMemo(() => {
@@ -711,7 +739,7 @@ export default function App() {
   }, [isAuthorized, persistAndSyncImmediately, showToast]);
 
   // Add / Edit submission
-  const handleAddEditSubmit = (data: {
+  const handleAddEditSubmit = async (data: {
     name: string;
     gender: 'm' | 'f';
     year: number | null;
@@ -734,6 +762,59 @@ export default function App() {
       const newMemberKey = 'a' + newId;
       const hasPhoto = Boolean(data.photo && typeof data.photo === 'string' && data.photo.trim());
       const vNow = getMonotonicTimestamp(familyState);
+
+      if (isStaticProductionHost()) {
+        let cloudPhotoValue: string | undefined = undefined;
+        if (hasPhoto && data.photo) {
+          try {
+            await saveAvatarToCloud(newMemberKey, data.photo);
+            cloudPhotoValue = `cloud:${newMemberKey}?v=${vNow}`;
+            clearFailedAvatarUrl(newMemberKey);
+            clearFailedAvatarUrl(cloudPhotoValue);
+            clearPhotoDeletedForCloud(newMemberKey);
+          } catch (err: any) {
+            const errCode = err?.code || err?.message || 'unknown';
+            showToast(`فشل رفع الصورة: ${errCode}`, 'warning');
+          }
+        }
+
+        lastImmediateSyncAtRef.current = Date.now();
+        setFamilyState(prev => {
+          const nextTs = getMonotonicTimestamp(prev);
+          const newMember: AddedMember = {
+            id: newId,
+            name: data.name,
+            gender: data.gender,
+            year: data.year,
+            birthDate: data.birthDate,
+            note: data.note,
+            parent: data.parentKey,
+            isDeceased: data.isDeceased,
+            deathYear: data.deathYear,
+            at: nextTs,
+            del: false,
+            motherInfo: data.motherInfo || undefined
+          };
+          const nextState: FamilyState = {
+            ...prev,
+            members: deduplicateMembers([...prev.members, newMember]),
+            photos: cloudPhotoValue ? { ...prev.photos, [newMemberKey]: cloudPhotoValue } : prev.photos,
+            mothers: data.motherInfo ? { ...(prev.mothers || {}), [newMemberKey]: data.motherInfo } : prev.mothers,
+            updatedAt: nextTs
+          };
+          persistAndSyncImmediately(nextState);
+          saveStateToStorage(nextState);
+          return nextState;
+        });
+
+        setExpandedKeys(prev => new Set(prev).add(data.parentKey));
+        setSelectedKey(newMemberKey);
+        setIsDrawerOpen(true);
+        setAddEditModal({ isOpen: false, mode: 'add', targetKey: '' });
+        showToast(`تمت إضافة «${data.name}» وحفظها فوراً في ملفات المشروع و Firebase 🌿`);
+        return;
+      }
+
       const cleanAvatarPath = hasPhoto ? `/avatars/${newMemberKey}.jpg?v=${vNow}` : undefined;
 
       if (hasPhoto && data.photo) {
@@ -801,6 +882,128 @@ export default function App() {
         (finalPhoto.startsWith('data:image/') || finalPhoto !== existingPhoto)
       );
       const vNow = getMonotonicTimestamp(familyState);
+
+      if (isStaticProductionHost()) {
+        let cloudPhotoValue: string | null = null;
+        if (isPhotoExplicitlyRemoved) {
+          markPhotoDeletedForCloud(key);
+          deleteMemberAvatarFromDisk(key).catch(() => {});
+          deleteAvatarFromCloud(key).catch(() => {});
+        } else if (isNewOrUpdatedPhoto && finalPhoto) {
+          try {
+            await saveAvatarToCloud(key, finalPhoto);
+            cloudPhotoValue = `cloud:${key}?v=${vNow}`;
+            clearFailedAvatarUrl(key);
+            clearFailedAvatarUrl(cloudPhotoValue);
+            clearPhotoDeletedForCloud(key);
+          } catch (err: any) {
+            const errCode = err?.code || err?.message || 'unknown';
+            showToast(`فشل رفع الصورة: ${errCode}`, 'warning');
+            cloudPhotoValue = null;
+          }
+        }
+
+        lastImmediateSyncAtRef.current = Date.now();
+
+        if (key.startsWith('a')) {
+          const memberId = key.slice(1);
+          setFamilyState(prev => {
+            const nextTs = getMonotonicTimestamp(prev);
+            const nextPhotos = { ...(prev.photos || {}) };
+            if (isPhotoExplicitlyRemoved) {
+              delete nextPhotos[key];
+            } else if (isNewOrUpdatedPhoto) {
+              if (cloudPhotoValue) {
+                nextPhotos[key] = cloudPhotoValue;
+              }
+            } else if (finalPhoto) {
+              nextPhotos[key] = finalPhoto;
+            }
+
+            const nextState: FamilyState = {
+              ...prev,
+              members: prev.members.map(m =>
+                m.id === memberId
+                  ? {
+                      ...m,
+                      name: data.name,
+                      gender: data.gender,
+                      year: data.year,
+                      birthDate: data.birthDate,
+                      note: data.note,
+                      parent: data.parentKey,
+                      isDeceased: data.isDeceased,
+                      deathYear: data.deathYear,
+                      motherInfo: data.motherInfo ? data.motherInfo : clearedMotherMarker,
+                      at: nextTs
+                    }
+                  : m
+              ),
+              photos: nextPhotos,
+              mothers: {
+                ...(prev.mothers || {}),
+                [key]: data.motherInfo ? data.motherInfo : clearedMotherMarker
+              },
+              updatedAt: nextTs
+            };
+            persistAndSyncImmediately(nextState, {
+              deletedPhotoKeys: isPhotoExplicitlyRemoved ? [key] : [],
+              replacePhotos: true
+            });
+            saveStateToStorage(nextState);
+            return nextState;
+          });
+        } else {
+          setFamilyState(prev => {
+            const nextTs = getMonotonicTimestamp(prev);
+            const ov: MemberOverrides = {
+              ...(prev.over[key] || {}),
+              name: data.name,
+              gender: data.gender,
+              year: data.year,
+              birthDate: data.birthDate,
+              note: data.note,
+              parent: data.parentKey,
+              isDeceased: data.isDeceased,
+              deathYear: data.deathYear,
+              motherInfo: data.motherInfo ? data.motherInfo : clearedMotherMarker,
+              at: nextTs
+            };
+            const nextPhotos = { ...(prev.photos || {}) };
+            if (isPhotoExplicitlyRemoved) {
+              delete nextPhotos[key];
+            } else if (isNewOrUpdatedPhoto) {
+              if (cloudPhotoValue) {
+                nextPhotos[key] = cloudPhotoValue;
+              }
+            } else if (finalPhoto) {
+              nextPhotos[key] = finalPhoto;
+            }
+
+            const nextState: FamilyState = {
+              ...prev,
+              over: { ...prev.over, [key]: ov },
+              photos: nextPhotos,
+              mothers: {
+                ...(prev.mothers || {}),
+                [key]: data.motherInfo ? data.motherInfo : clearedMotherMarker
+              },
+              updatedAt: nextTs
+            };
+            persistAndSyncImmediately(nextState, {
+              deletedPhotoKeys: isPhotoExplicitlyRemoved ? [key] : [],
+              replacePhotos: true
+            });
+            saveStateToStorage(nextState);
+            return nextState;
+          });
+        }
+
+        setAddEditModal({ isOpen: false, mode: 'edit', targetKey: '' });
+        showToast(`تم تحديث «${data.name}» وحفظها فوراً في ملفات المشروع و Firebase 🌿`);
+        return;
+      }
+
       const cleanAvatarPath = isPhotoExplicitlyRemoved
         ? ''
         : (finalPhoto ? (isNewOrUpdatedPhoto ? `/avatars/${key}.jpg?v=${vNow}` : finalPhoto) : '');
@@ -1097,6 +1300,9 @@ export default function App() {
     if (!targetKey) return;
     markPhotoDeletedForCloud(targetKey);
     deleteMemberAvatarFromDisk(targetKey).catch(() => {});
+    if (isStaticProductionHost()) {
+      deleteAvatarFromCloud(targetKey).catch(() => {});
+    }
 
     setFamilyState(prev => {
       const nextTs = getMonotonicTimestamp(prev);
@@ -1119,6 +1325,28 @@ export default function App() {
   const handleSelectGalleryPhoto = async (url: string) => {
     if (!avatarGalleryModal.targetKey) return;
     const key = avatarGalleryModal.targetKey;
+
+    if (isStaticProductionHost()) {
+      clearFailedAvatarUrl(key);
+      clearFailedAvatarUrl(url);
+      clearPhotoDeletedForCloud(key);
+
+      setFamilyState(prev => {
+        const nextTs = getMonotonicTimestamp(prev);
+        const nextState: FamilyState = {
+          ...prev,
+          photos: { ...(prev.photos || {}), [key]: url },
+          updatedAt: nextTs
+        };
+        persistAndSyncImmediately(nextState, { replacePhotos: true });
+        saveStateToStorage(nextState);
+        return nextState;
+      });
+
+      showToast(`تم تعيين الصورة لـ «${avatarGalleryModal.memberName}» وحفظها في public/avatars/ بنجاح`, 'success');
+      return;
+    }
+
     const vNow = getMonotonicTimestamp(familyState);
     const cleanAvatarPath = `/avatars/${key}.jpg?v=${vNow}`;
     clearFailedAvatarUrl(key);
@@ -1188,6 +1416,39 @@ export default function App() {
     if (!faceCropModal.targetKey) return;
     const key = faceCropModal.targetKey;
     const vNow = getMonotonicTimestamp(familyState);
+
+    if (isStaticProductionHost()) {
+      try {
+        await saveAvatarToCloud(key, croppedDataUrl);
+      } catch (err: any) {
+        const errCode = err?.code || err?.message || 'unknown';
+        showToast(`فشل رفع الصورة: ${errCode}`, 'warning');
+        return;
+      }
+
+      const cloudPhotoValue = `cloud:${key}?v=${vNow}`;
+      clearFailedAvatarUrl(key);
+      clearFailedAvatarUrl(cloudPhotoValue);
+      clearPhotoDeletedForCloud(key);
+      lastImmediateSyncAtRef.current = Date.now();
+
+      setFamilyState(prev => {
+        const nextTs = getMonotonicTimestamp(prev);
+        const nextState: FamilyState = {
+          ...prev,
+          photos: { ...(prev.photos || {}), [key]: cloudPhotoValue },
+          updatedAt: nextTs
+        };
+        persistAndSyncImmediately(nextState, { replacePhotos: true });
+        saveStateToStorage(nextState);
+        return nextState;
+      });
+
+      setFaceCropModal({ isOpen: false, imageSrc: '', targetKey: '', memberName: '' });
+      showToast('تم حفظ الصورة في مجلد public/avatars/ وتحديث ملفات المشروع و Firebase فوراً 🌿', 'success');
+      return;
+    }
+
     const cleanAvatarPath = `/avatars/${key}.jpg?v=${vNow}`;
 
     // 1. Immediately write physical .jpg file to public/avatars/[key].jpg on disk

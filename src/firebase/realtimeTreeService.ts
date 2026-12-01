@@ -423,7 +423,7 @@ export async function syncFamilyStateToCloud(state: FamilyState): Promise<void> 
         const compactPhotos: Record<string, string> = {};
         for (const [k, v] of Object.entries(targetState.photos || {})) {
           if (typeof v !== 'string') continue;
-          if (v === '' || v.startsWith('/avatars/') || v.startsWith('http://') || v.startsWith('https://')) {
+          if (v === '' || v.startsWith('/avatars/') || v.startsWith('http://') || v.startsWith('https://') || v.startsWith('cloud:')) {
             compactPhotos[k] = v;
           }
         }

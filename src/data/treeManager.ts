@@ -965,7 +965,7 @@ export function saveStateToStorage(state: FamilyState): void {
     if (state.photos && typeof state.photos === 'object') {
       for (const [k, v] of Object.entries(state.photos)) {
         if (typeof v === 'string') {
-          if (v === '' || v.startsWith('/avatars/')) {
+          if (v === '' || v.startsWith('/avatars/') || v.startsWith('cloud:')) {
             compactPhotos[k] = v;
           } else if (v.startsWith('data:image/') && v.length < 150000) {
             compactPhotos[k] = v;

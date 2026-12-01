@@ -1,23 +1,39 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+
+    function isAdmin() {
+      return request.auth != null
+        && request.auth.uid in ['QdqekX7KB4R1wpetifX3o7h5xgd2'];
+    }
+
     match /family_tree/{docId} {
-      allow read, write: if true;
+      allow read: if true;
+      allow write: if isAdmin();
     }
     match /archival_photos/{docId} {
-      allow read, write: if true;
+      allow read: if true;
+      allow write: if isAdmin();
     }
     match /notable_figures/{docId} {
-      allow read, write: if true;
+      allow read: if true;
+      allow write: if isAdmin();
     }
     match /settings/{docId} {
-      allow read, write: if true;
+      allow read: if true;
+      allow write: if isAdmin();
     }
     match /notifications/{docId} {
-      allow read, write: if true;
+      allow read: if true;
+      allow write: if isAdmin();
     }
-    match /test/{docId} {
-      allow read, write: if true;
+    match /member_avatars/{docId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /{other=**} {
+      allow read, write: if isAdmin();
     }
   }
 }
