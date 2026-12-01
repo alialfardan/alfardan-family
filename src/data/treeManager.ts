@@ -240,6 +240,14 @@ function getAvatarUrlVersion(url?: string): number {
   return m ? parseInt(m[1], 10) || 0 : 0;
 }
 
+export function getPhotoVersion(url?: string): number {
+  if (!url || typeof url !== 'string') return 0;
+  const m = url.match(/[?&]v=(\d+)/);
+  if (m) return parseInt(m[1], 10) || 0;
+  if (url.trim().startsWith('data:image/')) return Number.MAX_SAFE_INTEGER;
+  return 0;
+}
+
 const DEAD_PHOTO_KEYS = new Set([
   '1', '2', '33b3fde3-0f05-44d6-9aad-af4eadc51ce9'
 ]);
@@ -635,6 +643,38 @@ export function mergeFamilyStates(
     }
   }
 
+  const mergedDeletedPhotos: Record<string, number> = {};
+  for (const [k, ts] of Object.entries(DEFAULT_FAMILY_DATA.deletedPhotos || {})) {
+    if (typeof ts === 'number' && ts > 0) mergedDeletedPhotos[k] = ts;
+  }
+  for (const [k, ts] of Object.entries(base.deletedPhotos || {})) {
+    if (typeof ts === 'number' && ts > (mergedDeletedPhotos[k] || 0)) mergedDeletedPhotos[k] = ts;
+  }
+  for (const [k, ts] of Object.entries(incoming.deletedPhotos || {})) {
+    if (typeof ts === 'number' && ts > (mergedDeletedPhotos[k] || 0)) mergedDeletedPhotos[k] = ts;
+  }
+
+  const mergedDeletedArchivalIds: Record<string, number> = {};
+  for (const [id, ts] of Object.entries(DEFAULT_FAMILY_DATA.deletedArchivalIds || {})) {
+    if (typeof ts === 'number' && ts > 0) mergedDeletedArchivalIds[id] = ts;
+  }
+  for (const [id, ts] of Object.entries(base.deletedArchivalIds || {})) {
+    if (typeof ts === 'number' && ts > (mergedDeletedArchivalIds[id] || 0)) mergedDeletedArchivalIds[id] = ts;
+  }
+  for (const [id, ts] of Object.entries(incoming.deletedArchivalIds || {})) {
+    if (typeof ts === 'number' && ts > (mergedDeletedArchivalIds[id] || 0)) mergedDeletedArchivalIds[id] = ts;
+  }
+
+  for (const [k, photoVal] of Object.entries(mergedPhotos)) {
+    const delTs = mergedDeletedPhotos[k];
+    if (typeof delTs === 'number' && delTs > 0 && getPhotoVersion(photoVal) <= delTs) {
+      delete mergedPhotos[k];
+      if (DEFAULT_FAMILY_DATA?.photos) {
+        delete DEFAULT_FAMILY_DATA.photos[k];
+      }
+    }
+  }
+
   // Deep-merge each member override key; when forceIncomingAuthoritative is true, Firebase/Cloud always wins
   const allOverKeys = new Set([
     ...Object.keys(base.over || {}),
@@ -714,7 +754,9 @@ export function mergeFamilyStates(
       }
     }
   }
-  const mergedArchival = Array.from(archivalById.values());
+  const mergedArchival = Array.from(archivalById.values()).filter(
+    (p) => !(p && p.id && p.id in mergedDeletedArchivalIds)
+  );
 
   const mergedNotables = mergeNotableFiguresLists(
     base.notableFigures,
@@ -739,12 +781,14 @@ export function mergeFamilyStates(
     photos: mergedPhotos,
     over: mergedOver,
     removed: mergedRemoved,
-    archivalPhotos: mergedArchival.length > 0 ? mergedArchival : DEFAULT_ARCHIVAL_PHOTOS,
+    archivalPhotos: mergedArchival.length > 0 ? mergedArchival : DEFAULT_ARCHIVAL_PHOTOS.filter((p) => !(p.id in mergedDeletedArchivalIds)),
     notableFigures: mergedNotables,
     spouses: mergedSpouses,
     mothers: mergedMothers,
     contactInfo: resolveContactInfo(incomingIsNewer ? (incoming.contactInfo || base.contactInfo) : (base.contactInfo || incoming.contactInfo)),
     privacyModeEnabled: mergedPrivacyModeEnabled,
+    deletedPhotos: mergedDeletedPhotos,
+    deletedArchivalIds: mergedDeletedArchivalIds,
     updatedAt: Math.max(baseTime, incTime) || BASELINE_SAFE_TS
   };
 }

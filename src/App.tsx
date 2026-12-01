@@ -272,22 +272,30 @@ export default function App() {
     const unsubscribeArchival = subscribeToArchivalPhotos((cloudPhotos, deletedIds) => {
       isApplyingCloudUpdateRef.current = true;
       setFamilyState(prev => {
+        const nextDeletedArchivalIds: Record<string, number> = { ...(prev.deletedArchivalIds || {}) };
+        const delTs = getMonotonicTimestamp(prev);
+        for (const delId of deletedIds) {
+          if (delId && !nextDeletedArchivalIds[delId]) {
+            nextDeletedArchivalIds[delId] = delTs;
+          }
+        }
         const currentList = [...(prev.archivalPhotos || [])];
         const byId = new Map<string, ArchivalPhoto>();
         for (const p of currentList) {
-          if (p && p.id && !deletedIds.includes(p.id)) {
+          if (p && p.id && !deletedIds.includes(p.id) && !(p.id in nextDeletedArchivalIds)) {
             byId.set(p.id, p);
           }
         }
         for (const cp of cloudPhotos) {
-          if (cp && cp.id && !deletedIds.includes(cp.id)) {
+          if (cp && cp.id && !deletedIds.includes(cp.id) && !(cp.id in nextDeletedArchivalIds)) {
             byId.set(cp.id, cp);
           }
         }
         const nextArchival = Array.from(byId.values()).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
         const nextState: FamilyState = {
           ...prev,
-          archivalPhotos: nextArchival
+          archivalPhotos: nextArchival,
+          deletedArchivalIds: nextDeletedArchivalIds
         };
         saveStateToStorage(nextState);
         return nextState;
@@ -910,8 +918,10 @@ export default function App() {
           setFamilyState(prev => {
             const nextTs = getMonotonicTimestamp(prev);
             const nextPhotos = { ...(prev.photos || {}) };
+            const nextDeletedPhotos = { ...(prev.deletedPhotos || {}) };
             if (isPhotoExplicitlyRemoved) {
               delete nextPhotos[key];
+              nextDeletedPhotos[key] = nextTs;
             } else if (isNewOrUpdatedPhoto) {
               if (cloudPhotoValue) {
                 nextPhotos[key] = cloudPhotoValue;
@@ -940,6 +950,7 @@ export default function App() {
                   : m
               ),
               photos: nextPhotos,
+              deletedPhotos: nextDeletedPhotos,
               mothers: {
                 ...(prev.mothers || {}),
                 [key]: data.motherInfo ? data.motherInfo : clearedMotherMarker
@@ -970,8 +981,10 @@ export default function App() {
               at: nextTs
             };
             const nextPhotos = { ...(prev.photos || {}) };
+            const nextDeletedPhotos = { ...(prev.deletedPhotos || {}) };
             if (isPhotoExplicitlyRemoved) {
               delete nextPhotos[key];
+              nextDeletedPhotos[key] = nextTs;
             } else if (isNewOrUpdatedPhoto) {
               if (cloudPhotoValue) {
                 nextPhotos[key] = cloudPhotoValue;
@@ -984,6 +997,7 @@ export default function App() {
               ...prev,
               over: { ...prev.over, [key]: ov },
               photos: nextPhotos,
+              deletedPhotos: nextDeletedPhotos,
               mothers: {
                 ...(prev.mothers || {}),
                 [key]: data.motherInfo ? data.motherInfo : clearedMotherMarker
@@ -1027,9 +1041,11 @@ export default function App() {
           const nextTs = getMonotonicTimestamp(prev);
           const nextPhotosForDisk = { ...(prev.photos || {}) };
           const nextPhotosClean = { ...(prev.photos || {}) };
+          const nextDeletedPhotos = { ...(prev.deletedPhotos || {}) };
           if (isPhotoExplicitlyRemoved) {
             delete nextPhotosForDisk[key];
             delete nextPhotosClean[key];
+            nextDeletedPhotos[key] = nextTs;
           } else if (finalPhoto) {
             nextPhotosForDisk[key] = finalPhoto;
             nextPhotosClean[key] = cleanAvatarPath;
@@ -1055,6 +1071,7 @@ export default function App() {
                 : m
             ),
             photos: nextPhotosForDisk,
+            deletedPhotos: nextDeletedPhotos,
             mothers: {
               ...(prev.mothers || {}),
               [key]: data.motherInfo ? data.motherInfo : clearedMotherMarker
@@ -1091,9 +1108,11 @@ export default function App() {
           };
           const nextPhotosForDisk = { ...(prev.photos || {}) };
           const nextPhotosClean = { ...(prev.photos || {}) };
+          const nextDeletedPhotos = { ...(prev.deletedPhotos || {}) };
           if (isPhotoExplicitlyRemoved) {
             delete nextPhotosForDisk[key];
             delete nextPhotosClean[key];
+            nextDeletedPhotos[key] = nextTs;
           } else if (finalPhoto) {
             nextPhotosForDisk[key] = finalPhoto;
             nextPhotosClean[key] = cleanAvatarPath;
@@ -1103,6 +1122,7 @@ export default function App() {
             ...prev,
             over: { ...prev.over, [key]: ov },
             photos: nextPhotosForDisk,
+            deletedPhotos: nextDeletedPhotos,
             mothers: {
               ...(prev.mothers || {}),
               [key]: data.motherInfo ? data.motherInfo : clearedMotherMarker
@@ -1308,9 +1328,11 @@ export default function App() {
       const nextTs = getMonotonicTimestamp(prev);
       const nextPhotos = { ...(prev.photos || {}) };
       delete nextPhotos[targetKey];
+      const nextDeletedPhotos = { ...(prev.deletedPhotos || {}), [targetKey]: nextTs };
       const nextState: FamilyState = {
         ...prev,
         photos: nextPhotos,
+        deletedPhotos: nextDeletedPhotos,
         updatedAt: nextTs
       };
       persistAndSyncImmediately(nextState, {
@@ -1327,15 +1349,17 @@ export default function App() {
     const key = avatarGalleryModal.targetKey;
 
     if (isStaticProductionHost()) {
+      const versionedUrl = `${url.split('?')[0]}?v=${getMonotonicTimestamp(familyState)}`;
       clearFailedAvatarUrl(key);
       clearFailedAvatarUrl(url);
+      clearFailedAvatarUrl(versionedUrl);
       clearPhotoDeletedForCloud(key);
 
       setFamilyState(prev => {
         const nextTs = getMonotonicTimestamp(prev);
         const nextState: FamilyState = {
           ...prev,
-          photos: { ...(prev.photos || {}), [key]: url },
+          photos: { ...(prev.photos || {}), [key]: versionedUrl },
           updatedAt: nextTs
         };
         persistAndSyncImmediately(nextState, { replacePhotos: true });
@@ -1633,9 +1657,12 @@ export default function App() {
     deleteArchivalPhotoFromCloud(photoId).catch(() => {});
 
     setFamilyState(prev => {
+      const nextTs = getMonotonicTimestamp(prev);
+      const nextDeletedArchivalIds = { ...(prev.deletedArchivalIds || {}), [photoId]: nextTs };
       const nextState: FamilyState = {
         ...prev,
-        archivalPhotos: (prev.archivalPhotos || []).filter(p => p.id !== photoId)
+        archivalPhotos: (prev.archivalPhotos || []).filter(p => p.id !== photoId),
+        deletedArchivalIds: nextDeletedArchivalIds
       };
       persistAndSyncImmediately(nextState);
       return nextState;

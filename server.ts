@@ -927,6 +927,34 @@ async function startServer() {
           }
         }
 
+        const mergedDeletedPhotos: Record<string, number> = {};
+        for (const [k, ts] of Object.entries(existingData?.deletedPhotos || {})) {
+          if (typeof ts === 'number' && ts > 0) mergedDeletedPhotos[k] = ts;
+        }
+        for (const [k, ts] of Object.entries(state?.deletedPhotos || {})) {
+          if (typeof ts === 'number' && ts > (mergedDeletedPhotos[k] || 0)) mergedDeletedPhotos[k] = ts;
+        }
+
+        const mergedDeletedArchivalIds: Record<string, number> = {};
+        for (const [id, ts] of Object.entries(existingData?.deletedArchivalIds || {})) {
+          if (typeof ts === 'number' && ts > 0) mergedDeletedArchivalIds[id] = ts;
+        }
+        for (const [id, ts] of Object.entries(state?.deletedArchivalIds || {})) {
+          if (typeof ts === 'number' && ts > (mergedDeletedArchivalIds[id] || 0)) mergedDeletedArchivalIds[id] = ts;
+        }
+
+        for (const [pk, pv] of Object.entries(mergedPhotos)) {
+          const delTs = mergedDeletedPhotos[pk];
+          if (typeof delTs === 'number' && delTs > 0) {
+            const photoV = pv.trim().startsWith('data:image/')
+              ? Number.MAX_SAFE_INTEGER
+              : getServerAvatarVersion(pv);
+            if (photoV <= delTs) {
+              delete mergedPhotos[pk];
+            }
+          }
+        }
+
         // Merge overrides authoritatively without bumping `at` when an override did not change
         const allOverKeys = new Set([
           ...Object.keys(existingData?.over || {}),
@@ -1028,14 +1056,19 @@ async function startServer() {
         }
         const mergedNotableFigures = Array.from(notablesMap.values());
 
+        const rawArchivalPhotos = (processedArchivalPhotos && processedArchivalPhotos.length > 0)
+          ? processedArchivalPhotos
+          : (existingData?.archivalPhotos || []);
+        const filteredArchivalPhotos = rawArchivalPhotos.filter(
+          (ap: any) => !(ap && ap.id && ap.id in mergedDeletedArchivalIds)
+        );
+
         const candidateWithoutTs = {
           members: mergedMembers,
           photos: mergedPhotos,
           over: mergedOver,
           removed: Array.from(rawRemovedSet),
-          archivalPhotos: (processedArchivalPhotos && processedArchivalPhotos.length > 0)
-            ? processedArchivalPhotos
-            : (existingData?.archivalPhotos || []),
+          archivalPhotos: filteredArchivalPhotos,
           notableFigures: mergedNotableFigures,
           spouses: state?.spouses
             ? { ...(existingData?.spouses || {}), ...state.spouses }
@@ -1046,7 +1079,9 @@ async function startServer() {
           contactInfo: state?.contactInfo ? state.contactInfo : (existingData?.contactInfo || {}),
           privacyModeEnabled: typeof state?.privacyModeEnabled === 'boolean'
             ? state.privacyModeEnabled
-            : (typeof existingData?.privacyModeEnabled === 'boolean' ? existingData.privacyModeEnabled : true)
+            : (typeof existingData?.privacyModeEnabled === 'boolean' ? existingData.privacyModeEnabled : true),
+          deletedPhotos: mergedDeletedPhotos,
+          deletedArchivalIds: mergedDeletedArchivalIds
         };
 
         const existingWithoutTs = {
@@ -1059,7 +1094,9 @@ async function startServer() {
           spouses: existingData?.spouses || {},
           mothers: existingData?.mothers || {},
           contactInfo: existingData?.contactInfo || {},
-          privacyModeEnabled: typeof existingData?.privacyModeEnabled === 'boolean' ? existingData.privacyModeEnabled : true
+          privacyModeEnabled: typeof existingData?.privacyModeEnabled === 'boolean' ? existingData.privacyModeEnabled : true,
+          deletedPhotos: existingData?.deletedPhotos || {},
+          deletedArchivalIds: existingData?.deletedArchivalIds || {}
         };
 
         const dataBodyChanged =

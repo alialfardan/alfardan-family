@@ -68,6 +68,8 @@ export function subscribeToFamilyState(
             notableFigures: Array.isArray(data.notableFigures) ? resolveNotableFigures(data.notableFigures) : undefined,
             contactInfo: data.contactInfo ? resolveContactInfo(data.contactInfo) : undefined,
             privacyModeEnabled: typeof data.privacyModeEnabled === 'boolean' ? data.privacyModeEnabled : undefined,
+            deletedPhotos: data.deletedPhotos || undefined,
+            deletedArchivalIds: data.deletedArchivalIds || undefined,
             updatedAt: typeof data.updatedAt === 'number' ? normalizeTimestamp(data.updatedAt) : undefined
           });
         }
@@ -124,9 +126,7 @@ export function subscribeToArchivalPhotos(
             });
           }
         });
-        if (photos.length > 0 || deletedIds.length > 0) {
-          onUpdate(photos, deletedIds);
-        }
+        onUpdate(photos, deletedIds);
       },
       (err) => {
         if (isQuotaError(err)) {
@@ -185,7 +185,6 @@ export async function deleteArchivalPhotoFromCloud(photoId: string): Promise<voi
       deleted: true,
       updatedAt: Date.now()
     });
-    await deleteDoc(doc(db, 'archival_photos', photoId)).catch(() => {});
   } catch (err: any) {
     if (isQuotaError(err)) {
       tripFirestoreCircuitBreaker();
@@ -476,6 +475,8 @@ export async function syncFamilyStateToCloud(state: FamilyState): Promise<void> 
           notableFigures: compactNotableFigures,
           contactInfo: safeContact,
           privacyModeEnabled: typeof targetState.privacyModeEnabled === 'boolean' ? targetState.privacyModeEnabled : true,
+          deletedPhotos: targetState.deletedPhotos || {},
+          deletedArchivalIds: targetState.deletedArchivalIds || {},
           updatedAt: normalizeTimestamp(targetState.updatedAt) || normalizeTimestamp(Date.now())
         });
 

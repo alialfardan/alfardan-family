@@ -121,6 +121,8 @@ export interface FamilyState {
   mothers?: Record<string, MotherInfo>;
   contactInfo?: ContactInfo;
   privacyModeEnabled?: boolean;
+  deletedPhotos?: Record<string, number>;
+  deletedArchivalIds?: Record<string, number>;
   updatedAt?: number;
 }
 
