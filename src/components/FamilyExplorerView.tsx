@@ -34,6 +34,7 @@ import {
 import { KinshipFinder } from './KinshipFinder';
 import { SmartVoiceAdvisor } from './SmartVoiceAdvisor';
 import { InstallAppButton } from './InstallAppButton';
+import { TermsOfUseModal } from './TermsOfUseModal';
 
 interface FamilyExplorerViewProps {
   registry: FamilyTreeProcessed;
@@ -108,6 +109,7 @@ export const FamilyExplorerView: React.FC<FamilyExplorerViewProps> = ({
   const [isFamilyPassModalOpen, setIsFamilyPassModalOpen] = useState(false);
   const [familyPassInput, setFamilyPassInput] = useState('');
   const [familyPassError, setFamilyPassError] = useState('');
+  const [isTermsModalOpen, setIsTermsModalOpen] = useState(false);
 
   const handleFamilyPassSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -747,7 +749,21 @@ export const FamilyExplorerView: React.FC<FamilyExplorerViewProps> = ({
               </button>
             </div>
           </div>
+
+          <div className="pt-4 pb-2 text-center text-xs text-slate-400 flex flex-wrap items-center justify-center gap-2">
+            <span>© 2026 عائلة الفردان. جميع الحقوق محفوظة.</span>
+            <span>·</span>
+            <button
+              type="button"
+              onClick={() => setIsTermsModalOpen(true)}
+              className="text-slate-500 hover:text-emerald-700 underline underline-offset-4 transition-colors cursor-pointer"
+            >
+              شروط الاستخدام
+            </button>
+          </div>
         </div>
+
+        <TermsOfUseModal isOpen={isTermsModalOpen} onClose={() => setIsTermsModalOpen(false)} />
 
         {/* Floating Scroll-to-Top Button */}
         {showScrollTop && (
@@ -1295,8 +1311,22 @@ export const FamilyExplorerView: React.FC<FamilyExplorerViewProps> = ({
               </button>
             </div>
           </div>
+
+          <div className="pt-4 pb-2 text-center text-xs text-slate-400 flex flex-wrap items-center justify-center gap-2">
+            <span>© 2026 عائلة الفردان. جميع الحقوق محفوظة.</span>
+            <span>·</span>
+            <button
+              type="button"
+              onClick={() => setIsTermsModalOpen(true)}
+              className="text-slate-500 hover:text-emerald-700 underline underline-offset-4 transition-colors cursor-pointer"
+            >
+              شروط الاستخدام
+            </button>
+          </div>
         </div>
       </div>
+
+      <TermsOfUseModal isOpen={isTermsModalOpen} onClose={() => setIsTermsModalOpen(false)} />
 
       {/* Floating Scroll-to-Top Button */}
       {showScrollTop && (

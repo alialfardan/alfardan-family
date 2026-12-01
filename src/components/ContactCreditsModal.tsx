@@ -25,6 +25,7 @@ import {
 } from 'lucide-react';
 import { ContactInfo } from '../types/family';
 import { DEFAULT_CONTACT_INFO, resolveContactInfo } from '../data/treeManager';
+import { TermsOfUseModal } from './TermsOfUseModal';
 
 interface ContactCreditsModalProps {
   isOpen: boolean;
@@ -72,6 +73,7 @@ export const ContactCreditsModal: React.FC<ContactCreditsModalProps> = ({
   const [notifBody, setNotifBody] = useState('');
   const [isSendingNotif, setIsSendingNotif] = useState(false);
   const [notifSentStatus, setNotifSentStatus] = useState<string | null>(null);
+  const [isTermsModalOpen, setIsTermsModalOpen] = useState(false);
 
   // Sync local form state when contactInfo updates from Firebase
   useEffect(() => {
@@ -794,6 +796,18 @@ export const ContactCreditsModal: React.FC<ContactCreditsModalProps> = ({
               </div>
             </>
           )}
+
+          <div className="pt-3 pb-1 text-center text-xs text-slate-400 flex flex-wrap items-center justify-center gap-2 border-t border-slate-100">
+            <span>© 2026 عائلة الفردان. جميع الحقوق محفوظة.</span>
+            <span>·</span>
+            <button
+              type="button"
+              onClick={() => setIsTermsModalOpen(true)}
+              className="text-slate-500 hover:text-emerald-700 underline underline-offset-4 transition-colors cursor-pointer"
+            >
+              شروط الاستخدام
+            </button>
+          </div>
         </div>
 
         {/* Modal Footer */}
@@ -811,6 +825,8 @@ export const ContactCreditsModal: React.FC<ContactCreditsModalProps> = ({
           </button>
         </div>
       </div>
+
+      <TermsOfUseModal isOpen={isTermsModalOpen} onClose={() => setIsTermsModalOpen(false)} />
     </div>
   );
 };
