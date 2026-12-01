@@ -1,0 +1,14 @@
+{
+  "name": "شجرة عائلة الفردان",
+  "short_name": "الفردان",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "dir": "rtl",
+  "lang": "ar",
+  "background_color": "#f8f9f6",
+  "theme_color": "#064e3b",
+  "icons": [
+    { "src": "/logo.png", "sizes": "1024x1024", "type": "image/png", "purpose": "any" }
+  ]
+}

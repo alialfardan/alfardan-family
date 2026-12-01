@@ -1,5 +1,5 @@
 /**
- * Unregisters any stale Service Workers and clears CacheStorage so that
+ * Unregisters any stale Service Workers (except '/sw.js') and clears CacheStorage so that
  * initialTreeData.json and inline Base64 photos always load fresh without stale caching.
  */
 export function unregisterServiceWorkersAndClearCaches(): void {
@@ -11,7 +11,11 @@ export function unregisterServiceWorkersAndClearCaches(): void {
         .getRegistrations()
         .then((registrations) => {
           for (const reg of registrations) {
-            reg.unregister().catch(() => {});
+            const sw = reg.active || reg.waiting || reg.installing;
+            const scriptURL = sw?.scriptURL || '';
+            if (!scriptURL.endsWith('/sw.js')) {
+              reg.unregister().catch(() => {});
+            }
           }
         })
         .catch(() => {});
@@ -32,6 +36,14 @@ export function unregisterServiceWorkersAndClearCaches(): void {
 }
 
 export function registerServiceWorker(): void {
-  unregisterServiceWorkersAndClearCaches();
+  if (typeof window === 'undefined') return;
+
+  try {
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('/sw.js').catch(() => {});
+    }
+  } catch {
+    // Ignore errors in restricted environments
+  }
 }
 

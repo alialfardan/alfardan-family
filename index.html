@@ -7,7 +7,11 @@
           if ('serviceWorker' in navigator) {
             navigator.serviceWorker.getRegistrations().then(function (regs) {
               for (var i = 0; i < regs.length; i++) {
-                regs[i].unregister();
+                var sw = regs[i].active || regs[i].waiting || regs[i].installing;
+                var url = sw && sw.scriptURL ? sw.scriptURL : '';
+                if (!url.endsWith('/sw.js')) {
+                  regs[i].unregister();
+                }
               }
             });
           }
@@ -61,6 +65,7 @@
     <link rel="icon" type="image/png" href="https://alfardanfamily.com/logo.png" />
     <link rel="shortcut icon" href="https://alfardanfamily.com/logo.png" />
     <link rel="apple-touch-icon" href="/logo.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
     <meta name="theme-color" content="#064e3b" />
     
     <!-- Schema.org Structured Data (JSON-LD) for Search Engines -->
