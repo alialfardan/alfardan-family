@@ -406,6 +406,15 @@ export default function App() {
     return () => clearTimeout(timer);
   }, [familyState, isAuthorized]);
 
+  const resolveImage = useCallback((url?: string | null): string | null => {
+    if (!url || typeof url !== 'string') return url ?? null;
+    if (url.startsWith('cloud:')) {
+      const key = url.slice(6).split('?')[0];
+      return cloudAvatars[key] || null;
+    }
+    return url;
+  }, [cloudAvatars]);
+
   // Compute Processed Registry
   const registry = useMemo(() => {
     const resolvedPhotos: Record<string, string> = {};
@@ -1148,53 +1157,32 @@ export default function App() {
     }
   };
 
-  // Update Death Status directly from Person Drawer
-  const handleUpdateDeathStatus = (key: string, isDeceased: boolean, deathYear: number | null) => {
+  // Update Death Record (isDeceased, deathDate, deathYear, deathPlace, burialPlace, ageAtDeath, graveMapUrl, graveImageUrl)
+  const handleUpdateDeathRecord = useCallback((
+    personKey: string,
+    data: {
+      isDeceased?: boolean;
+      deathDate?: string | null;
+      deathYear?: number | null;
+      deathPlace?: string | null;
+      burialPlace?: string | null;
+      ageAtDeath?: number | null;
+      graveMapUrl?: string | null;
+      graveImageUrl?: string | null;
+    }
+  ) => {
     if (!isAuthorized) {
-      showToast('توثيق حالة وسنة الوفاة مخصص للمشرفين والمصرح لهم فقط', 'info');
+      showToast('تعديل سجل الوفاة والقبور مخصص للمشرفين والمصرح لهم فقط', 'info');
       setIsAuthModalOpen(true);
       return;
     }
 
-    setFamilyState(prev => {
-      const nextTs = getMonotonicTimestamp(prev);
-      let nextState: FamilyState;
-      if (key.startsWith('a')) {
-        const id = key.slice(1);
-        nextState = {
-          ...prev,
-          members: prev.members.map(m =>
-            m.id === id ? { ...m, isDeceased, deathYear, at: nextTs } : m
-          ),
-          updatedAt: nextTs
-        };
-      } else {
-        nextState = {
-          ...prev,
-          over: {
-            ...prev.over,
-            [key]: {
-              ...(prev.over[key] || {}),
-              isDeceased,
-              deathYear,
-              at: nextTs
-            }
-          },
-          updatedAt: nextTs
-        };
+    const patch: Record<string, any> = { ...data };
+    if (data.deathDate) {
+      const m = String(data.deathDate).match(/\b(18|19|20)\d{2}\b/);
+      if (m) {
+        patch.deathYear = parseInt(m[0], 10);
       }
-      persistAndSyncImmediately(nextState);
-      return nextState;
-    });
-    showToast(isDeceased ? 'تم توثيق حالة الوفاة وتحديث السحابة بنجاح 🖤' : 'تم تحديث حالة الفرد إلى: على قيد الحياة');
-  };
-
-  // Update Grave Info (Image and Map URL)
-  const handleUpdateGraveInfo = useCallback((personKey: string, graveImageUrl: string | null, graveMapUrl: string | null) => {
-    if (!isAuthorized) {
-      showToast('تعديل معلومات القبور مخصص للمشرفين والمصرح لهم فقط', 'info');
-      setIsAuthModalOpen(true);
-      return;
     }
 
     setFamilyState(prev => {
@@ -1205,7 +1193,7 @@ export default function App() {
         nextState = {
           ...prev,
           members: prev.members.map(m =>
-            m.id === id ? { ...m, graveImageUrl, graveMapUrl, at: nextTs } : m
+            m.id === id ? { ...m, ...patch, at: nextTs } : m
           ),
           updatedAt: nextTs
         };
@@ -1216,8 +1204,7 @@ export default function App() {
             ...prev.over,
             [personKey]: {
               ...(prev.over[personKey] || {}),
-              graveImageUrl,
-              graveMapUrl,
+              ...patch,
               at: nextTs
             }
           },
@@ -1227,8 +1214,59 @@ export default function App() {
       persistAndSyncImmediately(nextState);
       return nextState;
     });
-    showToast('تم تحديث معلومات القبر والموقع بنجاح 📍');
   }, [isAuthorized, persistAndSyncImmediately, showToast]);
+
+  // Update Death Status directly from Person Drawer
+  const handleUpdateDeathStatus = useCallback((
+    key: string,
+    isDeceased: boolean,
+    deathYear: number | null,
+    deathDate?: string | null
+  ) => {
+    if (!isAuthorized) {
+      showToast('توثيق حالة وسنة الوفاة مخصص للمشرفين والمصرح لهم فقط', 'info');
+      setIsAuthModalOpen(true);
+      return;
+    }
+
+    handleUpdateDeathRecord(key, {
+      isDeceased,
+      deathYear,
+      deathDate: isDeceased ? (deathDate ?? null) : null
+    });
+    showToast(isDeceased ? 'تم توثيق حالة الوفاة وتحديث السحابة بنجاح 🖤' : 'تم تحديث حالة الفرد إلى: على قيد الحياة');
+  }, [isAuthorized, handleUpdateDeathRecord, showToast]);
+
+  // Update Grave Info (Image and Map URL)
+  const handleUpdateGraveInfo = useCallback((personKey: string, graveImageUrl: string | null, graveMapUrl: string | null) => {
+    if (!isAuthorized) {
+      showToast('تعديل معلومات القبور مخصص للمشرفين والمصرح لهم فقط', 'info');
+      setIsAuthModalOpen(true);
+      return;
+    }
+
+    handleUpdateDeathRecord(personKey, { graveImageUrl, graveMapUrl });
+    showToast('تم تحديث معلومات القبر والموقع بنجاح 📍');
+  }, [isAuthorized, handleUpdateDeathRecord, showToast]);
+
+  // Upload Grave Photo to Cloud
+  const handleUploadGravePhoto = useCallback(async (personKey: string, dataUrl: string) => {
+    if (!isAuthorized) {
+      showToast('رفع صورة القبر مخصص للمشرفين والمصرح لهم فقط', 'info');
+      setIsAuthModalOpen(true);
+      return;
+    }
+
+    try {
+      await saveAvatarToCloud('grave_' + personKey, dataUrl);
+      handleUpdateDeathRecord(personKey, {
+        graveImageUrl: 'cloud:grave_' + personKey + '?v=' + Date.now()
+      });
+    } catch (err: any) {
+      const errCode = err?.code || err?.message || 'unknown';
+      showToast(`فشل رفع صورة القبر: ${errCode}`, 'warning');
+    }
+  }, [isAuthorized, handleUpdateDeathRecord, showToast]);
 
   // Update Birth Date directly from Person Drawer
   const handleUpdateBirthDate = (key: string, birthDate: string | null, year: number | null) => {

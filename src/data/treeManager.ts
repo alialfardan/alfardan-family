@@ -519,6 +519,12 @@ function mergeTwoMemberRecords(existing: AddedMember, incoming: AddedMember, for
       : (newer.birthDate || older.birthDate),
     isDeceased: newer.isDeceased !== undefined ? newer.isDeceased : older.isDeceased,
     deathYear: newer.deathYear !== undefined ? newer.deathYear : older.deathYear,
+    deathDate: newer.deathDate !== undefined ? newer.deathDate : older.deathDate,
+    deathPlace: newer.deathPlace !== undefined ? newer.deathPlace : older.deathPlace,
+    burialPlace: newer.burialPlace !== undefined ? newer.burialPlace : older.burialPlace,
+    ageAtDeath: newer.ageAtDeath !== undefined ? newer.ageAtDeath : older.ageAtDeath,
+    graveImageUrl: newer.graveImageUrl !== undefined ? newer.graveImageUrl : older.graveImageUrl,
+    graveMapUrl: newer.graveMapUrl !== undefined ? newer.graveMapUrl : older.graveMapUrl,
     note: hasStrictWinner
       ? (newer.note !== undefined ? newer.note : older.note)
       : (newer.note !== undefined && newer.note !== '' ? newer.note : older.note),
@@ -1180,6 +1186,11 @@ export function buildFamilyRegistry(state: FamilyState): FamilyTreeProcessed {
 
     const rawMother = state.mothers?.[key] ?? ov.motherInfo ?? null;
     const resolvedMother = rawMother && rawMother.name ? rawMother : null;
+    const computedDeathDate = ov.deathDate ?? null;
+    const computedDeathYear =
+      ov.deathYear !== undefined && ov.deathYear !== null
+        ? ov.deathYear
+        : (computedDeathDate ? parseYearFromDate(computedDeathDate) : null);
 
     people.set(key, {
       key,
@@ -1191,7 +1202,13 @@ export function buildFamilyRegistry(state: FamilyState): FamilyTreeProcessed {
       birthDate: computedBirthDate,
       note: ov.note !== undefined ? ov.note : orig.note,
       isDeceased: ov.isDeceased ?? (orig.note?.includes('متوف') || orig.note?.includes('المرحوم') || orig.title?.includes('المرحوم') || false),
-      deathYear: ov.deathYear ?? null,
+      deathYear: computedDeathYear,
+      deathDate: computedDeathDate,
+      deathPlace: ov.deathPlace ?? null,
+      burialPlace: ov.burialPlace ?? null,
+      ageAtDeath: ov.ageAtDeath ?? null,
+      graveImageUrl: ov.graveImageUrl ?? null,
+      graveMapUrl: ov.graveMapUrl ?? null,
       parentKey: resolvedParentKey,
       origParentKey: orig.parentKey,
       isNew: false,
@@ -1222,6 +1239,11 @@ export function buildFamilyRegistry(state: FamilyState): FamilyTreeProcessed {
 
     const rawMother = state.mothers?.[key] ?? m.motherInfo ?? null;
     const resolvedMother = rawMother && rawMother.name ? rawMother : null;
+    const computedDeathDate = m.deathDate ?? null;
+    const computedDeathYear =
+      m.deathYear !== undefined && m.deathYear !== null
+        ? m.deathYear
+        : (computedDeathDate ? parseYearFromDate(computedDeathDate) : null);
 
     people.set(key, {
       key,
@@ -1232,7 +1254,13 @@ export function buildFamilyRegistry(state: FamilyState): FamilyTreeProcessed {
       birthDate: computedBirthDate,
       note: m.note || '',
       isDeceased: isAlFardanFounder ? true : (m.isDeceased ?? (m.note?.includes('متوف') || m.note?.includes('المرحوم') || false)),
-      deathYear: m.deathYear ?? null,
+      deathYear: computedDeathYear,
+      deathDate: computedDeathDate,
+      deathPlace: m.deathPlace ?? null,
+      burialPlace: m.burialPlace ?? null,
+      ageAtDeath: m.ageAtDeath ?? null,
+      graveImageUrl: m.graveImageUrl ?? null,
+      graveMapUrl: m.graveMapUrl ?? null,
       parentKey: resolvedParent,
       origParentKey: null,
       isNew: true,
@@ -2237,6 +2265,59 @@ export function getMotherNameFormatted(personKey: string, people: Map<string, Pr
   }
 
   return '';
+}
+
+export function getGraveMapLink(value?: string | null): string | null {
+  if (!value || typeof value !== 'string') return null;
+  const trimmed = value.trim();
+  if (!trimmed) return null;
+  const coordMatch = trimmed.match(/^(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)$/);
+  if (coordMatch) {
+    return `https://www.google.com/maps/search/?api=1&query=${coordMatch[1]},${coordMatch[2]}`;
+  }
+  if (/^https?:\/\//i.test(trimmed)) {
+    return trimmed;
+  }
+  return null;
+}
+
+export function computeAgeAtDeath(person?: ProcessedPerson | null): number | null {
+  if (!person) return null;
+  if (typeof person.ageAtDeath === 'number' && !isNaN(person.ageAtDeath) && person.ageAtDeath >= 0) {
+    return person.ageAtDeath;
+  }
+
+  const birthFullMatch = person.birthDate?.trim().match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+  const deathFullMatch = person.deathDate?.trim().match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+
+  if (birthFullMatch && deathFullMatch) {
+    const bY = parseInt(birthFullMatch[1], 10);
+    const bM = parseInt(birthFullMatch[2], 10);
+    const bD = parseInt(birthFullMatch[3], 10);
+    const dY = parseInt(deathFullMatch[1], 10);
+    const dM = parseInt(deathFullMatch[2], 10);
+    const dD = parseInt(deathFullMatch[3], 10);
+    let age = dY - bY;
+    if (dM < bM || (dM === bM && dD < bD)) {
+      age -= 1;
+    }
+    return age >= 0 ? age : null;
+  }
+
+  const birthYear =
+    typeof person.year === 'number' && person.year > 0
+      ? person.year
+      : parseYearFromDate(person.birthDate);
+  const deathYear =
+    typeof person.deathYear === 'number' && person.deathYear > 0
+      ? person.deathYear
+      : parseYearFromDate(person.deathDate);
+
+  if (birthYear && deathYear && deathYear >= birthYear) {
+    return deathYear - birthYear;
+  }
+
+  return null;
 }
 
 

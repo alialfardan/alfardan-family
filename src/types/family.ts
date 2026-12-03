@@ -34,6 +34,10 @@ export interface AddedMember {
   note?: string;
   isDeceased?: boolean;
   deathYear?: number | null;
+  deathDate?: string | null;
+  deathPlace?: string | null;
+  burialPlace?: string | null;
+  ageAtDeath?: number | null;
   graveImageUrl?: string | null;
   graveMapUrl?: string | null;
   at?: number;
@@ -51,6 +55,10 @@ export interface MemberOverrides {
   parent?: string;
   isDeceased?: boolean;
   deathYear?: number | null;
+  deathDate?: string | null;
+  deathPlace?: string | null;
+  burialPlace?: string | null;
+  ageAtDeath?: number | null;
   graveImageUrl?: string | null;
   graveMapUrl?: string | null;
   spouses?: SpouseInfo[];
@@ -137,6 +145,10 @@ export interface ProcessedPerson {
   note: string;
   isDeceased?: boolean;
   deathYear?: number | null;
+  deathDate?: string | null;
+  deathPlace?: string | null;
+  burialPlace?: string | null;
+  ageAtDeath?: number | null;
   graveImageUrl?: string | null;
   graveMapUrl?: string | null;
   parentKey: string | null;

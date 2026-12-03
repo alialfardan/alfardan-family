@@ -54,7 +54,7 @@ interface PersonDetailDrawerProps {
   onDeleteSpouse?: (personKey: string, spouseId: string) => void;
   onSaveMother?: (personKey: string, mother: MotherInfo) => void;
   onDeleteMother?: (personKey: string) => void;
-  onUpdateDeathStatus?: (personKey: string, isDeceased: boolean, deathYear: number | null) => void;
+  onUpdateDeathStatus?: (personKey: string, isDeceased: boolean, deathYear: number | null, deathDate?: string | null) => void;
   onUpdateBirthDate?: (personKey: string, birthDate: string | null, year: number | null) => void;
   isPrivacyRestricted?: boolean;
   archivalPhotos?: ArchivalPhoto[];
@@ -99,6 +99,9 @@ export const PersonDetailDrawer: React.FC<PersonDetailDrawerProps> = ({
 
   // Quick Death Status state
   const [isEditingDeath, setIsEditingDeath] = useState(false);
+  const [deathDateInput, setDeathDateInput] = useState<string>(
+    person?.deathDate || ''
+  );
   const [deathYearInput, setDeathYearInput] = useState<string>(
     person?.deathYear ? String(person.deathYear) : ''
   );
@@ -114,20 +117,43 @@ export const PersonDetailDrawer: React.FC<PersonDetailDrawerProps> = ({
   React.useEffect(() => {
     if (person) {
       setIsDeceasedDraft(!!person.isDeceased);
+      setDeathDateInput(person.deathDate || '');
       setDeathYearInput(person.deathYear ? String(person.deathYear) : '');
       setIsEditingDeath(false);
       setBirthDateInput(person.birthDate || (person.year ? String(person.year) : ''));
       setIsEditingBirthDate(false);
     }
-  }, [personKey, person?.isDeceased, person?.deathYear, person?.birthDate, person?.year]);
+  }, [personKey, person?.isDeceased, person?.deathDate, person?.deathYear, person?.birthDate, person?.year]);
+
+  const formatArabicDeathDate = (dateStr?: string | null): string | null => {
+    if (!dateStr) return null;
+    const match = dateStr.trim().match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+    if (!match) return dateStr;
+    const year = parseInt(match[1], 10);
+    const month = parseInt(match[2], 10);
+    const day = parseInt(match[3], 10);
+    const months = [
+      'يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو',
+      'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'
+    ];
+    if (month < 1 || month > 12) return dateStr;
+    return `${day} ${months[month - 1]} ${year}`;
+  };
+
+  const formattedDeathDate = formatArabicDeathDate(person?.deathDate);
 
   const handleSaveDeathStatus = () => {
     if (!onUpdateDeathStatus || !person) return;
-    const parsedYear = deathYearInput.trim() ? parseInt(deathYearInput.trim(), 10) : null;
+    const trimmedDate = deathDateInput.trim();
+    const dateYearMatch = trimmedDate.match(/^(\d{4})/);
+    const parsedYear = dateYearMatch
+      ? parseInt(dateYearMatch[1], 10)
+      : (deathYearInput.trim() ? parseInt(deathYearInput.trim(), 10) : null);
     onUpdateDeathStatus(
       person.key,
       isDeceasedDraft,
-      isDeceasedDraft ? (parsedYear && !isNaN(parsedYear) ? parsedYear : null) : null
+      isDeceasedDraft ? (parsedYear && !isNaN(parsedYear) ? parsedYear : null) : null,
+      isDeceasedDraft ? (trimmedDate || null) : null
     );
     setIsEditingDeath(false);
   };
@@ -396,11 +422,13 @@ function getSpouseOrdinal(index: number, isFemaleUser: boolean): string {
           {person.isDeceased && (
             <span
               className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-zinc-950 text-white border border-zinc-800 shadow-xs"
-              title={person.deathYear ? `سنة الوفاة: ${person.deathYear}م` : 'متوفى'}
+              title={formattedDeathDate ? `تاريخ الوفاة: ${formattedDeathDate}` : (person.deathYear ? `سنة الوفاة: ${person.deathYear}م` : 'متوفى')}
             >
               <span className="w-2 h-2 rounded-full bg-zinc-400" />
               <span>{person.gender === 'f' ? 'متوفاة (رحمها الله)' : 'متوفى (رحمه الله)'}</span>
-              {person.deathYear ? (
+              {formattedDeathDate ? (
+                <span className="text-zinc-300 font-normal mr-0.5">· {formattedDeathDate}</span>
+              ) : person.deathYear ? (
                 <span className="text-zinc-300 font-normal mr-0.5">· {person.deathYear}م</span>
               ) : null}
             </span>
@@ -719,9 +747,13 @@ function getSpouseOrdinal(index: number, isFemaleUser: boolean): string {
                 <div className="mt-0.5 text-xs">
                   {person.isDeceased ? (
                     <span className="text-zinc-300 font-medium">
-                      سنة الوفاة:{' '}
+                      {formattedDeathDate ? 'تاريخ الوفاة: ' : 'سنة الوفاة: '}
                       <strong className="text-white font-bold">
-                        {person.deathYear ? `${person.deathYear} ميلادي` : 'غير مسجلة'}
+                        {formattedDeathDate
+                          ? formattedDeathDate
+                          : person.deathYear
+                          ? `${person.deathYear} ميلادي`
+                          : 'غير مسجلة'}
                       </strong>
                     </span>
                   ) : (
@@ -740,6 +772,7 @@ function getSpouseOrdinal(index: number, isFemaleUser: boolean): string {
                 onClick={() => {
                   setIsEditingDeath(!isEditingDeath);
                   setIsDeceasedDraft(!!person.isDeceased);
+                  setDeathDateInput(person.deathDate || '');
                   setDeathYearInput(person.deathYear ? String(person.deathYear) : '');
                 }}
                 className="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-zinc-950 hover:bg-black text-white border border-zinc-700 hover:border-zinc-500 transition-all shadow-xs cursor-pointer flex items-center gap-1.5 flex-shrink-0 active:scale-95"
@@ -751,7 +784,7 @@ function getSpouseOrdinal(index: number, isFemaleUser: boolean): string {
             ) : (
               person.isDeceased && (
                 <div className="px-3 py-1 rounded-xl text-xs font-bold bg-zinc-900 text-zinc-200 border border-zinc-800 flex-shrink-0">
-                  {person.deathYear ? `${person.deathYear}م` : 'متوفى'}
+                  {formattedDeathDate ? formattedDeathDate : (person.deathYear ? `${person.deathYear}م` : 'متوفى')}
                 </div>
               )
             )}
@@ -790,21 +823,38 @@ function getSpouseOrdinal(index: number, isFemaleUser: boolean): string {
                 </button>
               </div>
 
-              {/* Death Year Input (if deceased) */}
+              {/* Death Date & Death Year Inputs (if deceased) */}
               {isDeceasedDraft && (
-                <div className="space-y-1">
-                  <label className="text-[11px] font-bold text-zinc-300 block">
-                    سنة الوفاة (ميلادي):
-                  </label>
-                  <input
-                    type="number"
-                    value={deathYearInput}
-                    onChange={(e) => setDeathYearInput(e.target.value)}
-                    placeholder="مثال: 1995 أو 2012"
-                    min="1600"
-                    max={new Date().getFullYear()}
-                    className="w-full px-3 py-2 bg-zinc-950 border border-zinc-700 rounded-xl text-white text-xs placeholder-zinc-500 focus:outline-hidden focus:border-zinc-400 font-['Alexandria']"
-                  />
+                <div className="space-y-2.5">
+                  <div className="space-y-1">
+                    <label className="text-[11px] font-bold text-zinc-300 block">
+                      تاريخ الوفاة
+                    </label>
+                    <input
+                      type="date"
+                      value={deathDateInput}
+                      onChange={(e) => {
+                        setDeathDateInput(e.target.value);
+                        const m = e.target.value.match(/^(\d{4})/);
+                        if (m) setDeathYearInput(m[1]);
+                      }}
+                      className="w-full min-h-[44px] px-3 py-2 bg-zinc-950 border border-zinc-700 rounded-xl text-white text-xs placeholder-zinc-500 focus:outline-hidden focus:border-zinc-400 font-['Alexandria']"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-[11px] font-bold text-zinc-300 block">
+                      أو سنة الوفاة فقط
+                    </label>
+                    <input
+                      type="number"
+                      value={deathYearInput}
+                      onChange={(e) => setDeathYearInput(e.target.value)}
+                      placeholder="مثال: 1995 أو 2012"
+                      min="1600"
+                      max={new Date().getFullYear()}
+                      className="w-full min-h-[44px] px-3 py-2 bg-zinc-950 border border-zinc-700 rounded-xl text-white text-xs placeholder-zinc-500 focus:outline-hidden focus:border-zinc-400 font-['Alexandria']"
+                    />
+                  </div>
                 </div>
               )}
 
