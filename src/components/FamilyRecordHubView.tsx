@@ -1,5 +1,5 @@
 import React from 'react';
-import { BookOpen, BarChart3, ArrowLeft } from 'lucide-react';
+import { BookOpen, BarChart3, Flower2, ArrowLeft } from 'lucide-react';
 import { FamilyTreeProcessed, ActiveTab } from '../types/family';
 
 interface FamilyRecordHubViewProps {
@@ -10,7 +10,8 @@ interface FamilyRecordHubViewProps {
 export const FamilyRecordHubView: React.FC<FamilyRecordHubViewProps> = ({ registry, onNavigate }) => {
   const cards = [
     { id: 'directory', icon: BookOpen, title: 'الدليل الشامل', description: `${registry.stats.totalCount} فرداً مع البحث والفلترة`, tab: 'directory' as ActiveTab },
-    { id: 'about', icon: BarChart3, title: 'الإحصاءات', description: 'أرقام ورسوم بيانية عن أجيال العائلة وفروعها', tab: 'about' as ActiveTab }
+    { id: 'about', icon: BarChart3, title: 'الإحصاءات', description: 'أرقام ورسوم بيانية عن أجيال العائلة وفروعها', tab: 'about' as ActiveTab },
+    { id: 'graves', icon: Flower2, title: 'سجل الراحلين', description: 'أماكن قبورهم وتواريخ وفاتهم', tab: 'graves' as ActiveTab }
   ];
 
   return (
@@ -21,19 +22,19 @@ export const FamilyRecordHubView: React.FC<FamilyRecordHubViewProps> = ({ regist
           <h2 className="text-3xl font-bold font-['Alexandria'] text-white tracking-tight">سجل العائلة</h2>
           <div className="w-24 h-1 bg-gradient-to-r from-amber-400 to-amber-600 mx-auto mt-4 rounded-full"></div>
           <p className="mt-4 text-emerald-100/90 text-sm sm:text-base max-w-lg mx-auto font-medium leading-relaxed">
-            البوابة المركزية للبحث في أسماء العائلة، تصفح الفهرس الشامل، والاطلاع على الإحصاءات والرسوم البيانية.
+            البوابة المركزية لأسماء العائلة، والإحصاءات والرسوم البيانية، وسجل الراحلين وأماكن قبورهم.
           </p>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
+      <div className="flex flex-wrap justify-center gap-4 sm:gap-6">
         {cards.map(card => {
           const Icon = card.icon;
           return (
             <button
               key={card.id}
               onClick={() => onNavigate(card.tab)}
-              className="group flex items-center justify-between text-right p-5 bg-white border border-slate-200 rounded-3xl shadow-sm hover:shadow-md hover:border-emerald-500 hover:-translate-y-1 transition-all duration-300 min-h-[100px] cursor-pointer"
+              className="w-full sm:w-[calc(50%-12px)] group flex items-center justify-between text-right p-5 bg-white border border-slate-200 rounded-3xl shadow-sm hover:shadow-md hover:border-emerald-500 hover:-translate-y-1 transition-all duration-300 min-h-[100px] cursor-pointer"
             >
               <div className="flex items-center gap-4 min-w-0">
                 <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-amber-400 to-amber-600 p-0.5 flex-shrink-0 shadow-sm">

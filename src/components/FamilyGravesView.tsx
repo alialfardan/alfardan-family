@@ -1,310 +1,1020 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { FamilyTreeProcessed, ProcessedPerson } from '../types/family';
-import { getFatherName, formatLineageString, BRANCH_COLORS, normalizeArabic } from '../data/treeManager';
+import {
+  formatLineageString,
+  BRANCH_COLORS,
+  normalizeArabic,
+  getArabicInitial,
+  getGraveMapLink,
+  computeAgeAtDeath,
+} from '../data/treeManager';
 import { MemberAvatar } from './MemberAvatar';
-import { Search, MapPin, ExternalLink, GitBranch, Calendar, Shield, Edit3, X, Plus } from 'lucide-react';
+import { Search, X, Camera, Image as ImageIcon, ZoomIn } from 'lucide-react';
+
+export interface DeathRecordPatch {
+  isDeceased?: boolean;
+  deathDate?: string | null;
+  deathYear?: number | null;
+  deathPlace?: string | null;
+  burialPlace?: string | null;
+  ageAtDeath?: number | null;
+  graveMapUrl?: string | null;
+  graveImageUrl?: string | null;
+}
 
 interface FamilyGravesViewProps {
   registry: FamilyTreeProcessed;
+  isAuthorized?: boolean;
+  isPrivacyRestricted?: boolean;
   onSelectPerson: (key: string, opts?: { reveal?: boolean; center?: boolean }) => void;
   onOpenPersonDetail: (key: string) => void;
   onSwitchToHub: () => void;
-  isAuthorized?: boolean;
-  onUpdateGraveInfo?: (personKey: string, graveImageUrl: string | null, graveMapUrl: string | null) => void;
+  onUpdateDeathRecord?: (personKey: string, data: DeathRecordPatch) => void;
+  onUploadGravePhoto?: (personKey: string, dataUrl: string) => Promise<void> | void;
+  resolveImage?: (url?: string | null) => string | null;
+}
+
+const ARABIC_MONTHS = [
+  'يناير',
+  'فبراير',
+  'مارس',
+  'أبريل',
+  'مايو',
+  'يونيو',
+  'يوليو',
+  'أغسطس',
+  'سبتمبر',
+  'أكتوبر',
+  'نوفمبر',
+  'ديسمبر',
+];
+
+function formatArabicDeathDate(dateStr?: string | null): string | null {
+  if (!dateStr) return null;
+  const match = dateStr.trim().match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+  if (!match) return dateStr;
+  const year = parseInt(match[1], 10);
+  const month = parseInt(match[2], 10);
+  const day = parseInt(match[3], 10);
+  if (month < 1 || month > 12) return dateStr;
+  return `${day} ${ARABIC_MONTHS[month - 1]} ${year}`;
+}
+
+function getEffectiveDeathYear(person: ProcessedPerson): number | null {
+  if (typeof person.deathYear === 'number' && !isNaN(person.deathYear)) {
+    return person.deathYear;
+  }
+  if (person.deathDate) {
+    const m = person.deathDate.trim().match(/^(\d{4})/);
+    if (m) return parseInt(m[1], 10);
+  }
+  return null;
+}
+
+function getDeathSortValue(person: ProcessedPerson): number | null {
+  if (person.deathDate) {
+    const m = person.deathDate.trim().match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+    if (m) {
+      return (
+        parseInt(m[1], 10) * 10000 +
+        parseInt(m[2], 10) * 100 +
+        parseInt(m[3], 10)
+      );
+    }
+  }
+  const yr = getEffectiveDeathYear(person);
+  if (yr !== null) {
+    return yr * 10000 + 101;
+  }
+  return null;
 }
 
 export const FamilyGravesView: React.FC<FamilyGravesViewProps> = ({
   registry,
-  onSelectPerson,
-  onOpenPersonDetail,
-  onSwitchToHub,
   isAuthorized = false,
-  onUpdateGraveInfo,
+  isPrivacyRestricted = false,
+  onSelectPerson,
+  onSwitchToHub,
+  onUpdateDeathRecord,
+  onUploadGravePhoto,
+  resolveImage,
 }) => {
+  // Search & Filter states
   const [query, setQuery] = useState('');
-  const [editingPersonKey, setEditingPersonKey] = useState<string | null>(null);
-  const [graveImageInput, setGraveImageInput] = useState('');
-  const [graveMapInput, setGraveMapInput] = useState('');
+  const [selectedBranch, setSelectedBranch] = useState<string>('all');
+  const [selectedGender, setSelectedGender] = useState<'all' | 'm' | 'f'>('all');
+  const [selectedBurialPlace, setSelectedBurialPlace] = useState<string>('all');
+  const [selectedDeathPeriod, setSelectedDeathPeriod] = useState<string>('all');
+  const [onlyWithGraveMap, setOnlyWithGraveMap] = useState<boolean>(false);
+  const [onlyWithPhoto, setOnlyWithPhoto] = useState<boolean>(false);
+  const [sortBy, setSortBy] = useState<'newest' | 'oldest' | 'name' | 'age'>('newest');
+  const [visibleCount, setVisibleCount] = useState<number>(30);
 
-  // Collect all deceased members
+  // Lightbox state for grave image
+  const [lightboxImage, setLightboxImage] = useState<{ url: string; name: string } | null>(null);
+
+  // Admin Edit Modal state
+  const [editingPersonKey, setEditingPersonKey] = useState<string | null>(null);
+  const [editDeathDate, setEditDeathDate] = useState<string>('');
+  const [editDeathYear, setEditDeathYear] = useState<string>('');
+  const [editDeathPlace, setEditDeathPlace] = useState<string>('');
+  const [editBurialPlace, setEditBurialPlace] = useState<string>('');
+  const [editAgeAtDeath, setEditAgeAtDeath] = useState<string>('');
+  const [editGraveMapUrl, setEditGraveMapUrl] = useState<string>('');
+  const [isUploadingPhoto, setIsUploadingPhoto] = useState<boolean>(false);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  // Reset pagination to 30 when search, filters, or sort change
+  useEffect(() => {
+    setVisibleCount(30);
+  }, [
+    query,
+    selectedBranch,
+    selectedGender,
+    selectedBurialPlace,
+    selectedDeathPeriod,
+    onlyWithGraveMap,
+    onlyWithPhoto,
+    sortBy,
+  ]);
+
+  // All deceased members
   const deceasedMembers = useMemo(() => {
     const list: ProcessedPerson[] = [];
-    registry.people.forEach(p => {
+    registry.people.forEach((p) => {
       if (p.deleted) return;
       if (p.isDeceased) {
         list.push(p);
       }
     });
-
-    // Sort by death year descending (unknown year at the end), then by name
-    list.sort((a, b) => {
-      const yearA = a.deathYear || 0;
-      const yearB = b.deathYear || 0;
-      if (yearA !== yearB) return yearB - yearA;
-      return a.name.localeCompare(b.name, 'ar');
-    });
-
     return list;
   }, [registry]);
 
-  // Filtered deceased members by search query
-  const filteredDeceased = useMemo(() => {
-    const q = normalizeArabic(query);
-    if (!q) return deceasedMembers;
-    return deceasedMembers.filter(p => {
-      const normName = normalizeArabic(p.name);
-      const lineage = normalizeArabic(formatLineageString(p.key, registry.people));
-      const note = normalizeArabic(p.note || '');
-      return normName.includes(q) || lineage.includes(q) || note.includes(q);
+  // Existing cemeteries from the actual data
+  const existingCemeteries = useMemo(() => {
+    const set = new Set<string>();
+    deceasedMembers.forEach((p) => {
+      const place = p.burialPlace?.trim();
+      if (place) {
+        set.add(place);
+      }
     });
-  }, [deceasedMembers, query, registry.people]);
+    return Array.from(set).sort((a, b) => a.localeCompare(b, 'ar'));
+  }, [deceasedMembers]);
 
-  const handleSaveGrave = (personKey: string) => {
-    if (!onUpdateGraveInfo) return;
-    onUpdateGraveInfo(
-      personKey,
-      graveImageInput.trim() ? graveImageInput.trim() : null,
-      graveMapInput.trim() ? graveMapInput.trim() : null
+  // Helper to resolve grave image URL
+  const getResolvedGraveImage = (url?: string | null): string | null => {
+    if (!url) return null;
+    if (resolveImage) return resolveImage(url);
+    return url;
+  };
+
+  // Filtered and sorted deceased list
+  const filteredDeceased = useMemo(() => {
+    const normQ = normalizeArabic(query);
+
+    const filtered = deceasedMembers.filter((p) => {
+      // Branch filter
+      if (selectedBranch !== 'all' && p.branch !== selectedBranch) return false;
+
+      // Gender filter
+      if (selectedGender !== 'all' && p.gender !== selectedGender) return false;
+
+      // Burial place filter
+      if (selectedBurialPlace !== 'all') {
+        if ((p.burialPlace?.trim() || '') !== selectedBurialPlace) return false;
+      }
+
+      // Death period filter
+      if (selectedDeathPeriod !== 'all') {
+        const yr = getEffectiveDeathYear(p);
+        if (selectedDeathPeriod === 'unknown') {
+          if (yr !== null) return false;
+        } else {
+          if (yr === null) return false;
+          if (selectedDeathPeriod === 'before_1950' && yr >= 1950) return false;
+          if (selectedDeathPeriod === '1950_1979' && (yr < 1950 || yr > 1979)) return false;
+          if (selectedDeathPeriod === '1980_1999' && (yr < 1980 || yr > 1999)) return false;
+          if (selectedDeathPeriod === '2000_2009' && (yr < 2000 || yr > 2009)) return false;
+          if (selectedDeathPeriod === '2010_2019' && (yr < 2010 || yr > 2019)) return false;
+          if (selectedDeathPeriod === '2020_plus' && yr < 2020) return false;
+        }
+      }
+
+      // Checkbox: has grave map location
+      if (onlyWithGraveMap) {
+        if (!getGraveMapLink(p.graveMapUrl)) return false;
+      }
+
+      // Checkbox: has photo (grave photo or visible personal photo)
+      if (onlyWithPhoto) {
+        const hasGraveImg = Boolean(getResolvedGraveImage(p.graveImageUrl));
+        const hasPersonalImg =
+          !(isPrivacyRestricted && p.gender === 'f') && Boolean(p.photo);
+        if (!hasGraveImg && !hasPersonalImg) return false;
+      }
+
+      // Text query: name, lineage, burialPlace, deathPlace
+      if (normQ) {
+        const normName = normalizeArabic(p.name);
+        const normLineage = normalizeArabic(formatLineageString(p.key, registry.people));
+        const normBurial = normalizeArabic(p.burialPlace || '');
+        const normDeathPlace = normalizeArabic(p.deathPlace || '');
+        if (
+          !normName.includes(normQ) &&
+          !normLineage.includes(normQ) &&
+          !normBurial.includes(normQ) &&
+          !normDeathPlace.includes(normQ)
+        ) {
+          return false;
+        }
+      }
+
+      return true;
+    });
+
+    // Sorting (those with unknown death date/year go to the end)
+    filtered.sort((a, b) => {
+      if (sortBy === 'name') {
+        const valA = getDeathSortValue(a);
+        const valB = getDeathSortValue(b);
+        if (valA === null && valB !== null) return 1;
+        if (valA !== null && valB === null) return -1;
+        return a.name.localeCompare(b.name, 'ar');
+      }
+
+      if (sortBy === 'age') {
+        const ageA = computeAgeAtDeath(a);
+        const ageB = computeAgeAtDeath(b);
+        if (ageA === null && ageB !== null) return 1;
+        if (ageA !== null && ageB === null) return -1;
+        if (ageA !== null && ageB !== null && ageA !== ageB) {
+          return ageB - ageA;
+        }
+        const valA = getDeathSortValue(a);
+        const valB = getDeathSortValue(b);
+        if (valA === null && valB !== null) return 1;
+        if (valA !== null && valB === null) return -1;
+        return a.name.localeCompare(b.name, 'ar');
+      }
+
+      // 'newest' or 'oldest'
+      const valA = getDeathSortValue(a);
+      const valB = getDeathSortValue(b);
+      if (valA === null && valB === null) {
+        return a.name.localeCompare(b.name, 'ar');
+      }
+      if (valA === null) return 1;
+      if (valB === null) return -1;
+      if (valA !== valB) {
+        return sortBy === 'newest' ? valB - valA : valA - valB;
+      }
+      return a.name.localeCompare(b.name, 'ar');
+    });
+
+    return filtered;
+  }, [
+    deceasedMembers,
+    query,
+    selectedBranch,
+    selectedGender,
+    selectedBurialPlace,
+    selectedDeathPeriod,
+    onlyWithGraveMap,
+    onlyWithPhoto,
+    sortBy,
+    registry.people,
+    isPrivacyRestricted,
+    resolveImage,
+  ]);
+
+  const visibleDeceased = useMemo(() => {
+    return filteredDeceased.slice(0, visibleCount);
+  }, [filteredDeceased, visibleCount]);
+
+  const editingPerson = editingPersonKey ? registry.people.get(editingPersonKey) || null : null;
+
+  const handleOpenEditModal = (person: ProcessedPerson) => {
+    setEditingPersonKey(person.key);
+    setEditDeathDate(person.deathDate || '');
+    setEditDeathYear(
+      person.deathYear
+        ? String(person.deathYear)
+        : getEffectiveDeathYear(person)
+        ? String(getEffectiveDeathYear(person))
+        : ''
     );
+    setEditDeathPlace(person.deathPlace || '');
+    setEditBurialPlace(person.burialPlace || '');
+    setEditAgeAtDeath(
+      typeof person.ageAtDeath === 'number' && !isNaN(person.ageAtDeath)
+        ? String(person.ageAtDeath)
+        : ''
+    );
+    setEditGraveMapUrl(person.graveMapUrl || '');
+    setIsUploadingPhoto(false);
+  };
+
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !editingPerson || !onUploadGravePhoto) return;
+
+    setIsUploadingPhoto(true);
+    try {
+      const dataUrl = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result || ''));
+        reader.onerror = (err) => reject(err);
+        reader.readAsDataURL(file);
+      });
+      if (dataUrl) {
+        await onUploadGravePhoto(editingPerson.key, dataUrl);
+      }
+    } finally {
+      setIsUploadingPhoto(false);
+      if (fileInputRef.current) {
+        fileInputRef.current.value = '';
+      }
+    }
+  };
+
+  const handleDeleteGravePhoto = () => {
+    if (!editingPerson || !onUpdateDeathRecord) return;
+    onUpdateDeathRecord(editingPerson.key, { graveImageUrl: null });
+  };
+
+  const handleSaveEditModal = () => {
+    if (!editingPerson || !onUpdateDeathRecord) return;
+    const trimmedDate = editDeathDate.trim() || null;
+    const parsedYear = editDeathYear.trim() ? parseInt(editDeathYear.trim(), 10) : null;
+    const parsedAge = editAgeAtDeath.trim() ? parseInt(editAgeAtDeath.trim(), 10) : null;
+
+    onUpdateDeathRecord(editingPerson.key, {
+      deathDate: trimmedDate,
+      deathYear: parsedYear !== null && !isNaN(parsedYear) ? parsedYear : null,
+      deathPlace: editDeathPlace.trim() || null,
+      burialPlace: editBurialPlace.trim() || null,
+      ageAtDeath: parsedAge !== null && !isNaN(parsedAge) ? parsedAge : null,
+      graveMapUrl: editGraveMapUrl.trim() || null,
+    });
     setEditingPersonKey(null);
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6 font-['Readex_Pro',sans-serif]">
-      {/* Top Navigation / Breadcrumb */}
-      <div className="flex items-center justify-between">
+    <div className="max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6 font-['Readex_Pro',sans-serif] overflow-x-hidden">
+      {/* 2. زر الرجوع إلى سجل العائلة (واحد فقط بدون تكرار) */}
+      <div>
         <button
+          type="button"
           onClick={onSwitchToHub}
-          className="px-4 py-2 bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 rounded-xl text-xs font-bold transition-colors flex items-center gap-2 cursor-pointer shadow-2xs"
+          className="min-h-[44px] px-4 py-2 bg-white hover:bg-emerald-50 border border-emerald-200 text-emerald-900 font-bold rounded-2xl text-xs sm:text-sm inline-flex items-center justify-center transition-colors cursor-pointer shadow-2xs"
         >
-          <span>← العودة إلى بوابة دليل العائلة</span>
+          → الرجوع إلى سجل العائلة
         </button>
-
-        <span className="text-xs font-bold px-3 py-1 bg-zinc-900 text-amber-200 rounded-full border border-zinc-800">
-          سجل المزارات والوفيات ({deceasedMembers.length} متوفى رحمه الله)
-        </span>
       </div>
 
-      {/* Header Banner */}
-      <div className="bg-gradient-to-r from-zinc-950 via-zinc-900 to-zinc-950 text-white rounded-3xl p-6 sm:p-8 shadow-xl border border-zinc-800 relative overflow-hidden">
-        <div className="absolute -left-10 -bottom-10 w-48 h-48 bg-amber-500/10 rounded-full blur-2xl pointer-events-none"></div>
-        <div className="relative z-10 max-w-2xl space-y-2">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30">
-            <span>🖤 قبور عائلة الفردان والمزارات التاريخية</span>
-          </div>
-          <h1 className="text-2xl sm:text-3xl font-bold font-['Alexandria'] tracking-tight">
-            سجل وفيات ومزارات أفراد عائلة الفردان
-          </h1>
-          <p className="text-xs sm:text-sm text-zinc-300 leading-relaxed">
-            استعراض لأسماء المتوفين من العائلة (رحمهم الله)، مع توثيق مواقع الدفن، صور القبور، وروابط الخرائط لزيارة المزارات والدعاء لهم، مع إمكانية الوصول المباشر لموقع كل شخص في الشجرة التفاعلية.
+      {/* 3. رأس الصفحة الفخم */}
+      <div className="relative bg-gradient-to-b from-emerald-900 via-emerald-800 to-slate-900 rounded-3xl p-5 sm:p-8 lg:p-10 text-center overflow-hidden shadow-xl border border-emerald-950/50">
+        <div
+          className="absolute inset-0 opacity-10 pointer-events-none"
+          style={{
+            backgroundImage: 'radial-gradient(circle, #ffffff 1px, transparent 1px)',
+            backgroundSize: '24px 24px',
+          }}
+        ></div>
+        <div className="relative z-10 max-w-4xl mx-auto space-y-4">
+          <p className="font-['Amiri',serif] font-bold text-white text-lg sm:text-xl break-words">
+            بسم الله الرحمن الرحيم
+          </p>
+
+          <p className="font-['Amiri',serif] text-xl sm:text-2xl md:text-3xl text-amber-200 leading-loose sm:leading-[2.15] break-words">
+            {'﴿الْحَمْدُ لِلَّهِ رَبِّ الْعَالَمِينَ \u06DD الرَّحْمَٰنِ الرَّحِيمِ \u06DD مَالِكِ يَوْمِ الدِّينِ \u06DD إِيَّاكَ نَعْبُدُ وَإِيَّاكَ نَسْتَعِينُ \u06DD اهْدِنَا الصِّرَاطَ الْمُسْتَقِيمَ \u06DD صِرَاطَ الَّذِينَ أَنْعَمْتَ عَلَيْهِمْ غَيْرِ الْمَغْضُوبِ عَلَيْهِمْ وَلَا الضَّالِّينَ﴾'}
+          </p>
+
+          <p className="font-['Amiri',serif] text-xs sm:text-sm text-emerald-100 break-words">
+            صدق الله العلي العظيم
+          </p>
+
+          <div className="w-28 sm:w-44 h-0.5 bg-gradient-to-r from-amber-400 to-amber-600 mx-auto rounded-full opacity-80"></div>
+
+          <p className="text-xs sm:text-sm font-bold text-amber-300 break-words">
+            عن الإمام جعفر الصادق (عليه السلام):
+          </p>
+
+          <p className="font-['Amiri',serif] text-emerald-50 text-base sm:text-lg leading-relaxed max-w-3xl mx-auto break-words">
+            «ليس يتبع الرجلَ بعد موته من الأجر إلا ثلاث خصال: صدقة أجراها في حياته فهي تجري بعد موته، وسنة هدى سنّها فهي يُعمل بها بعد موته، أو ولد صالح يدعو له»
+          </p>
+
+          <div className="w-28 sm:w-44 h-0.5 bg-gradient-to-r from-amber-400 to-amber-600 mx-auto rounded-full opacity-80"></div>
+
+          <p className="font-['Amiri',serif] text-emerald-50 text-base sm:text-lg leading-relaxed max-w-3xl mx-auto break-words">
+            «اللَّهُمَّ افْسَحْ لَهُمْ فِي قُبُورِهِمْ، وَنَوِّرْ لَهُمْ فِيهَا، وَاجْعَلْ قُبُورَهُمْ رِيَاضاً مِنْ رِيَاضِ الْجَنَّةِ، وَلَا تَجْعَلْهَا حُفَراً مِنْ حُفَرِ النِّيرَانِ، وَاحْشُرْهُمْ مَعَ مُحَمَّدٍ وَآلِ مُحَمَّدٍ الطَّيِّبِينَ الطَّاهِرِينَ»
           </p>
         </div>
       </div>
 
-      {/* Search Bar */}
-      <div className="bg-white border border-slate-200/80 rounded-2xl p-4 shadow-sm">
+      {/* 4. العنوان وعدد الراحلين */}
+      <div className="space-y-1">
+        <h1 className="text-2xl sm:text-3xl font-bold font-['Alexandria'] text-slate-900">
+          سجل الراحلين وأماكن قبورهم
+        </h1>
+        <p className="text-sm font-semibold text-slate-600">
+          {deceasedMembers.length} من الراحلين
+        </p>
+      </div>
+
+      {/* 5. البحث المتقدم والفلاتر */}
+      <div className="bg-white border border-slate-200/80 rounded-2xl p-4 shadow-sm space-y-4">
+        {/* مربع البحث النصي */}
         <div className="relative">
-          <Search className="w-4 h-4 absolute right-3.5 top-3.5 text-slate-400" />
+          <Search className="w-4 h-4 absolute right-3.5 top-3.5 text-slate-400 pointer-events-none" />
           <input
             type="text"
             value={query}
-            onChange={e => setQuery(e.target.value)}
-            placeholder="ابحث باسم المتوفى أو النسب الكامل أو الملاحظة..."
-            className="w-full pr-10 pl-10 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:bg-white"
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="ابحث بالاسم، النسب، المقبرة، أو مكان الوفاة..."
+            className="w-full min-h-[44px] pr-10 pl-10 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:bg-white"
           />
           {query && (
             <button
+              type="button"
               onClick={() => setQuery('')}
-              className="absolute left-3 top-3 text-slate-400 hover:text-slate-600 p-0.5 rounded-full"
-              title="مسح"
+              className="absolute left-2 top-1.5 min-h-[32px] min-w-[32px] flex items-center justify-center text-slate-400 hover:text-slate-600 rounded-full cursor-pointer"
+              title="مسح البحث"
             >
               <X className="w-4 h-4" />
             </button>
           )}
         </div>
+
+        {/* الفلاتر (عمودان على الجوال) */}
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 text-xs">
+          {/* الفرع */}
+          <div>
+            <label className="block text-[11px] font-bold text-slate-500 mb-1">الفرع</label>
+            <select
+              value={selectedBranch}
+              onChange={(e) => setSelectedBranch(e.target.value)}
+              className="w-full min-h-[44px] p-2 bg-slate-50 border border-slate-200 rounded-xl font-medium focus:ring-2 focus:ring-emerald-600 focus:outline-none"
+            >
+              <option value="all">جميع الفروع</option>
+              {registry.heads.map((h) => (
+                <option key={`graves-branch-${h.branch}`} value={h.branch}>
+                  ذرية {h.name}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {/* الجنس */}
+          <div>
+            <label className="block text-[11px] font-bold text-slate-500 mb-1">الجنس</label>
+            <select
+              value={selectedGender}
+              onChange={(e) => setSelectedGender(e.target.value as 'all' | 'm' | 'f')}
+              className="w-full min-h-[44px] p-2 bg-slate-50 border border-slate-200 rounded-xl font-medium focus:ring-2 focus:ring-emerald-600 focus:outline-none"
+            >
+              <option value="all">الكل</option>
+              <option value="m">الذكور</option>
+              <option value="f">الإناث</option>
+            </select>
+          </div>
+
+          {/* المقبرة */}
+          <div>
+            <label className="block text-[11px] font-bold text-slate-500 mb-1">المقبرة</label>
+            <select
+              value={selectedBurialPlace}
+              onChange={(e) => setSelectedBurialPlace(e.target.value)}
+              className="w-full min-h-[44px] p-2 bg-slate-50 border border-slate-200 rounded-xl font-medium focus:ring-2 focus:ring-emerald-600 focus:outline-none"
+            >
+              <option value="all">جميع المقابر</option>
+              {existingCemeteries.map((cemetery) => (
+                <option key={`cemetery-opt-${cemetery}`} value={cemetery}>
+                  {cemetery}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {/* فترة الوفاة */}
+          <div>
+            <label className="block text-[11px] font-bold text-slate-500 mb-1">فترة الوفاة</label>
+            <select
+              value={selectedDeathPeriod}
+              onChange={(e) => setSelectedDeathPeriod(e.target.value)}
+              className="w-full min-h-[44px] p-2 bg-slate-50 border border-slate-200 rounded-xl font-medium focus:ring-2 focus:ring-emerald-600 focus:outline-none"
+            >
+              <option value="all">جميع الفترات</option>
+              <option value="before_1950">قبل 1950</option>
+              <option value="1950_1979">1950–1979</option>
+              <option value="1980_1999">1980–1999</option>
+              <option value="2000_2009">2000–2009</option>
+              <option value="2010_2019">2010–2019</option>
+              <option value="2020_plus">2020 فما بعد</option>
+              <option value="unknown">غير معروفة</option>
+            </select>
+          </div>
+
+          {/* الترتيب */}
+          <div className="col-span-2 sm:col-span-1">
+            <label className="block text-[11px] font-bold text-slate-500 mb-1">الترتيب</label>
+            <select
+              value={sortBy}
+              onChange={(e) =>
+                setSortBy(e.target.value as 'newest' | 'oldest' | 'name' | 'age')
+              }
+              className="w-full min-h-[44px] p-2 bg-slate-50 border border-slate-200 rounded-xl font-medium focus:ring-2 focus:ring-emerald-600 focus:outline-none"
+            >
+              <option value="newest">الأحدث وفاة</option>
+              <option value="oldest">الأقدم وفاة</option>
+              <option value="name">الاسم أبجدياً</option>
+              <option value="age">العمر</option>
+            </select>
+          </div>
+        </div>
+
+        {/* مربعا الاختيار والعداد */}
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100">
+          <div className="flex flex-wrap items-center gap-3">
+            <label className="min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-emerald-50/60 flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer select-none transition-colors">
+              <input
+                type="checkbox"
+                checked={onlyWithGraveMap}
+                onChange={(e) => setOnlyWithGraveMap(e.target.checked)}
+                className="w-4 h-4 accent-emerald-800 rounded cursor-pointer"
+              />
+              <span>لهم موقع قبر</span>
+            </label>
+
+            <label className="min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-emerald-50/60 flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer select-none transition-colors">
+              <input
+                type="checkbox"
+                checked={onlyWithPhoto}
+                onChange={(e) => setOnlyWithPhoto(e.target.checked)}
+                className="w-4 h-4 accent-emerald-800 rounded cursor-pointer"
+              />
+              <span>لهم صورة</span>
+            </label>
+          </div>
+
+          <div className="text-xs font-bold text-slate-600">
+            يظهر {visibleDeceased.length} من {filteredDeceased.length}
+          </div>
+        </div>
       </div>
 
-      {/* Graves List Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        {filteredDeceased.map(person => {
+      {/* 6. شبكة بطاقات الراحلين */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+        {visibleDeceased.map((person) => {
           const branchInfo = BRANCH_COLORS[person.branch] || BRANCH_COLORS.b0;
-          const isEditing = editingPersonKey === person.key;
+          const isRestrictedFemale = isPrivacyRestricted && person.gender === 'f';
+          const resolvedGraveImg = getResolvedGraveImage(person.graveImageUrl);
+          const formattedDate = formatArabicDeathDate(person.deathDate);
+          const effectiveYear = getEffectiveDeathYear(person);
+          const age = computeAgeAtDeath(person);
+          const mapLink = getGraveMapLink(person.graveMapUrl);
+          const honorific = person.gender === 'f' ? 'المرحومة' : 'المرحوم';
 
           return (
             <div
-              key={`grave-${person.key}`}
-              className="bg-white border border-slate-200 hover:border-zinc-400 hover:shadow-lg rounded-2xl p-5 transition-all flex flex-col justify-between space-y-4 group"
+              key={`grave-card-${person.key}`}
+              className="bg-white rounded-3xl border border-slate-200 shadow-sm hover:shadow-md hover:-translate-y-1 transition-all duration-300 p-5 flex flex-col justify-between space-y-4"
             >
-              <div className="space-y-3">
-                {/* Top Row: Avatar & Name */}
-                <div className="flex items-start gap-3">
+              <div className="space-y-4">
+                {/* أ) صف الصور في أعلى البطاقة */}
+                <div className="flex items-start justify-between gap-3">
+                  {/* على اليمين: صورة القبر (80×80 بكسل) وتحتها كلمة "القبر" */}
+                  <div className="flex flex-col items-center flex-shrink-0">
+                    {resolvedGraveImg ? (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setLightboxImage({
+                            url: resolvedGraveImg,
+                            name: `${honorific} ${person.name}`,
+                          })
+                        }
+                        className="relative w-20 h-20 rounded-2xl border border-slate-200 overflow-hidden shadow-2xs cursor-zoom-in group/grave focus:outline-none focus:ring-2 focus:ring-emerald-700"
+                        title="اضغط لتكبير صورة القبر"
+                      >
+                        <img
+                          src={resolvedGraveImg}
+                          alt={`قبر ${person.name}`}
+                          className="w-full h-full object-cover group-hover/grave:scale-105 transition-transform duration-300"
+                        />
+                        <span className="absolute top-1.5 left-1.5 w-6 h-6 rounded-full bg-white/85 backdrop-blur-2xs flex items-center justify-center shadow-xs pointer-events-none">
+                          <ZoomIn className="w-3.5 h-3.5 text-slate-800" />
+                        </span>
+                      </button>
+                    ) : (
+                      <div className="w-20 h-20 rounded-2xl border border-slate-200 bg-slate-100 flex flex-col items-center justify-center text-slate-400 p-1.5 text-center gap-1">
+                        <ImageIcon className="w-4 h-4 text-slate-400 flex-shrink-0" />
+                        <span className="text-[10px] font-medium leading-tight">
+                          لا توجد صورة
+                        </span>
+                      </div>
+                    )}
+                    <span className="text-[10px] font-bold text-slate-500 mt-1">القبر</span>
+                  </div>
+
+                  {/* على اليسار: صورة الراحل (112×112 بكسل ثابتة) */}
                   <div
-                    className="w-14 h-14 rounded-xl flex items-center justify-center font-bold text-base flex-shrink-0 overflow-hidden shadow-sm"
+                    className="w-28 h-28 rounded-2xl border border-slate-200 flex items-center justify-center font-bold text-2xl flex-shrink-0 overflow-hidden shadow-2xs"
                     style={{
                       backgroundColor: branchInfo.bg,
                       color: branchInfo.accent,
-                      border: `2px solid ${branchInfo.border}`
                     }}
                   >
-                    <MemberAvatar
-                      src={person.photo}
-                      personKey={person.key}
-                      name={person.name}
-                      gender={person.gender}
-                      imgClassName="w-full h-full object-cover"
-                    />
-                  </div>
-
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-1.5 flex-wrap">
-                      <h3 className="font-bold text-slate-900 text-base font-['Alexandria'] truncate">
-                        {person.title && (
-                          <span className="text-amber-700 font-semibold ml-1">
-                            {person.title}
-                          </span>
-                        )}
-                        {person.name}
-                      </h3>
-                      <span className="text-[10px] px-2 py-0.5 bg-zinc-950 text-amber-200 font-bold rounded-full">
-                        متوفى {person.deathYear ? `(${person.deathYear}م)` : ''} 🖤
-                      </span>
-                    </div>
-
-                    <p className="text-xs text-emerald-800 font-semibold leading-snug mt-1" title={formatLineageString(person.key, registry.people)}>
-                      {formatLineageString(person.key, registry.people)}
-                    </p>
-
-                    <div className="flex items-center gap-2 mt-1.5 text-[11px] text-slate-500">
-                      <span className="bg-slate-100 px-2 py-0.5 rounded-full font-medium">
-                        الجيل {person.generation}
-                      </span>
-                      {person.branchName && (
-                        <span className="text-slate-600 font-medium">· {person.branchName}</span>
-                      )}
-                    </div>
+                    {isRestrictedFemale ? (
+                      <span>{getArabicInitial(person.name)}</span>
+                    ) : (
+                      <MemberAvatar
+                        src={person.photo}
+                        personKey={person.key}
+                        name={person.name}
+                        gender={person.gender}
+                        imgClassName="w-full h-full object-cover"
+                      />
+                    )}
                   </div>
                 </div>
 
-                {/* Grave Photo if available */}
-                {person.graveImageUrl && (
-                  <div className="relative w-full h-40 rounded-xl overflow-hidden border border-slate-200 bg-slate-100 shadow-xs">
-                    <img
-                      src={person.graveImageUrl}
-                      alt={`قبر ${person.name}`}
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                    />
-                    <div className="absolute bottom-2 right-2 px-2 py-1 bg-black/70 backdrop-blur-xs text-white text-[10px] font-bold rounded-lg">
-                      صورة القبر / المزار
-                    </div>
+                {/* ب) الاسم والنسب */}
+                <div className="space-y-1">
+                  <h3 className="font-['Alexandria'] font-bold text-slate-900 text-base sm:text-lg leading-snug break-words">
+                    {honorific} {person.title ? `${person.title} ` : ''}
+                    {person.name}
+                  </h3>
+                  {person.parentKey && (
+                    <p className="text-xs font-semibold text-emerald-800 leading-relaxed break-words">
+                      {person.gender === 'f' ? 'بنت ' : 'بن '}
+                      {formatLineageString(person.parentKey, registry.people)}
+                    </p>
+                  )}
+                </div>
+
+                {/* ج) سطور المعلومات (تظهر فقط إن وُجدت القيمة) */}
+                {(formattedDate ||
+                  effectiveYear !== null ||
+                  age !== null ||
+                  person.deathPlace?.trim() ||
+                  person.burialPlace?.trim()) && (
+                  <div className="space-y-1.5 pt-2 border-t border-slate-100 text-xs text-slate-700">
+                    {(formattedDate || effectiveYear !== null) && (
+                      <div className="flex items-start gap-1.5">
+                        <span className="font-bold text-slate-600 flex-shrink-0">
+                          🗓️ تاريخ الوفاة:
+                        </span>
+                        <span className="font-semibold text-slate-900 break-words">
+                          {formattedDate ? formattedDate : `${effectiveYear}`}
+                        </span>
+                      </div>
+                    )}
+
+                    {age !== null && (
+                      <div className="flex items-start gap-1.5">
+                        <span className="font-bold text-slate-600 flex-shrink-0">⏳ العمر:</span>
+                        <span className="font-semibold text-slate-900">{age} سنة</span>
+                      </div>
+                    )}
+
+                    {person.deathPlace?.trim() && (
+                      <div className="flex items-start gap-1.5">
+                        <span className="font-bold text-slate-600 flex-shrink-0">
+                          📍 مكان الوفاة:
+                        </span>
+                        <span className="font-semibold text-slate-900 break-words">
+                          {person.deathPlace.trim()}
+                        </span>
+                      </div>
+                    )}
+
+                    {person.burialPlace?.trim() && (
+                      <div className="flex items-start gap-1.5">
+                        <span className="font-bold text-slate-600 flex-shrink-0">🕌 المقبرة:</span>
+                        <span className="font-semibold text-slate-900 break-words">
+                          {person.burialPlace.trim()}
+                        </span>
+                      </div>
+                    )}
                   </div>
                 )}
               </div>
 
-              {/* Admin Edit Grave Info Form */}
-              {isAuthorized && isEditing && (
-                <div className="p-3 bg-zinc-50 border border-zinc-300 rounded-xl space-y-2.5 animate-in fade-in">
-                  <div className="flex items-center justify-between text-xs font-bold text-zinc-900">
-                    <span>تعديل معلومات القبر وموقع الخريطة:</span>
-                    <button onClick={() => setEditingPersonKey(null)} className="text-slate-400 hover:text-slate-600">
-                      <X className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-
-                  <div>
-                    <label className="block text-[10px] font-bold text-slate-600 mb-0.5">رابط صورة القبر (URL):</label>
-                    <input
-                      type="text"
-                      value={graveImageInput}
-                      onChange={e => setGraveImageInput(e.target.value)}
-                      placeholder="https://... أو مسار الصورة"
-                      className="w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-[10px] font-bold text-slate-600 mb-0.5">رابط خريطة Google Maps:</label>
-                    <input
-                      type="text"
-                      value={graveMapInput}
-                      onChange={e => setGraveMapInput(e.target.value)}
-                      placeholder="https://maps.google.com/..."
-                      className="w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs"
-                    />
-                  </div>
-
-                  <div className="flex items-center justify-end gap-2 pt-1">
-                    <button
-                      onClick={() => setEditingPersonKey(null)}
-                      className="px-2.5 py-1 bg-slate-200 text-slate-700 text-xs rounded-lg font-medium"
-                    >
-                      إلغاء
-                    </button>
-                    <button
-                      onClick={() => handleSaveGrave(person.key)}
-                      className="px-3 py-1 bg-zinc-900 text-amber-200 text-xs rounded-lg font-bold"
-                    >
-                      حفظ
-                    </button>
-                  </div>
-                </div>
-              )}
-
-              {/* Actions Footer */}
-              <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
-                <div className="flex items-center gap-1.5">
-                  {person.graveMapUrl ? (
-                    <a
-                      href={person.graveMapUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="px-3 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 rounded-xl text-xs font-bold transition-colors flex items-center gap-1"
-                      title="فتح موقع القبر في خريطة جوجل"
-                    >
-                      <MapPin className="w-3.5 h-3.5 text-emerald-600" />
-                      <span>الخريطة 📍</span>
-                    </a>
-                  ) : (
-                    <span className="text-[11px] text-slate-400 italic px-2">لا توجد إحداثيات للخريطة</span>
-                  )}
-                </div>
-
-                <div className="flex items-center gap-1.5">
-                  {isAuthorized && !isEditing && (
-                    <button
-                      onClick={() => {
-                        setEditingPersonKey(person.key);
-                        setGraveImageInput(person.graveImageUrl || '');
-                        setGraveMapInput(person.graveMapUrl || '');
-                      }}
-                      className="p-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs transition-colors"
-                      title="إضافة أو تعديل صورة القبر وخريطة الموقع"
-                    >
-                      <Edit3 className="w-3.5 h-3.5" />
-                    </button>
-                  )}
-
-                  <button
-                    onClick={() => {
-                      onSelectPerson(person.key, { reveal: true, center: true });
-                    }}
-                    className="px-3 py-1.5 bg-zinc-900 hover:bg-black text-white rounded-xl text-xs font-bold transition-colors flex items-center gap-1 cursor-pointer"
-                    title="التمركز على موقع الفرد في الشجرة"
+              {/* د) الأزرار */}
+              <div className="pt-3 border-t border-slate-100 space-y-2">
+                {mapLink ? (
+                  <a
+                    href={mapLink}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="w-full min-h-[44px] px-4 py-2.5 bg-emerald-900 hover:bg-emerald-950 text-white rounded-2xl text-xs sm:text-sm font-bold transition-colors flex items-center justify-center gap-1.5 shadow-xs"
                   >
-                    <GitBranch className="w-3.5 h-3.5 text-amber-300" />
-                    <span>موقعه في الشجرة 🌳</span>
+                    <span>📍 موقع القبر على الخريطة</span>
+                  </a>
+                ) : (
+                  <div className="w-full min-h-[44px] px-3 py-2 bg-slate-50 border border-slate-200/70 rounded-2xl flex items-center justify-center text-xs text-slate-400 font-medium">
+                    لم يُوثّق موقع القبر بعد
+                  </div>
+                )}
+
+                {!isRestrictedFemale && (
+                  <button
+                    type="button"
+                    onClick={() => onSelectPerson(person.key, { reveal: true, center: true })}
+                    className="w-full min-h-[44px] px-4 py-2 bg-white hover:bg-emerald-50 text-emerald-900 border border-emerald-200 rounded-2xl text-xs sm:text-sm font-bold transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+                  >
+                    <span>🌳 عرض في الشجرة</span>
                   </button>
-                </div>
+                )}
+
+                {isAuthorized && (
+                  <button
+                    type="button"
+                    onClick={() => handleOpenEditModal(person)}
+                    className="w-full min-h-[44px] px-4 py-2 bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 rounded-2xl text-xs sm:text-sm font-bold transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+                  >
+                    <span>✏️ تعديل بيانات الوفاة والقبر</span>
+                  </button>
+                )}
               </div>
             </div>
           );
         })}
       </div>
 
+      {/* زر عرض المزيد */}
+      {visibleCount < filteredDeceased.length && (
+        <div className="flex justify-center pt-2">
+          <button
+            type="button"
+            onClick={() => setVisibleCount((prev) => prev + 30)}
+            className="min-h-[44px] px-8 py-3 bg-emerald-900 hover:bg-emerald-950 text-white font-bold rounded-2xl text-sm shadow-md transition-all cursor-pointer"
+          >
+            عرض المزيد ({filteredDeceased.length - visibleCount} متبقٍ)
+          </button>
+        </div>
+      )}
+
       {filteredDeceased.length === 0 && (
-        <div className="text-center py-16 bg-white rounded-3xl border border-dashed border-slate-300">
-          <span className="text-3xl block mb-2">🕊️</span>
-          <h3 className="text-base font-bold text-slate-700">لم يتم العثور على أي نتائج مطابقة</h3>
-          <p className="text-xs text-slate-500 mt-1">جرّب البحث باسم آخر.</p>
+        <div className="text-center py-14 bg-white rounded-3xl border border-dashed border-slate-300 px-4">
+          <h3 className="text-base font-bold text-slate-700 font-['Alexandria']">
+            لا توجد نتائج مطابقة للبحث أو الفلاتر المحددة
+          </h3>
+          <p className="text-xs text-slate-500 mt-1">
+            جرّب تغيير كلمات البحث أو إعادة ضبط الفلاتر.
+          </p>
+        </div>
+      )}
+
+      {/* نافذة تكبير صورة القبر */}
+      {lightboxImage && (
+        <div
+          onClick={() => setLightboxImage(null)}
+          className="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-xs flex items-center justify-center p-2 sm:p-6 overflow-y-auto"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="relative w-full max-w-3xl max-h-[94dvh] bg-slate-900 border border-slate-700 rounded-3xl overflow-y-auto shadow-2xl p-3 sm:p-5 flex flex-col items-center"
+          >
+            <div className="w-full flex items-center justify-between gap-2 pb-3 mb-3 border-b border-slate-800">
+              <h3 className="text-sm sm:text-base font-bold font-['Alexandria'] text-white truncate">
+                صورة القبر — {lightboxImage.name}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setLightboxImage(null)}
+                className="min-h-[44px] min-w-[44px] rounded-2xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-base flex items-center justify-center cursor-pointer flex-shrink-0"
+                aria-label="إغلاق"
+              >
+                ✕
+              </button>
+            </div>
+            <img
+              src={lightboxImage.url}
+              alt={lightboxImage.name}
+              className="max-w-full max-h-[78dvh] object-contain rounded-2xl"
+            />
+          </div>
+        </div>
+      )}
+
+      {/* 7. نافذة تعديل بيانات الوفاة والقبر (للمشرف فقط) */}
+      {isAuthorized && editingPerson && (
+        <div
+          onClick={() => setEditingPersonKey(null)}
+          className="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4 overflow-y-auto"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-lg max-h-[94dvh] bg-white border border-slate-200 rounded-3xl shadow-2xl overflow-y-auto flex flex-col"
+          >
+            {/* رأس النافذة */}
+            <div className="sticky top-0 z-10 bg-gradient-to-r from-emerald-900 via-emerald-800 to-slate-900 text-white px-5 py-4 flex items-center justify-between gap-3 rounded-t-3xl">
+              <div className="min-w-0">
+                <h3 className="text-base sm:text-lg font-bold font-['Alexandria'] truncate">
+                  تعديل بيانات الوفاة والقبر
+                </h3>
+                <p className="text-xs text-amber-200 truncate mt-0.5">
+                  {editingPerson.gender === 'f' ? 'المرحومة' : 'المرحوم'} {editingPerson.name}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setEditingPersonKey(null)}
+                className="min-h-[44px] min-w-[44px] rounded-2xl bg-white/10 hover:bg-white/20 text-white font-bold flex items-center justify-center cursor-pointer flex-shrink-0"
+                aria-label="إغلاق"
+              >
+                ✕
+              </button>
+            </div>
+
+            {/* محتوى النافذة */}
+            <div className="p-5 space-y-4 text-xs sm:text-sm">
+              {/* تاريخ الوفاة أو سنة الوفاة فقط */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    تاريخ الوفاة
+                  </label>
+                  <input
+                    type="date"
+                    value={editDeathDate}
+                    onChange={(e) => {
+                      setEditDeathDate(e.target.value);
+                      const m = e.target.value.match(/^(\d{4})/);
+                      if (m) setEditDeathYear(m[1]);
+                    }}
+                    className="w-full min-h-[44px] px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:bg-white"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    أو سنة الوفاة فقط
+                  </label>
+                  <input
+                    type="number"
+                    value={editDeathYear}
+                    onChange={(e) => setEditDeathYear(e.target.value)}
+                    placeholder="مثال: 1998"
+                    min="1600"
+                    max={new Date().getFullYear()}
+                    className="w-full min-h-[44px] px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:bg-white"
+                  />
+                </div>
+              </div>
+
+              {/* مكان الوفاة */}
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  مكان الوفاة
+                </label>
+                <input
+                  type="text"
+                  value={editDeathPlace}
+                  onChange={(e) => setEditDeathPlace(e.target.value)}
+                  placeholder="مثال: كرزكان - مملكة البحرين"
+                  className="w-full min-h-[44px] px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:bg-white"
+                />
+              </div>
+
+              {/* المقبرة مع datalist */}
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  المقبرة
+                </label>
+                <input
+                  type="text"
+                  list="existing-cemeteries-datalist"
+                  value={editBurialPlace}
+                  onChange={(e) => setEditBurialPlace(e.target.value)}
+                  placeholder="مثال: مقبرة كرزكان"
+                  className="w-full min-h-[44px] px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:bg-white"
+                />
+                <datalist id="existing-cemeteries-datalist">
+                  {existingCemeteries.map((c) => (
+                    <option key={`datalist-cemetery-${c}`} value={c} />
+                  ))}
+                </datalist>
+              </div>
+
+              {/* العمر عند الوفاة */}
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  العمر عند الوفاة
+                </label>
+                <input
+                  type="number"
+                  value={editAgeAtDeath}
+                  onChange={(e) => setEditAgeAtDeath(e.target.value)}
+                  placeholder="اختياري (بالسنوات)"
+                  min="0"
+                  max="150"
+                  className="w-full min-h-[44px] px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:bg-white"
+                />
+                <p className="text-[11px] text-slate-500 mt-1">
+                  يُحسب تلقائياً إذا عُرفت سنة الميلاد
+                </p>
+              </div>
+
+              {/* موقع القبر */}
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  إحداثيات القبر أو رابط خرائط Google
+                </label>
+                <input
+                  type="text"
+                  dir="ltr"
+                  value={editGraveMapUrl}
+                  onChange={(e) => setEditGraveMapUrl(e.target.value)}
+                  placeholder="26.2235, 50.5132"
+                  className="w-full min-h-[44px] px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-slate-900 text-left focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:bg-white"
+                />
+                <div className="flex flex-wrap items-center justify-between gap-2 mt-1">
+                  <span className="text-[11px] text-slate-500">
+                    مثال: <code className="font-mono">26.2235, 50.5132</code>
+                  </span>
+                  {getGraveMapLink(editGraveMapUrl) ? (
+                    <span className="text-[11px] font-bold text-emerald-700">
+                      ✅ سيفتح الموقع على خرائط Google
+                    </span>
+                  ) : (
+                    <span className="text-[11px] font-bold text-amber-700">
+                      ⚠️ صيغة غير صحيحة
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              {/* صورة القبر */}
+              <div className="pt-2 border-t border-slate-100 space-y-2.5">
+                <label className="block text-xs font-bold text-slate-700">
+                  صورة القبر
+                </label>
+
+                {getResolvedGraveImage(editingPerson.graveImageUrl) && (
+                  <div className="flex items-center gap-3">
+                    <img
+                      src={getResolvedGraveImage(editingPerson.graveImageUrl)!}
+                      alt={`قبر ${editingPerson.name}`}
+                      className="w-20 h-20 rounded-2xl object-cover border border-slate-200"
+                    />
+                    <span className="text-xs text-emerald-800 font-semibold">
+                      صورة القبر محفوظة حالياً
+                    </span>
+                  </div>
+                )}
+
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/*"
+                  onChange={handleFileChange}
+                  className="hidden"
+                />
+
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <button
+                    type="button"
+                    disabled={isUploadingPhoto}
+                    onClick={() => fileInputRef.current?.click()}
+                    className="min-h-[44px] px-4 py-2 bg-emerald-800 hover:bg-emerald-900 disabled:opacity-60 text-white rounded-2xl text-xs font-bold transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+                  >
+                    <Camera className="w-4 h-4" />
+                    <span>{isUploadingPhoto ? 'جارٍ الرفع...' : '📷 رفع صورة القبر'}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={handleDeleteGravePhoto}
+                    className="min-h-[44px] px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 rounded-2xl text-xs font-bold transition-colors cursor-pointer"
+                  >
+                    حذف صورة القبر
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            {/* أزرار الحفظ والإلغاء */}
+            <div className="sticky bottom-0 bg-slate-50 border-t border-slate-200 px-5 py-3.5 flex items-center justify-end gap-2.5 rounded-b-3xl">
+              <button
+                type="button"
+                onClick={() => setEditingPersonKey(null)}
+                className="min-h-[44px] px-5 py-2 bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 rounded-2xl text-xs sm:text-sm font-bold transition-colors cursor-pointer"
+              >
+                إلغاء
+              </button>
+              <button
+                type="button"
+                onClick={handleSaveEditModal}
+                className="min-h-[44px] px-6 py-2 bg-emerald-900 hover:bg-emerald-950 text-white rounded-2xl text-xs sm:text-sm font-bold shadow-sm transition-colors cursor-pointer"
+              >
+                حفظ
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </div>

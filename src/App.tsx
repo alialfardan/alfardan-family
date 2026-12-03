@@ -2462,6 +2462,8 @@ export default function App() {
           >
             <FamilyGravesView
               registry={registry}
+              isAuthorized={isAuthorized}
+              isPrivacyRestricted={isPrivacyRestricted}
               onSelectPerson={(key, opts) => {
                 setCurrentTab('tree');
                 handleSelectPerson(key, opts);
@@ -2470,9 +2472,10 @@ export default function App() {
                 handleSelectPerson(key);
                 setCurrentTab('tree');
               }}
-              onSwitchToHub={() => setCurrentTab('directory')}
-              isAuthorized={isAuthorized}
-              onUpdateGraveInfo={handleUpdateGraveInfo}
+              onSwitchToHub={() => setCurrentTab('record')}
+              onUpdateDeathRecord={handleUpdateDeathRecord}
+              onUploadGravePhoto={handleUploadGravePhoto}
+              resolveImage={resolveImage}
             />
           </div>
         )}
