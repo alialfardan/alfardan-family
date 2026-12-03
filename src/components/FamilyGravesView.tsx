@@ -106,7 +106,9 @@ export const FamilyGravesView: React.FC<FamilyGravesViewProps> = ({
   // Search & Filter states
   const [query, setQuery] = useState('');
   const [isSuggestOpen, setIsSuggestOpen] = useState<boolean>(false);
+  const [showSearchFab, setShowSearchFab] = useState<boolean>(false);
   const searchContainerRef = useRef<HTMLDivElement | null>(null);
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
   const [selectedBranch, setSelectedBranch] = useState<string>('all');
   const [selectedGender, setSelectedGender] = useState<'all' | 'm' | 'f'>('all');
   const [selectedBurialPlace, setSelectedBurialPlace] = useState<string>('all');
@@ -158,6 +160,24 @@ export const FamilyGravesView: React.FC<FamilyGravesViewProps> = ({
     };
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  // Observe search container visibility to show/hide floating "العودة للبحث" button
+  useEffect(() => {
+    const el = searchContainerRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return;
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        setShowSearchFab(!entry.isIntersecting);
+      },
+      { threshold: 0 }
+    );
+
+    observer.observe(el);
+    return () => {
+      observer.disconnect();
+    };
   }, []);
 
   // All deceased members
@@ -578,6 +598,7 @@ export const FamilyGravesView: React.FC<FamilyGravesViewProps> = ({
           <div className="relative">
             <Search className="w-4 h-4 absolute right-3.5 top-3.5 text-slate-400 pointer-events-none" />
             <input
+              ref={searchInputRef}
               type="text"
               value={query}
               onChange={(e) => {
@@ -1255,6 +1276,30 @@ export const FamilyGravesView: React.FC<FamilyGravesViewProps> = ({
           </div>
         </div>
       )}
+
+      {/* زر عائم: العودة للبحث */}
+      <button
+        type="button"
+        onClick={() => {
+          searchContainerRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          window.setTimeout(() => {
+            searchInputRef.current?.focus({ preventScroll: true });
+          }, 400);
+        }}
+        aria-label="العودة للبحث"
+        className={`fixed left-4 sm:left-6 bottom-[calc(16px+env(safe-area-inset-bottom))] sm:bottom-6 z-40 h-12 sm:h-11 px-4 bg-emerald-900 hover:bg-emerald-950 text-white font-bold text-xs sm:text-sm rounded-2xl shadow-xl border border-amber-400/40 inline-flex items-center justify-center gap-2 cursor-pointer transition-all duration-300 ${
+          showSearchFab &&
+          !lightboxImage &&
+          !(isAuthorized && editingPerson) &&
+          !(isSuggestOpen && query.trim() !== '')
+            ? 'opacity-100 translate-y-0 pointer-events-auto'
+            : 'opacity-0 translate-y-3 pointer-events-none'
+        }`}
+      >
+        <Search className="w-4 h-4 text-amber-300 shrink-0" />
+        <span className="sm:hidden">البحث</span>
+        <span className="hidden sm:inline">العودة للبحث</span>
+      </button>
     </div>
   );
 };

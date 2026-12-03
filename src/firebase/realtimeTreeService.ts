@@ -393,7 +393,7 @@ export function clearPhotoDeletedForCloud(key: string): void {
  * Save current state to Firestore so all connected devices update in real-time.
  * Coalesces rapid back-to-back calls within 200ms to prevent duplicate write bursts.
  */
-export async function syncFamilyStateToCloud(state: FamilyState): Promise<void> {
+export async function syncFamilyStateToCloud(state: FamilyState): Promise<void | 'TIMEOUT_OR_BACKOFF'> {
   latestPendingState = state;
   if (pendingCloudWriteTimer) {
     clearTimeout(pendingCloudWriteTimer);
@@ -481,13 +481,26 @@ export async function syncFamilyStateToCloud(state: FamilyState): Promise<void> 
         });
 
         const writePromise = setDoc(STATE_DOC_REF, payload, { merge: true });
-        const timeoutPromise = new Promise((_, rejectTimeout) =>
-          setTimeout(() => rejectTimeout(new Error('TIMEOUT_OR_BACKOFF')), 6000)
+        writePromise.catch((bgErr: any) => {
+          if (isQuotaError(bgErr)) {
+            tripFirestoreCircuitBreaker();
+          }
+        });
+        const timeoutPromise = new Promise<'TIMEOUT_OR_BACKOFF'>((resolveTimeout) =>
+          setTimeout(() => resolveTimeout('TIMEOUT_OR_BACKOFF'), 15000)
         );
 
-        await Promise.race([writePromise, timeoutPromise]);
+        const raceResult = await Promise.race([writePromise, timeoutPromise]);
+        if (raceResult === 'TIMEOUT_OR_BACKOFF') {
+          resolve('TIMEOUT_OR_BACKOFF');
+          return;
+        }
         resolve();
       } catch (err: any) {
+        if (err?.message === 'TIMEOUT_OR_BACKOFF' || err?.code === 'TIMEOUT_OR_BACKOFF') {
+          resolve('TIMEOUT_OR_BACKOFF');
+          return;
+        }
         console.error('Firestore sync error:', err?.code, err?.message);
         if (isQuotaError(err)) {
           tripFirestoreCircuitBreaker();

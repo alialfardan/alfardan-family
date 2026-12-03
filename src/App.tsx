@@ -730,11 +730,21 @@ export default function App() {
     });
 
     // 2. Direct instant write to Firebase Firestore
-    syncFamilyStateToCloud(stampedState).catch((err: any) => {
-      console.warn('Immediate cloud sync error:', err);
-      const errCode = err?.code || err?.message || 'unknown';
-      showToast(`فشل الحفظ في السحابة: ${errCode}`, 'warning');
-    });
+    syncFamilyStateToCloud(stampedState)
+      .then((res) => {
+        if (res === 'TIMEOUT_OR_BACKOFF') {
+          showToast('⏳ الاتصال بطيء — جارٍ إكمال الحفظ في الخلفية', 'info');
+        }
+      })
+      .catch((err: any) => {
+        const errCode = err?.code || err?.message || 'unknown';
+        if (errCode === 'TIMEOUT_OR_BACKOFF' || err?.message === 'TIMEOUT_OR_BACKOFF') {
+          showToast('⏳ الاتصال بطيء — جارٍ إكمال الحفظ في الخلفية', 'info');
+          return;
+        }
+        console.warn('Immediate cloud sync error:', err);
+        showToast(`فشل الحفظ في السحابة: ${errCode}`, 'warning');
+      });
   }, [showToast]);
 
   // Admin Toggle for Women's Privacy Mode (persisted in initialTreeData.json, Firestore, and GitHub)
