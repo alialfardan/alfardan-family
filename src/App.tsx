@@ -534,6 +534,7 @@ export default function App() {
 
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
   const [isContactModalOpen, setIsContactModalOpen] = useState(false);
+  const [gravesFocusKey, setGravesFocusKey] = useState<string | null>(null);
 
   const handleAuthorize = useCallback(() => {
     if (pendingArchivalModalCategoryRef.current) {
@@ -2336,6 +2337,10 @@ export default function App() {
               onUpdateDeathStatus={handleUpdateDeathStatus}
               onUpdateBirthDate={handleUpdateBirthDate}
               archivalPhotos={familyState.archivalPhotos || []}
+              onOpenGraves={(key) => {
+                setGravesFocusKey(key);
+                setCurrentTab('graves');
+              }}
             />
           </div>
         )}
@@ -2395,7 +2400,8 @@ export default function App() {
                   onUpdateDeathStatus={handleUpdateDeathStatus}
                   onUpdateBirthDate={handleUpdateBirthDate}
                   archivalPhotos={familyState.archivalPhotos || []}
-                  onOpenGraves={() => {
+                  onOpenGraves={(key) => {
+                    setGravesFocusKey(key);
                     setIsDrawerOpen(false);
                     setCurrentTab('graves');
                   }}
@@ -2476,6 +2482,8 @@ export default function App() {
               onUpdateDeathRecord={handleUpdateDeathRecord}
               onUploadGravePhoto={handleUploadGravePhoto}
               resolveImage={resolveImage}
+              focusPersonKey={gravesFocusKey}
+              onFocusHandled={() => setGravesFocusKey(null)}
             />
           </div>
         )}

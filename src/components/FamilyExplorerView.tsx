@@ -63,6 +63,7 @@ interface FamilyExplorerViewProps {
   onUpdateDeathStatus?: (personKey: string, isDeceased: boolean, deathYear: number | null) => void;
   onUpdateBirthDate?: (personKey: string, birthDate: string | null, year: number | null) => void;
   archivalPhotos?: ArchivalPhoto[];
+  onOpenGraves?: (personKey: string) => void;
 }
 
 const PROTECTED_TRUNK_KEYS = new Set(['ot0', 'ot1', 'ot2', 'am_mvzm8u6pyafp', 'ot3', 'oF']);
@@ -94,6 +95,7 @@ export const FamilyExplorerView: React.FC<FamilyExplorerViewProps> = ({
   onUpdateDeathStatus,
   onUpdateBirthDate,
   archivalPhotos = [],
+  onOpenGraves,
 }) => {
   // Navigation mode: 'home' or 'person'
   const [isHome, setIsHome] = useState<boolean>(() => currentPersonKey === 'home');
@@ -1419,6 +1421,10 @@ export const FamilyExplorerView: React.FC<FamilyExplorerViewProps> = ({
               onUpdateDeathStatus={onUpdateDeathStatus}
               onUpdateBirthDate={onUpdateBirthDate}
               archivalPhotos={archivalPhotos}
+              onOpenGraves={(key) => {
+                setFullCardPersonKey(null);
+                onOpenGraves?.(key);
+              }}
             />
           </div>
         </div>,

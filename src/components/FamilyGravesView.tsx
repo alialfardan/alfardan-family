@@ -32,6 +32,8 @@ interface FamilyGravesViewProps {
   onUpdateDeathRecord?: (personKey: string, data: DeathRecordPatch) => void;
   onUploadGravePhoto?: (personKey: string, dataUrl: string) => Promise<void> | void;
   resolveImage?: (url?: string | null) => string | null;
+  focusPersonKey?: string | null;
+  onFocusHandled?: () => void;
 }
 
 const ARABIC_MONTHS = [
@@ -98,6 +100,8 @@ export const FamilyGravesView: React.FC<FamilyGravesViewProps> = ({
   onUpdateDeathRecord,
   onUploadGravePhoto,
   resolveImage,
+  focusPersonKey,
+  onFocusHandled,
 }) => {
   // Search & Filter states
   const [query, setQuery] = useState('');
@@ -109,6 +113,8 @@ export const FamilyGravesView: React.FC<FamilyGravesViewProps> = ({
   const [onlyWithPhoto, setOnlyWithPhoto] = useState<boolean>(false);
   const [sortBy, setSortBy] = useState<'newest' | 'oldest' | 'name' | 'age'>('newest');
   const [visibleCount, setVisibleCount] = useState<number>(30);
+  const [highlightedKey, setHighlightedKey] = useState<string | null>(null);
+  const [pendingScrollKey, setPendingScrollKey] = useState<string | null>(null);
 
   // Lightbox state for grave image
   const [lightboxImage, setLightboxImage] = useState<{ url: string; name: string } | null>(null);
@@ -292,6 +298,80 @@ export const FamilyGravesView: React.FC<FamilyGravesViewProps> = ({
     return filteredDeceased.slice(0, visibleCount);
   }, [filteredDeceased, visibleCount]);
 
+  // Step 1: When focusPersonKey arrives, reset filters & search to default and trigger pendingScrollKey
+  useEffect(() => {
+    if (!focusPersonKey) return;
+    setQuery('');
+    setSelectedBranch('all');
+    setSelectedGender('all');
+    setSelectedBurialPlace('all');
+    setSelectedDeathPeriod('all');
+    setOnlyWithGraveMap(false);
+    setOnlyWithPhoto(false);
+    setSortBy('newest');
+    setHighlightedKey(focusPersonKey);
+    setPendingScrollKey(focusPersonKey);
+  }, [focusPersonKey]);
+
+  // Step 2: Ensure visibleCount includes the person's card, then scroll smoothly to it
+  useEffect(() => {
+    if (!pendingScrollKey) return;
+    const isDefaultFilters =
+      query === '' &&
+      selectedBranch === 'all' &&
+      selectedGender === 'all' &&
+      selectedBurialPlace === 'all' &&
+      selectedDeathPeriod === 'all' &&
+      !onlyWithGraveMap &&
+      !onlyWithPhoto;
+    if (!isDefaultFilters) return;
+
+    const idx = filteredDeceased.findIndex((p) => p.key === pendingScrollKey);
+    if (idx === -1) {
+      setPendingScrollKey(null);
+      onFocusHandled?.();
+      return;
+    }
+
+    if (visibleCount < idx + 1) {
+      setVisibleCount(Math.max(30, Math.ceil((idx + 1) / 30) * 30));
+      return;
+    }
+
+    const targetId = `grave-card-${pendingScrollKey}`;
+    const timer = window.setTimeout(() => {
+      const el = document.getElementById(targetId);
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+      setPendingScrollKey(null);
+      onFocusHandled?.();
+    }, 60);
+
+    return () => window.clearTimeout(timer);
+  }, [
+    pendingScrollKey,
+    filteredDeceased,
+    visibleCount,
+    query,
+    selectedBranch,
+    selectedGender,
+    selectedBurialPlace,
+    selectedDeathPeriod,
+    onlyWithGraveMap,
+    onlyWithPhoto,
+    onFocusHandled,
+  ]);
+
+  // Step 3: Remove golden highlight ring after 3 seconds
+  useEffect(() => {
+    if (!highlightedKey) return;
+    const timer = window.setTimeout(() => {
+      setHighlightedKey(null);
+    }, 3000);
+    return () => window.clearTimeout(timer);
+  }, [highlightedKey]);
+
   const editingPerson = editingPersonKey ? registry.people.get(editingPersonKey) || null : null;
 
   const handleOpenEditModal = (person: ProcessedPerson) => {
@@ -304,8 +384,16 @@ export const FamilyGravesView: React.FC<FamilyGravesViewProps> = ({
         ? String(getEffectiveDeathYear(person))
         : ''
     );
-    setEditDeathPlace(person.deathPlace || '');
-    setEditBurialPlace(person.burialPlace || '');
+    setEditDeathPlace(
+      person.deathPlace === null || person.deathPlace === undefined
+        ? 'البحرين'
+        : person.deathPlace
+    );
+    setEditBurialPlace(
+      person.burialPlace === null || person.burialPlace === undefined
+        ? 'مقبرة قرية كرزكان'
+        : person.burialPlace
+    );
     setEditAgeAtDeath(
       typeof person.ageAtDeath === 'number' && !isNaN(person.ageAtDeath)
         ? String(person.ageAtDeath)
@@ -352,8 +440,8 @@ export const FamilyGravesView: React.FC<FamilyGravesViewProps> = ({
     onUpdateDeathRecord(editingPerson.key, {
       deathDate: trimmedDate,
       deathYear: parsedYear !== null && !isNaN(parsedYear) ? parsedYear : null,
-      deathPlace: editDeathPlace.trim() || null,
-      burialPlace: editBurialPlace.trim() || null,
+      deathPlace: editDeathPlace.trim(),
+      burialPlace: editBurialPlace.trim(),
       ageAtDeath: parsedAge !== null && !isNaN(parsedAge) ? parsedAge : null,
       graveMapUrl: editGraveMapUrl.trim() || null,
     });
@@ -578,8 +666,11 @@ export const FamilyGravesView: React.FC<FamilyGravesViewProps> = ({
 
           return (
             <div
+              id={`grave-card-${person.key}`}
               key={`grave-card-${person.key}`}
-              className="bg-white rounded-3xl border border-slate-200 shadow-sm hover:shadow-md hover:-translate-y-1 transition-all duration-300 p-5 flex flex-col justify-between space-y-4"
+              className={`bg-white rounded-3xl border border-slate-200 shadow-sm hover:shadow-md hover:-translate-y-1 transition-all duration-300 p-5 flex flex-col justify-between space-y-4 ${
+                highlightedKey === person.key ? 'ring-4 ring-amber-400' : ''
+              }`}
             >
               <div className="space-y-4">
                 {/* أ) صف الصور في أعلى البطاقة */}
@@ -890,7 +981,7 @@ export const FamilyGravesView: React.FC<FamilyGravesViewProps> = ({
                   list="existing-cemeteries-datalist"
                   value={editBurialPlace}
                   onChange={(e) => setEditBurialPlace(e.target.value)}
-                  placeholder="مثال: مقبرة كرزكان"
+                  placeholder="مثال: مقبرة قرية كرزكان"
                   className="w-full min-h-[44px] px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:bg-white"
                 />
                 <datalist id="existing-cemeteries-datalist">

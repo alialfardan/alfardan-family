@@ -59,7 +59,7 @@ interface PersonDetailDrawerProps {
   isPrivacyRestricted?: boolean;
   archivalPhotos?: ArchivalPhoto[];
   onGoToTree?: (personKey: string) => void;
-  onOpenGraves?: () => void;
+  onOpenGraves?: (personKey: string) => void;
   isModalView?: boolean;
 }
 
@@ -84,6 +84,7 @@ export const PersonDetailDrawer: React.FC<PersonDetailDrawerProps> = ({
   isPrivacyRestricted = false,
   archivalPhotos = [],
   onGoToTree,
+  onOpenGraves,
   isModalView = false,
 }) => {
   const person = registry.people.get(personKey);
@@ -878,6 +879,21 @@ function getSpouseOrdinal(index: number, isFemaleUser: boolean): string {
             </div>
           )}
         </div>
+
+        {person.isDeceased && onOpenGraves && (
+          <button
+            type="button"
+            onClick={() => onOpenGraves(person.key)}
+            className="w-full min-h-[44px] px-4 py-2.5 bg-white hover:bg-amber-50 border border-amber-300 text-emerald-900 font-bold rounded-2xl text-xs sm:text-sm flex items-center justify-between transition-colors cursor-pointer shadow-2xs"
+          >
+            <span>
+              {person.gender === 'f'
+                ? '🕊️ عرض بطاقتها في سجل الراحلين'
+                : '🕊️ عرض بطاقته في سجل الراحلين'}
+            </span>
+            <span>←</span>
+          </button>
+        )}
 
         {/* Parents Card (الوالدان ونسب الأبوين) */}
         <div className="border border-slate-200/90 rounded-2xl p-3.5 bg-white shadow-2xs space-y-2.5">
