@@ -174,6 +174,13 @@ export const FamilyExplorerView: React.FC<FamilyExplorerViewProps> = ({
     }
   };
 
+  useEffect(() => {
+    if (currentPersonKey === 'home') {
+      setIsHome(true);
+      scrollToTop();
+    }
+  }, [currentPersonKey]);
+
   // When clicking on grandfather / person:
   const handleOpenPerson = (key: string) => {
     setIsHome(false);

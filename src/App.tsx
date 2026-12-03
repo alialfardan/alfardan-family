@@ -623,6 +623,10 @@ export default function App() {
   // Tab switch handler: When entering the interactive tree, ensure the detail drawer is closed
   // and ensure a valid default Fardan selection + visible ancestor/children expansion if cleared
   const handleTabChange = useCallback((tab: ActiveTab) => {
+    if (tab === 'home') {
+      setExplorerPersonKey('home');
+      setIsDrawerOpen(false);
+    }
     setCurrentTab(tab);
     if (tab === 'tree') {
       setIsDrawerOpen(false);
