@@ -57,6 +57,19 @@ export const FamilyDirectoryView: React.FC<FamilyDirectoryViewProps> = ({
 
   const [sortField, setSortField] = useState<'name' | 'gen' | 'children' | 'year'>('gen');
   const [sortAsc, setSortAsc] = useState(true);
+  const [visibleCount, setVisibleCount] = useState<number>(30);
+
+  const hasActiveSearch =
+    query.trim() !== '' ||
+    selectedBranch !== 'all' ||
+    selectedGender !== 'all' ||
+    selectedGen !== 'all' ||
+    onlyWithPhotos ||
+    onlyNew;
+
+  useEffect(() => {
+    setVisibleCount(30);
+  }, [query, selectedBranch, selectedGender, selectedGen, onlyWithPhotos, onlyNew]);
 
   // Filtered & Sorted list
   const filteredPeople = useMemo(() => {
@@ -126,8 +139,13 @@ export const FamilyDirectoryView: React.FC<FamilyDirectoryViewProps> = ({
     return Array.from(set).sort((a, b) => a - b);
   }, [registry]);
 
+  const visiblePeople = useMemo(() => {
+    if (!hasActiveSearch) return [];
+    return filteredPeople.slice(0, visibleCount);
+  }, [hasActiveSearch, filteredPeople, visibleCount]);
+
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6 font-['Readex_Pro',sans-serif]">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6 font-['Readex_Pro',sans-serif] overflow-x-hidden">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
@@ -381,22 +399,32 @@ export const FamilyDirectoryView: React.FC<FamilyDirectoryViewProps> = ({
       </div>
 
       {/* Directory Grid of Cards */}
-      <div>
-        <div className="flex items-center justify-between text-xs text-slate-500 mb-3 px-1">
-          <span>يظهر {filteredPeople.length} من أصل {registry.stats.totalCount} فرداً</span>
-          <button
-            onClick={() => setSortAsc(!sortAsc)}
-            className="flex items-center gap-1 hover:text-slate-800 font-semibold"
-          >
-            <ArrowUpDown className="w-3.5 h-3.5" />
-            <span>{sortAsc ? 'تصاعدي' : 'تنازلي'}</span>
-          </button>
+      {!hasActiveSearch ? (
+        <div className="text-center py-14 sm:py-16 px-4 bg-white rounded-3xl border border-slate-200/80 shadow-xs max-w-full overflow-hidden">
+          <p className="text-sm sm:text-base font-bold font-['Alexandria'] text-slate-800 leading-relaxed break-words">
+            🔍 ابحث عن اسم أو اختر فرعاً أو جيلاً لعرض الأفراد
+          </p>
+          <p className="text-xs text-slate-500 mt-1.5">
+            يضم الدليل {registry.stats.totalCount} فرداً
+          </p>
         </div>
+      ) : (
+        <div>
+          <div className="flex items-center justify-between text-xs text-slate-500 mb-3 px-1">
+            <span>يظهر {visiblePeople.length} من {filteredPeople.length} نتيجة</span>
+            <button
+              onClick={() => setSortAsc(!sortAsc)}
+              className="flex items-center gap-1 hover:text-slate-800 font-semibold"
+            >
+              <ArrowUpDown className="w-3.5 h-3.5" />
+              <span>{sortAsc ? 'تصاعدي' : 'تنازلي'}</span>
+            </button>
+          </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3.5">
-          {filteredPeople.map(person => {
-            const branchInfo = BRANCH_COLORS[person.branch] || BRANCH_COLORS.b0;
-            const parent = person.parentKey ? registry.people.get(person.parentKey) : null;
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3.5">
+            {visiblePeople.map(person => {
+              const branchInfo = BRANCH_COLORS[person.branch] || BRANCH_COLORS.b0;
+              const parent = person.parentKey ? registry.people.get(person.parentKey) : null;
 
             return (
               <div
@@ -532,16 +560,29 @@ export const FamilyDirectoryView: React.FC<FamilyDirectoryViewProps> = ({
               </div>
             );
           })}
-        </div>
-
-        {filteredPeople.length === 0 && (
-          <div className="text-center py-16 bg-white rounded-3xl border border-dashed border-slate-300">
-            <User className="w-10 h-10 text-slate-300 mx-auto mb-2" />
-            <h3 className="text-base font-bold text-slate-700">لم يتم العثور على أي فرد</h3>
-            <p className="text-xs text-slate-500 mt-1">جرّب تغيير كلمات البحث أو إعادة ضبط خيارات الفلترة.</p>
           </div>
-        )}
-      </div>
+
+          {visibleCount < filteredPeople.length && (
+            <div className="mt-6 flex justify-center">
+              <button
+                type="button"
+                onClick={() => setVisibleCount(prev => prev + 30)}
+                className="w-full sm:w-auto min-h-[44px] px-8 py-3 bg-white hover:bg-emerald-50 text-emerald-900 border-2 border-emerald-700/80 rounded-2xl text-xs sm:text-sm font-bold font-['Alexandria'] shadow-xs hover:shadow-md transition-all active:scale-95 cursor-pointer flex items-center justify-center"
+              >
+                عرض المزيد
+              </button>
+            </div>
+          )}
+
+          {filteredPeople.length === 0 && (
+            <div className="text-center py-16 bg-white rounded-3xl border border-dashed border-slate-300">
+              <User className="w-10 h-10 text-slate-300 mx-auto mb-2" />
+              <h3 className="text-base font-bold text-slate-700">لم يتم العثور على أي فرد</h3>
+              <p className="text-xs text-slate-500 mt-1">جرّب تغيير كلمات البحث أو إعادة ضبط خيارات الفلترة.</p>
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 };
