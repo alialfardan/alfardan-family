@@ -1,6 +1,6 @@
 import initialData from './initialTreeData.json';
 import { RawTreeNode, AddedMember, MemberOverrides, FamilyState, ProcessedPerson, ArchivalPhoto, MotherInfo, SpouseInfo, ContactInfo, NotableFigure } from '../types/family';
-import { getAuthHeaders } from '../utils/apiClient';
+import { getAuthHeaders, isStaticProductionHost } from '../utils/apiClient';
 
 export const RAW_TREE: RawTreeNode = initialData.treeData as unknown as RawTreeNode;
 export const DEFAULT_FAMILY_DATA: FamilyState = initialData.familyData as unknown as FamilyState;
@@ -945,6 +945,10 @@ export async function saveTreeToDisk(
 ): Promise<SaveTreeToDiskResult> {
   const warningMsg = 'لم تُكتب الملفات على المشروع. افتح الموقع من معاينة AI Studio';
   if (typeof window === 'undefined') {
+    return { ok: false, filesWritten: [], message: warningMsg };
+  }
+  // الموقع الرسمي (GitHub Pages) لا يملك خادماً؛ الحفظ يتم في Firestore فقط
+  if (isStaticProductionHost()) {
     return { ok: false, filesWritten: [], message: warningMsg };
   }
   try {
