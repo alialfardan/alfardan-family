@@ -49,6 +49,7 @@ import { AddEditMemberModal } from './components/AddEditMemberModal';
 import { DocumentArchiveView } from './components/DocumentArchiveView';
 import { NotableFiguresView } from './components/NotableFiguresView';
 import { FamilyDirectoryView } from './components/FamilyDirectoryView';
+import { FamilyRecordHubView } from './components/FamilyRecordHubView';
 import { FamilyGravesView } from './components/FamilyGravesView';
 import { AboutAndAnalyticsView } from './components/AboutAndAnalyticsView';
 import { PedigreeCertificateModal } from './components/PedigreeCertificateModal';
@@ -2366,11 +2367,32 @@ export default function App() {
           </div>
         )}
 
+        {currentTab === 'record' && (
+          <div
+            className="w-full h-full overflow-y-auto overscroll-contain touch-pan-y"
+            style={{ overscrollBehavior: 'contain', WebkitOverflowScrolling: 'touch' }}
+          >
+            <FamilyRecordHubView
+              registry={registry}
+              onNavigate={(tab) => setCurrentTab(tab)}
+            />
+          </div>
+        )}
+
         {currentTab === 'directory' && (
           <div
             className="w-full h-full overflow-y-auto overscroll-contain touch-pan-y"
             style={{ overscrollBehavior: 'contain', WebkitOverflowScrolling: 'touch' }}
           >
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6">
+              <button
+                type="button"
+                onClick={() => setCurrentTab('record')}
+                className="min-h-[44px] px-4 py-2 bg-white hover:bg-emerald-50 border border-emerald-200 text-emerald-900 font-bold rounded-2xl text-xs sm:text-sm inline-flex items-center justify-center transition-colors cursor-pointer"
+              >
+                → الرجوع إلى سجل العائلة
+              </button>
+            </div>
             <FamilyDirectoryView
               registry={registry}
               onSelectPerson={(key, opts) => {
@@ -2484,6 +2506,15 @@ export default function App() {
             className="w-full h-full overflow-y-auto overscroll-contain touch-pan-y"
             style={{ overscrollBehavior: 'contain', WebkitOverflowScrolling: 'touch' }}
           >
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6">
+              <button
+                type="button"
+                onClick={() => setCurrentTab('record')}
+                className="min-h-[44px] px-4 py-2 bg-white hover:bg-emerald-50 border border-emerald-200 text-emerald-900 font-bold rounded-2xl text-xs sm:text-sm inline-flex items-center justify-center transition-colors cursor-pointer"
+              >
+                → الرجوع إلى سجل العائلة
+              </button>
+            </div>
             <AboutAndAnalyticsView
               registry={registry}
               onSelectPerson={(key, opts) => {

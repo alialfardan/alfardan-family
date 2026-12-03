@@ -175,4 +175,4 @@ export interface FamilyTreeProcessed {
   };
 }
 
-export type ActiveTab = 'home' | 'tree' | 'directory' | 'notables' | 'photos' | 'doc' | 'graves' | 'about' | 'certificate' | 'contact';
+export type ActiveTab = 'home' | 'tree' | 'record' | 'directory' | 'notables' | 'photos' | 'doc' | 'graves' | 'about' | 'certificate' | 'contact';
