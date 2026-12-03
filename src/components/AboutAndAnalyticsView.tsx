@@ -135,7 +135,7 @@ export const AboutAndAnalyticsView: React.FC<AboutAndAnalyticsViewProps> = ({
     .map(k => registry.people.get(k))
     .filter((p): p is ProcessedPerson => !!p);
 
-  const trunkKeys = ['ot0', 'ot1', 'ot2', 'ot3', 'oF', 'o13'];
+  const trunkKeys = ['ot0', 'ot1', 'ot2', 'ot3'];
   const trunkPeople = trunkKeys
     .map(k => registry.people.get(k))
     .filter((p): p is ProcessedPerson => !!p);
@@ -273,7 +273,7 @@ export const AboutAndAnalyticsView: React.FC<AboutAndAnalyticsViewProps> = ({
           إحصائيات شجرة عائلة الفردان
         </h2>
         <p className="text-sm text-slate-600 leading-relaxed">
-          نظرة شاملة على أرقام الشجرة المباركة، وتوزيع أفرادها عبر {registry.stats.totalGenerations} جيلاً ابتداءً من الجد الأكبر الشيخ علي الكرزكاني، وتفرع ذرية عبد الحسين بن يوسف بن الشيخ علي إلى فردان (والد الجدين محمد وحسين وذريتهما) وأيوب (والد فردان الذي يتفرع منه عبدالله وذريته).
+          نظرة شاملة على أرقام الشجرة المباركة، وتوزيع أفرادها عبر {registry.stats.totalGenerations} جيلاً ابتداءً من الجد الأكبر الشيخ علي الكرزكاني، وتفرع ذرية عبد الحسين بن يوسف بن الشيخ علي إلى فردان (والد الجدين محمد وحسين وذريتهما) وأيوب وذريته.
         </p>
 
         {onOpenInteractiveTree && (
@@ -651,7 +651,7 @@ export const AboutAndAnalyticsView: React.FC<AboutAndAnalyticsViewProps> = ({
         {/* Lineage 3: Abdullah bin Fardan bin Ayoub */}
         <div className="space-y-2.5 bg-amber-50/40 border border-amber-200/70 rounded-2xl p-4">
           <p className="text-xs font-bold text-amber-900">
-            عمود نسب ذرية الجد عبدالله بن فردان بن أيوب (عبدالله بن فردان بن أيوب بن عبد الحسين بن يوسف بن الشيخ علي):
+            عمود نسب ذرية الجد أيوب (أيوب بن عبد الحسين بن يوسف بن الشيخ علي):
           </p>
           <div className="flex flex-wrap items-center gap-2">
             {trunkPeople.map((person, idx) => (

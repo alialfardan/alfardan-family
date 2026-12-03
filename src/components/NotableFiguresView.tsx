@@ -43,7 +43,7 @@ const BRANCH_FILTER_OPTIONS = [
   { id: 'سلسلة الأجداد المؤسسين', label: 'شخصيات عامة' },
   { id: 'ذرية محمد', label: 'ذرية محمد' },
   { id: 'ذرية حسين', label: 'ذرية حسين' },
-  { id: 'ذرية عبدالله', label: 'ذرية عبدالله' }
+  { id: 'ذرية أيوب', label: 'ذرية أيوب' }
 ];
 
 export const NotableFiguresView: React.FC<NotableFiguresViewProps> = ({
@@ -112,8 +112,13 @@ export const NotableFiguresView: React.FC<NotableFiguresViewProps> = ({
   const filteredFigures = useMemo(() => {
     const normQuery = normalizeArabic(searchQuery);
     return figuresList.filter((fig) => {
-      if (selectedBranch !== 'all' && fig.branch !== selectedBranch) {
-        return false;
+      if (selectedBranch !== 'all') {
+        const matchesBranch =
+          fig.branch === selectedBranch ||
+          (selectedBranch === 'ذرية أيوب' && fig.branch === 'ذرية عبدالله');
+        if (!matchesBranch) {
+          return false;
+        }
       }
       if (!normQuery) return true;
       const haystack = normalizeArabic(
@@ -180,7 +185,7 @@ export const NotableFiguresView: React.FC<NotableFiguresViewProps> = ({
     setFormPersonKey(fig.personKey || 'oF');
     setFormName(fig.name || '');
     setFormTitle(fig.title || '');
-    setFormBranch(fig.branch || 'ذرية محمد');
+    setFormBranch(fig.branch === 'ذرية عبدالله' ? 'ذرية أيوب' : (fig.branch || 'ذرية محمد'));
     setFormBirthDeath(fig.birthDeath || '');
     setFormEra(fig.era || '');
     setFormBiography(fig.biography || '');
@@ -348,7 +353,7 @@ export const NotableFiguresView: React.FC<NotableFiguresViewProps> = ({
     if (safeBranch.includes('حسين')) {
       return 'bg-purple-50 text-purple-800 border-purple-200';
     }
-    if (safeBranch.includes('عبدالله')) {
+    if (safeBranch.includes('أيوب') || safeBranch.includes('عبدالله')) {
       return 'bg-blue-50 text-blue-800 border-blue-200';
     }
     return 'bg-amber-50 text-amber-900 border-amber-200';
@@ -496,7 +501,7 @@ export const NotableFiguresView: React.FC<NotableFiguresViewProps> = ({
                           )}`}
                         >
                           <GitBranch className="w-3 h-3" />
-                          <span>{fig.branch}</span>
+                          <span>{fig.branch === 'ذرية عبدالله' ? 'ذرية أيوب' : fig.branch}</span>
                         </span>
                         {fig.birthDeath && (
                           <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg text-[11px] font-medium bg-slate-100 text-slate-600">
@@ -629,7 +634,7 @@ export const NotableFiguresView: React.FC<NotableFiguresViewProps> = ({
                 <div className="space-y-1 min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="px-2.5 py-0.5 rounded-lg bg-amber-400/20 border border-amber-300/40 text-amber-200 text-[11px] font-bold">
-                      {selectedFigure.branch}
+                      {selectedFigure.branch === 'ذرية عبدالله' ? 'ذرية أيوب' : selectedFigure.branch}
                     </span>
                     {selectedFigure.birthDeath && (
                       <span className="px-2.5 py-0.5 rounded-lg bg-white/10 text-emerald-100 text-[11px]">
@@ -1032,7 +1037,7 @@ export const NotableFiguresView: React.FC<NotableFiguresViewProps> = ({
                     <option value="سلسلة الأجداد المؤسسين">شخصيات عامة</option>
                     <option value="ذرية محمد">ذرية محمد</option>
                     <option value="ذرية حسين">ذرية حسين</option>
-                    <option value="ذرية عبدالله">ذرية عبدالله</option>
+                    <option value="ذرية أيوب">ذرية أيوب</option>
                   </select>
                 </div>
                 <div>

@@ -105,6 +105,8 @@ export const FamilyGravesView: React.FC<FamilyGravesViewProps> = ({
 }) => {
   // Search & Filter states
   const [query, setQuery] = useState('');
+  const [isSuggestOpen, setIsSuggestOpen] = useState<boolean>(false);
+  const searchContainerRef = useRef<HTMLDivElement | null>(null);
   const [selectedBranch, setSelectedBranch] = useState<string>('all');
   const [selectedGender, setSelectedGender] = useState<'all' | 'm' | 'f'>('all');
   const [selectedBurialPlace, setSelectedBurialPlace] = useState<string>('all');
@@ -144,6 +146,20 @@ export const FamilyGravesView: React.FC<FamilyGravesViewProps> = ({
     sortBy,
   ]);
 
+  // Close suggestions dropdown on outside click
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (
+        searchContainerRef.current &&
+        !searchContainerRef.current.contains(event.target as Node)
+      ) {
+        setIsSuggestOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
   // All deceased members
   const deceasedMembers = useMemo(() => {
     const list: ProcessedPerson[] = [];
@@ -155,6 +171,50 @@ export const FamilyGravesView: React.FC<FamilyGravesViewProps> = ({
     });
     return list;
   }, [registry]);
+
+  // Search autocomplete suggestions (from deceasedMembers only, max 10)
+  const suggestions = useMemo(() => {
+    const normQ = normalizeArabic(query).trim();
+    if (!normQ) return [];
+
+    const startsWithList: ProcessedPerson[] = [];
+    const containsList: ProcessedPerson[] = [];
+    const seen = new Set<string>();
+
+    for (const p of deceasedMembers) {
+      const normName = normalizeArabic(p.name).trim();
+      if (normName.startsWith(normQ)) {
+        startsWithList.push(p);
+        seen.add(p.key);
+      }
+    }
+
+    for (const p of deceasedMembers) {
+      if (seen.has(p.key)) continue;
+      const normName = normalizeArabic(p.name).trim();
+      const normLineage = normalizeArabic(formatLineageString(p.key, registry.people)).trim();
+      if (normName.includes(normQ) || normLineage.includes(normQ)) {
+        containsList.push(p);
+        seen.add(p.key);
+      }
+    }
+
+    return [...startsWithList, ...containsList].slice(0, 10);
+  }, [query, deceasedMembers, registry.people]);
+
+  const handleSelectSuggestion = (personKey: string) => {
+    setIsSuggestOpen(false);
+    setQuery('');
+    setSelectedBranch('all');
+    setSelectedGender('all');
+    setSelectedBurialPlace('all');
+    setSelectedDeathPeriod('all');
+    setOnlyWithGraveMap(false);
+    setOnlyWithPhoto(false);
+    setSortBy('newest');
+    setHighlightedKey(personKey);
+    setPendingScrollKey(personKey);
+  };
 
   // Existing cemeteries from the actual data
   const existingCemeteries = useMemo(() => {
@@ -513,25 +573,112 @@ export const FamilyGravesView: React.FC<FamilyGravesViewProps> = ({
 
       {/* 5. البحث المتقدم والفلاتر */}
       <div className="bg-white border border-slate-200/80 rounded-2xl p-4 shadow-sm space-y-4">
-        {/* مربع البحث النصي */}
-        <div className="relative">
-          <Search className="w-4 h-4 absolute right-3.5 top-3.5 text-slate-400 pointer-events-none" />
-          <input
-            type="text"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="ابحث بالاسم، النسب، المقبرة، أو مكان الوفاة..."
-            className="w-full min-h-[44px] pr-10 pl-10 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:bg-white"
-          />
-          {query && (
-            <button
-              type="button"
-              onClick={() => setQuery('')}
-              className="absolute left-2 top-1.5 min-h-[32px] min-w-[32px] flex items-center justify-center text-slate-400 hover:text-slate-600 rounded-full cursor-pointer"
-              title="مسح البحث"
-            >
-              <X className="w-4 h-4" />
-            </button>
+        {/* مربع البحث النصي مع قائمة الاقتراحات المنسدلة */}
+        <div ref={searchContainerRef} className="relative">
+          <div className="relative">
+            <Search className="w-4 h-4 absolute right-3.5 top-3.5 text-slate-400 pointer-events-none" />
+            <input
+              type="text"
+              value={query}
+              onChange={(e) => {
+                setQuery(e.target.value);
+                setIsSuggestOpen(true);
+              }}
+              onFocus={() => setIsSuggestOpen(true)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  setIsSuggestOpen(false);
+                }
+              }}
+              placeholder="ابحث بالاسم، النسب، المقبرة، أو مكان الوفاة..."
+              className="w-full min-h-[44px] pr-10 pl-10 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:bg-white"
+            />
+            {query && (
+              <button
+                type="button"
+                onClick={() => {
+                  setQuery('');
+                  setIsSuggestOpen(false);
+                }}
+                className="absolute left-2 top-1.5 min-h-[32px] min-w-[32px] flex items-center justify-center text-slate-400 hover:text-slate-600 rounded-full cursor-pointer"
+                title="مسح البحث"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            )}
+          </div>
+
+          {isSuggestOpen && query.trim() !== '' && (
+            <div className="absolute top-full right-0 left-0 mt-1.5 bg-white rounded-2xl shadow-2xl border border-slate-200 max-h-[320px] overflow-y-auto z-30 p-2">
+              {suggestions.length === 0 ? (
+                <div className="p-3 text-center text-xs text-slate-400 font-medium">
+                  لا يوجد راحل بهذا الاسم
+                </div>
+              ) : (
+                <div className="space-y-0.5">
+                  {suggestions.map((person) => {
+                    const branchInfo = BRANCH_COLORS[person.branch] || BRANCH_COLORS.b0;
+                    const isRestrictedFemale = isPrivacyRestricted && person.gender === 'f';
+                    const honorific = person.gender === 'f' ? 'المرحومة' : 'المرحوم';
+                    const parentLineage = person.parentKey
+                      ? `${person.gender === 'f' ? 'بنت ' : 'بن '}${formatLineageString(
+                          person.parentKey,
+                          registry.people
+                        )}`
+                      : '';
+                    const effectiveYear = getEffectiveDeathYear(person);
+
+                    return (
+                      <button
+                        key={`grave-suggest-${person.key}`}
+                        type="button"
+                        onClick={() => handleSelectSuggestion(person.key)}
+                        className="w-full min-h-[44px] flex items-center gap-2.5 p-2 hover:bg-emerald-50 rounded-xl transition-colors text-right cursor-pointer group"
+                      >
+                        <div
+                          className="w-9 h-9 rounded-xl flex items-center justify-center font-bold text-xs flex-shrink-0 overflow-hidden"
+                          style={{
+                            backgroundColor: branchInfo.bg,
+                            color: branchInfo.accent,
+                            border: `1px solid ${branchInfo.border}`,
+                          }}
+                        >
+                          {isRestrictedFemale ? (
+                            <span>{getArabicInitial(person.name)}</span>
+                          ) : (
+                            <MemberAvatar
+                              src={person.photo}
+                              personKey={person.key}
+                              name={person.name}
+                              gender={person.gender}
+                              imgClassName="w-full h-full object-cover rounded-xl"
+                            />
+                          )}
+                        </div>
+
+                        <div className="min-w-0 flex-1">
+                          <div className="text-xs font-bold text-slate-900 group-hover:text-emerald-900 truncate">
+                            {honorific} {person.name}
+                          </div>
+                          {(parentLineage || effectiveYear !== null) && (
+                            <div className="flex items-center text-[11px] text-slate-500 mt-0.5 min-w-0">
+                              {parentLineage && (
+                                <span className="truncate">{parentLineage}</span>
+                              )}
+                              {effectiveYear !== null && (
+                                <span className="flex-shrink-0 whitespace-pre">
+                                  {parentLineage ? ` · ${effectiveYear}` : `${effectiveYear}`}
+                                </span>
+                              )}
+                            </div>
+                          )}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
           )}
         </div>
 

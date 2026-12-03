@@ -613,7 +613,7 @@ export const FamilyExplorerView: React.FC<FamilyExplorerViewProps> = ({
                 ذرية الجد الأكبر الشيخ علي
               </h2>
               <p className="text-xs sm:text-sm text-slate-500 mt-1.5 leading-relaxed max-w-xl mx-auto">
-                يتفرع من <strong>عبد الحسين بن يوسف بن الشيخ علي</strong> كلٌ من: <strong>الجد فردان</strong> (والد الجدين محمد وحسين وذريتهما) و<strong>الجد أيوب</strong> (والد الجد فردان الذي يتفرع منه عبدالله وذريته)
+                يتفرع من <strong>عبد الحسين بن يوسف بن الشيخ علي</strong> كلٌ من: <strong>الجد فردان</strong> (والد الجدين محمد وحسين وذريتهما) و<strong>الجد أيوب</strong> وذريته
               </p>
             </div>
 
@@ -632,11 +632,11 @@ export const FamilyExplorerView: React.FC<FamilyExplorerViewProps> = ({
               </button>
 
               <button
-                onClick={() => handleOpenPerson(registry.fardanKey)}
+                onClick={() => handleOpenPerson('ot3')}
                 className="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 px-6 py-3.5 bg-gradient-to-r from-amber-700 to-slate-900 hover:from-amber-800 hover:to-black text-white text-sm font-bold rounded-2xl shadow-xl transition-all transform active:scale-98 cursor-pointer"
               >
                 <Users className="w-4 h-4 text-amber-300" />
-                <span>ذرية فردان بن أيوب (فرع عبدالله)</span>
+                <span>ذرية أيوب بن عبد الحسين</span>
                 <ChevronLeft className="w-4 h-4" />
               </button>
             </div>

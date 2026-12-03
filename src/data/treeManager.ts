@@ -13,7 +13,7 @@ export const DEFAULT_ARCHIVAL_PHOTOS: ArchivalPhoto[] = [
     category: 'documents',
     era: '1442 هـ / 2020 م (محققة عن الأصول)',
     location: 'كرزكان - مملكة البحرين',
-    notes: 'الوثيقة التاريخية الكبرى المحفوظة التي جمعت وحققت أسماء ذرية عائلة الفردان الكرزكاني ابتداءً من الجد الأكبر الشيخ علي، وتفرع ذرية عبد الحسين بن يوسف بن الشيخ علي إلى فردان (الذي يتفرع منه ابنان هما: محمد وحسين وذريتهما) وأيوب (والد فردان الذي يتفرع منه عبدالله وذريته). خطها وحققها المرحوم الحاج كاظم بن إبراهيم بن علي الفردان، وتعد المرجع المعتمد الأول لنسب وتفرعات العائلة.',
+    notes: 'الوثيقة التاريخية الكبرى المحفوظة التي جمعت وحققت أسماء ذرية عائلة الفردان الكرزكاني ابتداءً من الجد الأكبر الشيخ علي، وتفرع ذرية عبد الحسين بن يوسف بن الشيخ علي إلى فردان (الذي يتفرع منه ابنان هما: محمد وحسين وذريتهما) وأيوب بن عبد الحسين وذريته. خطها وحققها المرحوم الحاج كاظم بن إبراهيم بن علي الفردان، وتعد المرجع المعتمد الأول لنسب وتفرعات العائلة.',
     taggedPersonKeys: ['ot0', 'ot2', 'am_mvzm8u6pyafp', 'oF', 'o4', 'o13', 'o15'],
     createdAt: 1609459200000,
     addedBy: 'إدارة شجرة آل فردان'
@@ -1082,7 +1082,7 @@ if (ORIG_MAP.has('o15')) {
 export const BRANCH_COLORS: Record<string, { bg: string; text: string; border: string; badge: string; accent: string; label: string }> = {
   b0: { bg: '#F1F5F2', text: '#2D3732', border: '#CBD5E1', badge: '#E2E8F0', accent: '#64748B', label: 'سلسلة الأجداد' },
   b1: { bg: '#ECFDF5', text: '#065F46', border: '#A7F3D0', badge: '#D1FAE5', accent: '#059669', label: 'ذرية محمد' },
-  b2: { bg: '#EFF6FF', text: '#1E40AF', border: '#BFDBFE', badge: '#DBEAFE', accent: '#2563EB', label: 'ذرية عبدالله' },
+  b2: { bg: '#EFF6FF', text: '#1E40AF', border: '#BFDBFE', badge: '#DBEAFE', accent: '#2563EB', label: 'ذرية أيوب' },
   b3: { bg: '#F5F3FF', text: '#5B21B6', border: '#DDD6FE', badge: '#EDE9FE', accent: '#7C3AED', label: 'ذرية حسين' },
   b4: { bg: '#FFF7ED', text: '#9A3412', border: '#FED7AA', badge: '#FFEDD5', accent: '#EA580C', label: 'ذرية أحمد' },
   b5: { bg: '#FEF2F2', text: '#991B1B', border: '#FECACA', badge: '#FEE2E2', accent: '#DC2626', label: 'ذرية حسين' },
@@ -1418,14 +1418,13 @@ export function buildFamilyRegistry(state: FamilyState): FamilyTreeProcessed {
 
   // Identify main family branch heads:
   // 1) Direct children of Grandfather Al-Fardan (am_mvzm8u6pyafp) -> Grandfather Mohammad (o4, ذرية محمد) & Grandfather Hussain (o15, ذرية حسين)
-  // 2) Direct children of Grandfather Fardan bin Ayoub (oF) -> Abdullah (o13, ذرية عبدالله)
+  // 2) Grandfather Ayoub bin Abdulhussain (ot3, ذرية أيوب) and all his descendants (including oF and o13)
   const alFardanFounder = people.get('am_mvzm8u6pyafp');
-  const fardan = people.get(fardanKey);
   const heads: ProcessedPerson[] = [];
 
   const candidateHeadKeys: string[] = [
     ...(alFardanFounder ? alFardanFounder.childrenKeys : []),
-    ...(fardan ? fardan.childrenKeys : [])
+    'ot3'
   ];
 
   const seenHeadKeys = new Set<string>();
@@ -1438,7 +1437,7 @@ export function buildFamilyRegistry(state: FamilyState): FamilyTreeProcessed {
       const branchColorKey =
         childKey === 'o4'
           ? 'b1'
-          : childKey === 'o13'
+          : childKey === 'ot3'
           ? 'b2'
           : childKey === 'o15'
           ? 'b3'
@@ -1447,7 +1446,7 @@ export function buildFamilyRegistry(state: FamilyState): FamilyTreeProcessed {
       child.branchName = `ذرية ${child.name}`;
       heads.push(child);
 
-      // Propagate branch to all descendants
+      // Propagate branch to all descendants across all generations
       function propagateBranch(k: string, b: string, bName: string) {
         const item = people.get(k);
         if (!item) return;
