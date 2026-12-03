@@ -356,6 +356,11 @@ export default function App() {
     const unsubscribeContact = subscribeToContactInfo((info) => {
       setFamilyState(prev => {
         const resolved = resolveContactInfo(info);
+        const currentResolved = resolveContactInfo(prev.contactInfo);
+        if (JSON.stringify(resolved) === JSON.stringify(currentResolved)) {
+          return prev;
+        }
+        isApplyingCloudUpdateRef.current = true;
         const nextState = {
           ...prev,
           contactInfo: resolved

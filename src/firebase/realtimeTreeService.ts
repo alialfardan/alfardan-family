@@ -437,7 +437,6 @@ export async function syncFamilyStateToCloud(state: FamilyState): Promise<void |
         for (const ap of targetState.archivalPhotos || []) {
           if (!ap || !ap.id) continue;
           if (typeof ap.url === 'string' && ap.url.startsWith('data:image/')) {
-            syncArchivalPhotoToCloud(ap).catch(() => {});
             if (ap.url.length < 90000) {
               compactArchivalPhotos.push(ap);
             }
