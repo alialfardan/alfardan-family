@@ -57,6 +57,7 @@ export function subscribeToFamilyState(
       (snapshot) => {
         if (snapshot.exists()) {
           const data = snapshot.data();
+          lastStateSignature = computeStateSignature(data);
           onUpdate({
             members: Array.isArray(data.members) ? deduplicateMembers(data.members) : undefined,
             photos: data.photos || undefined,
@@ -375,6 +376,31 @@ export async function syncContactInfoToCloud(info: ContactInfo): Promise<void> {
 
 let pendingCloudWriteTimer: ReturnType<typeof setTimeout> | null = null;
 let latestPendingState: FamilyState | null = null;
+const STATE_PAYLOAD_KEYS = [
+  'members', 'photos', 'over', 'removed', 'spouses', 'mothers',
+  'archivalPhotos', 'notableFigures', 'contactInfo', 'privacyModeEnabled',
+  'deletedPhotos', 'deletedArchivalIds'
+];
+const MIN_CLOUD_WRITE_INTERVAL_MS = 2000;
+const MAX_CLOUD_WRITES_PER_HOUR = 200;
+let lastStateSignature: string | null = null;
+let lastCloudWriteAt = 0;
+let cloudWriteTimestamps: number[] = [];
+
+function stableStringify(value: any): string {
+  if (value === null || typeof value !== 'object') return JSON.stringify(value) ?? 'null';
+  if (Array.isArray(value)) return '[' + value.map(stableStringify).join(',') + ']';
+  const keys = Object.keys(value).filter(k => value[k] !== undefined).sort();
+  return '{' + keys.map(k => JSON.stringify(k) + ':' + stableStringify(value[k])).join(',') + '}';
+}
+
+function computeStateSignature(data: any): string {
+  const picked: Record<string, any> = {};
+  for (const k of STATE_PAYLOAD_KEYS) {
+    if (data && data[k] !== undefined) picked[k] = data[k];
+  }
+  return stableStringify(picked);
+}
 const recentlyDeletedPhotoKeys = new Set<string>();
 
 export function markPhotoDeletedForCloud(key: string): void {
@@ -399,6 +425,7 @@ export async function syncFamilyStateToCloud(state: FamilyState): Promise<void |
     clearTimeout(pendingCloudWriteTimer);
   }
 
+  const writeDelay = Math.max(25, MIN_CLOUD_WRITE_INTERVAL_MS - (Date.now() - lastCloudWriteAt));
   return new Promise((resolve, reject) => {
     pendingCloudWriteTimer = setTimeout(async () => {
       pendingCloudWriteTimer = null;
@@ -479,8 +506,28 @@ export async function syncFamilyStateToCloud(state: FamilyState): Promise<void |
           updatedAt: normalizeTimestamp(targetState.updatedAt) || normalizeTimestamp(Date.now())
         });
 
+        const signature = computeStateSignature(payload);
+        if (signature === lastStateSignature) {
+          resolve();
+          return;
+        }
+        const nowTs = Date.now();
+        cloudWriteTimestamps = cloudWriteTimestamps.filter(t => nowTs - t < 3600000);
+        if (cloudWriteTimestamps.length >= MAX_CLOUD_WRITES_PER_HOUR) {
+          const capErr: any = new Error('Local Firestore write cap reached');
+          capErr.code = 'local-write-cap';
+          console.error('⛔ Firestore write cap reached:', cloudWriteTimestamps.length);
+          reject(capErr);
+          return;
+        }
+        cloudWriteTimestamps.push(nowTs);
+        lastCloudWriteAt = nowTs;
+        lastStateSignature = signature;
+        console.info(`☁️ Firestore write #${cloudWriteTimestamps.length} (last hour)`);
+
         const writePromise = setDoc(STATE_DOC_REF, payload, { merge: true });
         writePromise.catch((bgErr: any) => {
+          lastStateSignature = null;
           if (isQuotaError(bgErr)) {
             tripFirestoreCircuitBreaker();
           }
@@ -500,13 +547,14 @@ export async function syncFamilyStateToCloud(state: FamilyState): Promise<void |
           resolve('TIMEOUT_OR_BACKOFF');
           return;
         }
+        lastStateSignature = null;
         console.error('Firestore sync error:', err?.code, err?.message);
         if (isQuotaError(err)) {
           tripFirestoreCircuitBreaker();
         }
         reject(err);
       }
-    }, 25);
+    }, writeDelay);
   });
 }
 

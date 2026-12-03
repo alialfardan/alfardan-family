@@ -211,48 +211,9 @@ const SERVER_LEGACY_REMOVED_NOTABLE_IDS = new Set<string>([
   'notable_mulla_hussain'
 ]);
 
-async function syncToFirestoreFromServer(familyData: any): Promise<void> {
-  if (!serverDb || !familyData) return;
-  try {
-    // Never store Base64 images in Firebase; only sync clean /avatars/ or http(s) URLs
-    const compactPhotos: Record<string, string> = {};
-    for (const [k, v] of Object.entries(familyData.photos || {})) {
-      if (v === '') {
-        compactPhotos[k] = '';
-        continue;
-      }
-      if (
-        isValidServerPhotoEntry(k, v) &&
-        !v.trim().startsWith('data:image/') &&
-        (v.trim().startsWith('/avatars/') || v.trim().startsWith('http://') || v.trim().startsWith('https://'))
-      ) {
-        compactPhotos[k] = v.trim();
-      }
-    }
-    const safeUpdatedAt = normalizeServerTimestamp(familyData.updatedAt) || getServerSafeTimestamp();
-    lastServerFirestoreWriteAt = safeUpdatedAt;
-    const payload = sanitizeForFirestore({
-      members: familyData.members || [],
-      photos: compactPhotos,
-      over: familyData.over || {},
-      removed: familyData.removed || [],
-      spouses: familyData.spouses || {},
-      mothers: familyData.mothers || {},
-      archivalPhotos: (familyData.archivalPhotos || []).filter(
-        (ap: any) => ap && typeof ap.url === 'string' && !ap.url.startsWith('data:image/')
-      ),
-      notableFigures: (familyData.notableFigures || []).map((nf: any) => ({
-        ...nf,
-        photo: nf?.photo && typeof nf.photo === 'string' && nf.photo.startsWith('data:image/') ? undefined : nf?.photo
-      })),
-      contactInfo: familyData.contactInfo || {},
-      privacyModeEnabled: typeof familyData.privacyModeEnabled === 'boolean' ? familyData.privacyModeEnabled : true,
-      updatedAt: safeUpdatedAt
-    });
-    await setDoc(doc(serverDb, 'family_tree', 'state'), payload, { merge: true });
-  } catch {
-    // Silent fallback if quota is temporarily reached
-  }
+async function syncToFirestoreFromServer(_familyData: any): Promise<void> {
+  // Disabled: server is not an authenticated admin; clients write directly to Firestore.
+  return;
 }
 
 function mergeTwoMemberRecordsServer(existing: any, incoming: any, forceIncoming = true): any {
@@ -1304,40 +1265,6 @@ async function startServer() {
   app.post('/api/save-tree', requireAdmin, handleSaveTreeEndpoint);
   app.post('/__save_tree_to_disk', requireAdmin, handleSaveTreeEndpoint);
   app.post('/api/save-family-data', requireAdmin, handleSaveTreeEndpoint);
-
-  // Real-time Server-Side Firestore Listener
-  if (serverDb) {
-    try {
-      onSnapshot(
-        doc(serverDb, 'family_tree', 'state'),
-        (snap) => {
-          if (!snap.exists()) return;
-          const cloudState = snap.data();
-          if (!cloudState || typeof cloudState !== 'object') return;
-          const cloudTs = normalizeServerTimestamp(cloudState.updatedAt);
-          if (cloudTs > 0 && cloudTs === lastServerFirestoreWriteAt) {
-            return; // Ignore our own server echo
-          }
-          try {
-            const treeDataPath = path.resolve(__dirname, 'src/data/initialTreeData.json');
-            if (fs.existsSync(treeDataPath)) {
-              const raw = JSON.parse(fs.readFileSync(treeDataPath, 'utf-8'));
-              const localFd = raw.familyData || raw;
-              const localTs = normalizeServerTimestamp(localFd?.updatedAt);
-              if (cloudTs > localTs) {
-                persistStateToTargetJsonFiles(cloudState);
-              }
-            }
-          } catch (e) {
-            console.warn('Server Firestore mirror notice:', e);
-          }
-        },
-        () => {}
-      );
-    } catch {
-      // Ignore listener setup errors
-    }
-  }
 
   // 3. API: Fetch family data from source file (always fresh, never cached)
   app.get('/api/family-data', (_req, res) => {

@@ -747,6 +747,10 @@ export default function App() {
           showToast('⏳ الاتصال بطيء — جارٍ إكمال الحفظ في الخلفية', 'info');
           return;
         }
+        if (errCode === 'local-write-cap') {
+          showToast('⛔ تم إيقاف الحفظ مؤقتاً لحماية حصة قاعدة البيانات — أعد تحميل الصفحة بعد قليل', 'warning');
+          return;
+        }
         console.warn('Immediate cloud sync error:', err);
         showToast(`فشل الحفظ في السحابة: ${errCode}`, 'warning');
       });
