@@ -1,6 +1,6 @@
 import { initializeApp, getApps, getApp } from 'firebase/app';
 import { getAuth } from 'firebase/auth';
-import { getFirestore, setLogLevel, enableNetwork } from 'firebase/firestore';
+import { getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager, setLogLevel, enableNetwork } from 'firebase/firestore';
 import firebaseAppletConfig from '../../firebase-applet-config.json';
 
 // Completely silence internal Firestore SDK watch-stream backoff logs
@@ -20,9 +20,19 @@ const firebaseConfig = {
 export const app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
 export const auth = getAuth(app);
 
-export const db = firebaseAppletConfig.firestoreDatabaseId
-  ? getFirestore(app, firebaseAppletConfig.firestoreDatabaseId)
-  : getFirestore(app);
+function createFirestoreWithCache() {
+  const dbId = firebaseAppletConfig.firestoreDatabaseId;
+  try {
+    const settings = {
+      localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() })
+    };
+    return dbId ? initializeFirestore(app, settings, dbId) : initializeFirestore(app, settings);
+  } catch {
+    return dbId ? getFirestore(app, dbId) : getFirestore(app);
+  }
+}
+
+export const db = createFirestoreWithCache();
 
 // Clear any legacy quota circuit-breaker locks from localStorage/sessionStorage and ensure network is enabled
 try {
