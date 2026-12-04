@@ -297,9 +297,9 @@ export const Navbar: React.FC<NavbarProps> = ({
 
         {/* 5. أعلام العائلة */}
         <button
-          onClick={() => onTabChange('notables')}
+          onClick={() => onTabChange('heritage')}
           className={`w-full flex flex-col items-center justify-center py-1 sm:py-1.5 px-1 rounded-2xl transition-all ${
-            currentTab === 'notables'
+            currentTab === 'heritage' || currentTab === 'notables' || currentTab === 'videos'
               ? 'text-emerald-800 font-bold'
               : 'text-slate-500 hover:text-slate-800 hover:bg-slate-100/60'
           }`}
@@ -307,7 +307,7 @@ export const Navbar: React.FC<NavbarProps> = ({
         >
           <div
             className={`p-1.5 rounded-2xl transition-all ${
-              currentTab === 'notables'
+              currentTab === 'heritage' || currentTab === 'notables' || currentTab === 'videos'
                 ? 'bg-emerald-800 text-white shadow-md scale-105'
                 : 'text-slate-600'
             }`}

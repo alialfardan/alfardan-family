@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useEffect, useCallback, useRef } from 'react';
-import { ActiveTab, FamilyState, AddedMember, MemberOverrides, ArchivalPhoto, SpouseInfo, MotherInfo, ContactInfo, NotableFigure } from './types/family';
+import { ActiveTab, FamilyState, AddedMember, MemberOverrides, ArchivalPhoto, SpouseInfo, MotherInfo, ContactInfo, NotableFigure, FamilyVideo } from './types/family';
 import {
   loadSavedState,
   saveStateToStorage,
@@ -50,8 +50,15 @@ import { DocumentArchiveView } from './components/DocumentArchiveView';
 import { NotableFiguresView } from './components/NotableFiguresView';
 import { FamilyDirectoryView } from './components/FamilyDirectoryView';
 import { FamilyRecordHubView } from './components/FamilyRecordHubView';
+import { FamilyHeritageHubView } from './components/FamilyHeritageHubView';
+import { FamilyVideosView } from './components/FamilyVideosView';
 import { FamilyGravesView } from './components/FamilyGravesView';
 import { AboutAndAnalyticsView } from './components/AboutAndAnalyticsView';
+import {
+  subscribeToFamilyVideos,
+  saveFamilyVideo,
+  deleteFamilyVideo
+} from './firebase/videosService';
 import { PedigreeCertificateModal } from './components/PedigreeCertificateModal';
 import { BackupModal, GITHUB_PAT_STORAGE_KEY } from './components/BackupModal';
 import { FamilyExplorerView } from './components/FamilyExplorerView';
@@ -78,6 +85,7 @@ import { auth } from './firebase/config';
 export default function App() {
   // Family Data State
   const [familyState, setFamilyState] = useState<FamilyState>(() => loadSavedState());
+  const [familyVideos, setFamilyVideos] = useState<FamilyVideo[]>([]);
   const [cloudAvatars, setCloudAvatars] = useState<Record<string, string>>({});
   const [isSavingForPublish, setIsSavingForPublish] = useState<boolean>(false);
   const [hasUnsavedServerChanges, setHasUnsavedServerChanges] = useState<boolean>(false);
@@ -448,6 +456,27 @@ export default function App() {
   // Navigation State - defaults to 'home'
   const [currentTab, setCurrentTab] = useState<ActiveTab>('home');
   const [explorerPersonKey, setExplorerPersonKey] = useState<string>('home');
+
+  const videosSubscribedRef = useRef(false);
+  const videosUnsubRef = useRef<null | (() => void)>(null);
+
+  useEffect(() => {
+    if (
+      (currentTab === 'heritage' || currentTab === 'notables' || currentTab === 'videos') &&
+      videosSubscribedRef.current === false
+    ) {
+      videosSubscribedRef.current = true;
+      videosUnsubRef.current = subscribeToFamilyVideos((videos) => {
+        setFamilyVideos(videos);
+      });
+    }
+  }, [currentTab]);
+
+  useEffect(() => {
+    return () => {
+      videosUnsubRef.current?.();
+    };
+  }, []);
 
   // Selected Person State - defaults to Fardan (son of Abdulhussain, father of Mohammad & Hussain)
   const [selectedKey, setSelectedKey] = useState<string>(() => resolveMainFardanKey(registry.people));
@@ -1831,6 +1860,39 @@ export default function App() {
     showToast('تم تثبيت حذف الشخصية من أعلام العائلة ومزامنة التحديث في جميع المواقع بنجاح');
   }, [isAuthorized, familyState.updatedAt, getMonotonicTimestamp, persistAndSyncImmediately, showToast]);
 
+  // Family Videos ("مرئيات العائلة") Handlers (Admin Only - Independent family_videos Firestore collection)
+  const handleSaveVideo = useCallback(async (video: FamilyVideo) => {
+    if (!isAuthorized) {
+      setIsAuthModalOpen(true);
+      return;
+    }
+    const now = Date.now();
+    const payload: FamilyVideo = {
+      ...video,
+      createdAt: video.createdAt || now,
+      updatedAt: now
+    };
+    try {
+      await saveFamilyVideo(payload);
+      showToast('✓ تم حفظ الفيديو');
+    } catch (err: any) {
+      showToast(`فشل حفظ الفيديو: ${err?.code || err?.message}`, 'warning');
+    }
+  }, [isAuthorized, showToast]);
+
+  const handleDeleteVideo = useCallback(async (id: string) => {
+    if (!isAuthorized) {
+      setIsAuthModalOpen(true);
+      return;
+    }
+    try {
+      await deleteFamilyVideo(id);
+      showToast('✓ تم حذف الفيديو');
+    } catch (err: any) {
+      showToast(`فشل حذف الفيديو: ${err?.code || err?.message}`, 'warning');
+    }
+  }, [isAuthorized, showToast]);
+
   // Spouse Management Handlers with Immediate Bi-directional Linkage (Admin Only)
   const handleSaveSpouse = useCallback((personKey: string, spouse: SpouseInfo) => {
     const p = registry.people.get(personKey);
@@ -2552,11 +2614,55 @@ export default function App() {
           </div>
         )}
 
+        {currentTab === 'heritage' && (
+          <div
+            className="w-full h-full overflow-y-auto overscroll-contain touch-pan-y"
+            style={{ overscrollBehavior: 'contain', WebkitOverflowScrolling: 'touch' }}
+          >
+            <FamilyHeritageHubView
+              notablesCount={familyState.notableFigures?.length || 0}
+              videosCount={
+                isAuthorized || isFamilyMember
+                  ? familyVideos.length
+                  : familyVideos.filter((v) => v.visibility === 'public').length
+              }
+              onNavigate={setCurrentTab}
+            />
+          </div>
+        )}
+
+        {currentTab === 'videos' && (
+          <div
+            className="w-full h-full overflow-y-auto overscroll-contain touch-pan-y"
+            style={{ overscrollBehavior: 'contain', WebkitOverflowScrolling: 'touch' }}
+          >
+            <FamilyVideosView
+              videos={familyVideos}
+              isAuthorized={isAuthorized}
+              isFamilyMember={isFamilyMember}
+              onSave={handleSaveVideo}
+              onDelete={handleDeleteVideo}
+              onOpenAuthModal={() => setIsAuthModalOpen(true)}
+              onShowToast={showToast}
+              onBack={() => setCurrentTab('heritage')}
+            />
+          </div>
+        )}
+
         {currentTab === 'notables' && (
           <div
             className="w-full h-full overflow-y-auto overscroll-contain touch-pan-y"
             style={{ overscrollBehavior: 'contain', WebkitOverflowScrolling: 'touch' }}
           >
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6">
+              <button
+                type="button"
+                onClick={() => setCurrentTab('heritage')}
+                className="min-h-[44px] px-4 py-2 bg-white hover:bg-emerald-50 border border-emerald-200 text-emerald-900 font-bold rounded-2xl text-xs sm:text-sm inline-flex items-center justify-center transition-colors cursor-pointer"
+              >
+                → الرجوع إلى أعلام العائلة
+              </button>
+            </div>
             <NotableFiguresView
               notableFigures={familyState.notableFigures}
               registry={registry}

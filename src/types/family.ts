@@ -187,4 +187,16 @@ export interface FamilyTreeProcessed {
   };
 }
 
-export type ActiveTab = 'home' | 'tree' | 'record' | 'directory' | 'notables' | 'photos' | 'doc' | 'graves' | 'about' | 'certificate' | 'contact';
+export interface FamilyVideo {
+  id: string;
+  youtubeId: string;
+  title: string;
+  description?: string;
+  category?: string;
+  year?: number | null;
+  visibility: 'public' | 'family';
+  createdAt: number;
+  updatedAt: number;
+}
+
+export type ActiveTab = 'home' | 'tree' | 'record' | 'directory' | 'heritage' | 'notables' | 'videos' | 'photos' | 'doc' | 'graves' | 'about' | 'certificate' | 'contact';
