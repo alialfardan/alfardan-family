@@ -1,5 +1,6 @@
 import { doc, collection, onSnapshot, setDoc, getDoc, deleteDoc } from 'firebase/firestore';
 import { db, isFirestoreQuotaExhausted, tripFirestoreCircuitBreaker } from './config';
+import { subscribeCollectionDelta } from './deltaSync';
 import { FamilyState, ContactInfo, ArchivalPhoto, NotableFigure } from '../types/family';
 import { deduplicateMembers, resolveContactInfo, resolveNotableFigures, normalizeTimestamp, LEGACY_REMOVED_NOTABLE_IDS, DEFAULT_FAMILY_DATA } from '../data/treeManager';
 
@@ -103,9 +104,14 @@ export function subscribeToArchivalPhotos(
 ): () => void {
   let unsub: (() => void) | null = null;
   try {
-    unsub = onSnapshot(
-      ARCHIVAL_PHOTOS_COL,
-      (snapshot) => {
+    unsub = subscribeCollectionDelta(
+      'archival_photos',
+      (deltaDocs) => {
+        // التحميل بالفروقات: نفس شكل الوثائق السابق (id + data())
+        const snapshot = {
+          forEach: (fn: (d: { id: string; data: () => any }) => void) =>
+            deltaDocs.forEach((d) => fn({ id: d.id, data: () => d.data }))
+        };
         const photos: ArchivalPhoto[] = [];
         const deletedIds: string[] = [];
         snapshot.forEach((docSnap) => {
@@ -203,9 +209,14 @@ export function subscribeToNotableFigures(
 ): () => void {
   let unsub: (() => void) | null = null;
   try {
-    unsub = onSnapshot(
-      NOTABLE_FIGURES_COL,
-      (snapshot) => {
+    unsub = subscribeCollectionDelta(
+      'notable_figures',
+      (deltaDocs) => {
+        // التحميل بالفروقات: نفس شكل الوثائق السابق (id + data())
+        const snapshot = {
+          forEach: (fn: (d: { id: string; data: () => any }) => void) =>
+            deltaDocs.forEach((d) => fn({ id: d.id, data: () => d.data }))
+        };
         const figures: NotableFigure[] = [];
         const deletedIds: string[] = [];
         snapshot.forEach((docSnap) => {

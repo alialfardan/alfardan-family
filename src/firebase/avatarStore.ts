@@ -1,5 +1,6 @@
-import { collection, doc, setDoc, deleteDoc, onSnapshot } from 'firebase/firestore';
+import { doc, setDoc } from 'firebase/firestore';
 import { db } from './config';
+import { subscribeCollectionDelta } from './deltaSync';
 
 export function compressAvatarDataUrl(dataUrl: string): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -59,19 +60,26 @@ export async function saveAvatarToCloud(key: string, rawDataUrl: string): Promis
 }
 
 export async function deleteAvatarFromCloud(key: string): Promise<void> {
-  await deleteDoc(doc(db, 'member_avatars', key));
+  // حذف "ناعم": نترك علامة deleted حتى يعرف كل الزوار بالحذف عبر التحميل بالفروقات
+  await setDoc(doc(db, 'member_avatars', key), {
+    key,
+    dataUrl: '',
+    deleted: true,
+    updatedAt: Date.now()
+  });
 }
 
 export function subscribeToCloudAvatars(
   onUpdate: (avatars: Record<string, string>) => void
 ): () => void {
-  return onSnapshot(
-    collection(db, 'member_avatars'),
-    (snapshot) => {
+  // التحميل بالفروقات: الزيارات المتكررة تقرأ الصور المتغيّرة فقط بدل كل الصور
+  return subscribeCollectionDelta(
+    'member_avatars',
+    (docs) => {
       const map: Record<string, string> = {};
-      snapshot.forEach((docSnap) => {
-        const data = docSnap.data();
-        const k = data?.key || docSnap.id;
+      docs.forEach(({ id, data }) => {
+        if (data?.deleted) return;
+        const k = data?.key || id;
         if (k && typeof data?.dataUrl === 'string' && data.dataUrl) {
           map[k] = data.dataUrl;
         }
