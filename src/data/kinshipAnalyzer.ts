@@ -1962,8 +1962,8 @@ export function analyzeKinship(
     }
   } else if (distanceA === 1 && distanceB === 1) {
     relationshipType = 'sibling';
-    relationshipTitle = isMaleA ? 'أخ شقيق / مباشر' : 'أخت شقيقة / مباشرة';
-    narrativeExplanation = `«${personADisplayName}» و«${personBDisplayName}» إخوة مشتركان في الوالد: «${ancDisp}».`;
+    relationshipTitle = isMaleA ? 'أخ' : 'أخت';
+    narrativeExplanation = `«${personADisplayName}» و«${personBDisplayName}» إخوة من أب واحد هو «${ancDisp}».`;
   } else if (distanceA === 1 && distanceB > 1) {
     relationshipType = 'uncle_aunt';
     if (distanceB === 2) {
@@ -1974,6 +1974,9 @@ export function analyzeKinship(
       relationshipTitle = isMaleA ? 'عم الوالد (شقيق الجد)' : 'عمة الوالد (شقيقة الجد)';
       const grandFatherB = pathFromBToAncestor[2];
       narrativeExplanation = `«${personADisplayName}» هو ${isMaleA ? 'شقيق' : 'شقيقة'} جد «${personBDisplayName}» («${formatPersonDisplayName(grandFatherB, people, isPrivacyRestricted)}»)، ويلتقيان في والد الجد «${ancDisp}».`;
+    } else if (distanceB === 4) {
+      relationshipTitle = isMaleA ? 'عم الجد (شقيق والد الجد)' : 'عمة الجد (شقيقة والد الجد)';
+      narrativeExplanation = `«${personADisplayName}» هو ${isMaleA ? 'شقيق' : 'شقيقة'} والد جد «${personBDisplayName}»، ويلتقيان في الجد الجامع «${ancDisp}».`;
     } else {
       relationshipTitle = isMaleA ? `عم أجداد (من الجيل ${distanceB - 1})` : `عمة أجداد (من الجيل ${distanceB - 1})`;
       narrativeExplanation = `«${personADisplayName}» هو ${isMaleA ? 'عم' : 'عمة'} أحد أجداد «${personBDisplayName}»، ويلتقيان في الجد الجامع «${ancDisp}».`;

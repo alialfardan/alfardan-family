@@ -1,5 +1,5 @@
 import { FamilyTreeProcessed, ProcessedPerson, MotherInfo, SpouseInfo } from '../types/family';
-import { normalizeArabic, formatLineageString, getQuadLineageName, ARABIC_ORDINALS, HISTORICAL_ROOTS_LINE, hasHistoricalRootsSubtitle } from './treeManager';
+import { normalizeArabic, formatLineageString, getQuadLineageName, ARABIC_ORDINALS, HISTORICAL_ROOTS_LINE, hasHistoricalRootsSubtitle, getGraveMapLink, computeAgeAtDeath } from './treeManager';
 import { analyzeKinship, getAncestorsPath, KinshipResult } from './kinshipAnalyzer';
 
 export interface PersonDeepProfile {
@@ -29,6 +29,8 @@ export interface PersonDeepProfile {
   spouses: SpouseInfo[];
   husbandsFromTree: ProcessedPerson[]; // إذا كانت أنثى ومرتبطة كزوجة لفرد في الشجرة
   daughtersInLawAndSonsInLaw: { child: ProcessedPerson; spouseName: string; origin?: string }[];
+  /** For "سبط" members (children of a family daughter): the father's name from outside the family */
+  externalFatherName?: string;
 }
 
 export interface AdvisorResponse {
@@ -236,7 +238,7 @@ export function buildPersonDeepProfile(
     }
   }
 
-  return {
+  const profile: PersonDeepProfile = {
     person,
     fullLineageText,
     ancestorsChain,
@@ -264,23 +266,312 @@ export function buildPersonDeepProfile(
     husbandsFromTree,
     daughtersInLawAndSonsInLaw
   };
+
+  // "سبط" member: the tree parent is the MOTHER (a family daughter) and the father is from outside the family.
+  // Swap the roles so the mother's brothers become أخوال (not أعمام).
+  if (person.isSibtLineage && father && father.gender === 'f') {
+    return {
+      ...profile,
+      father: null,
+      paternalGrandfather: null,
+      paternalGreatGrandfather: null,
+      paternalGrandmotherInfo: null,
+      paternalGrandmotherPerson: null,
+      motherInfo: { name: father.name, isFromFamily: true, personKey: father.key },
+      motherPerson: father,
+      maternalGrandfather: paternalGrandfather,
+      maternalGrandmotherInfo: paternalGrandmotherInfo,
+      maternalGrandmotherPerson: paternalGrandmotherPerson,
+      paternalUncles: [],
+      paternalAunts: [],
+      maternalUncles: paternalUncles,
+      maternalAunts: paternalAunts,
+      externalFatherName: motherInfo?.name || undefined
+    };
+  }
+  return profile;
 }
 
 /**
  * Cleans filler words from a person-name segment in a natural Arabic question
  */
+// ======================================================================
+//  Arabic-aware query tokenizer & person matcher
+//  (JavaScript's \b does NOT work with Arabic letters, so we tokenize on spaces)
+// ======================================================================
+
+const QUESTION_WORDS = [
+  'ما', 'ماهو', 'ماهي', 'هو', 'هي', 'من', 'منو', 'مين', 'هم', 'هن', 'هل', 'كيف', 'اين', 'وين', 'متي',
+  'كم', 'وش', 'شنو', 'ايش', 'شو', 'لي', 'قل', 'قلي', 'اخبرني', 'خبرني', 'حدثني', 'اعرف', 'ابي', 'ابغي',
+  'اريد', 'عرفني', 'بين', 'وبين', 'مع', 'عن', 'في', 'عند', 'لدي', 'الي', 'يا', 'له', 'لها',
+  'منه', 'منها', 'هذا', 'هذه', 'ذلك', 'يكون', 'تكون', 'يصير', 'تصير', 'كان', 'كانت', 'الذي', 'التي',
+  'المرحوم', 'المرحومه', 'المغفور',
+  'عدد', 'اسم', 'شخص', 'اشخاص', 'فرد', 'افراد', 'جميع', 'كل', 'الكامل',
+  'تفاصيل', 'معلومات', 'بيانات', 'تحليل', 'ارجو', 'لو', 'سمحت', 'يعني', 'بالنسبه', 'الحين', 'الان'
+];
+
+const NAME_CONNECTORS = ['بن', 'ابن', 'بنت', 'ابنه', 'ابنت', 'بنو', 'ابو'];
+
+// Honorific titles are ignored on BOTH sides (question and tree names), so "سيد حسين" = "حسين"
+const TITLE_WORDS = new Set<string>(['سيد', 'السيد', 'سيده', 'السيده', 'شيخ', 'الشيخ', 'حاج', 'الحاج', 'الحاجه', 'ملا', 'الملا', 'الشهيد', 'المرحوم', 'المرحومه']);
+
+const FAMILY_WORDS = ['الفردان', 'الكرزكاني', 'كرزكان', 'عائله', 'العائله', 'شجره', 'الشجره', 'اسره', 'الاسره', 'ال'];
+
+// Intent keyword groups (normalized with normalizeArabic)
+const INTENT_WORDS: Record<string, string[]> = {
+  kinship: ['صله', 'علاقه', 'قرابه', 'القرابه', 'يقرب', 'تقرب', 'يقربون', 'القرابات'],
+  lineage: ['نسب', 'النسب', 'نسبه', 'سلسله', 'عمود', 'اصل', 'اصول', 'جذور', 'ينتسب', 'تنتسب'],
+  paternalUncles: ['اعمام', 'الاعمام', 'عمام', 'عموم', 'عمومه', 'عمه', 'عماته', 'عمات', 'العمات', 'اعمامه', 'اعمامها'],
+  maternalUncles: ['اخوال', 'الاخوال', 'خوال', 'خال', 'الخال', 'خاله', 'خالات', 'الخالات', 'اخواله', 'اخوالها'],
+  siblings: ['اخوه', 'الاخوه', 'اخوان', 'الاخوان', 'اخوات', 'الاخوات', 'اخوته', 'اخوتها', 'اخ', 'اخت', 'شقيق', 'شقيقه', 'اشقاء'],
+  children: ['ابناء', 'الابناء', 'اولاد', 'الاولاد', 'ابنا', 'عيال', 'بنات', 'البنات', 'ابناوه', 'ابنائه', 'اولاده', 'بناته', 'ذريه', 'ذريته', 'الذريه', 'نسل', 'عقب', 'احفاد', 'الاحفاد', 'احفاده'],
+  spouses: ['زوجه', 'زوجات', 'الزوجه', 'الزوجات', 'زوج', 'الزوج', 'ازواج', 'زوجته', 'زوجاته', 'زوجها', 'متزوج', 'متزوجه', 'تزوج', 'تزوجت', 'مصاهره', 'مصاهرات', 'نسيب', 'انساب', 'اصهار'],
+  parents: ['ام', 'الام', 'امه', 'امها', 'والدته', 'والدتها', 'ابوه', 'ابوها', 'اب', 'الاب', 'والد', 'الوالد', 'والدها', 'والده', 'الوالده', 'جد', 'الجد', 'جده', 'الجده', 'جدات', 'الجدات', 'جدته', 'جدها', 'اجداد', 'الاجداد', 'اجداده'],
+  death: ['توفي', 'توفيت', 'وفاه', 'الوفاه', 'وفاته', 'وفاتها', 'مات', 'ماتت', 'متوفي', 'متوفيه', 'رحل', 'رحيله', 'انتقل', 'المتوفي', 'حيا', 'حي', 'عايش'],
+  grave: ['قبر', 'قبره', 'قبرها', 'القبر', 'مدفن', 'مدفنه', 'دفن', 'دفنت', 'مدفون', 'مدفونه', 'مقبره', 'المقبره', 'يرقد', 'ترقد', 'ضريح'],
+  age: ['عمره', 'عمرها', 'سنه', 'سن', 'سنوات', 'سنين'],
+  birth: ['ولد', 'ولدت', 'ولادته', 'ولادتها', 'ميلاد', 'الميلاد', 'ميلاده', 'مواليد', 'مولود', 'مولده'],
+  overview: ['تاريخ', 'فروع', 'الفروع', 'فرع', 'اجيال', 'الاجيال', 'جيل', 'ذكور', 'اناث', 'المؤسس', 'مؤسس', 'نبذه']
+};
+
+// Make sure every keyword is in the same normalized form as the tokens (أ→ا، ة→ه، ئ→ي ...)
+for (const key of Object.keys(INTENT_WORDS)) {
+  INTENT_WORDS[key] = INTENT_WORDS[key].map(w => normalizeArabic(w));
+}
+const STOP_SET = new Set<string>([
+  ...QUESTION_WORDS.map(w => normalizeArabic(w)),
+  ...NAME_CONNECTORS,
+  ...FAMILY_WORDS.map(w => normalizeArabic(w)),
+  'عائله', 'العائله', 'عايله', 'العايله',
+  ...Object.values(INTENT_WORDS).flat()
+]);
+
+const ALL_INTENT_WORDS = new Set<string>(Object.values(INTENT_WORDS).flat());
+
+export type AdvisorIntent =
+  | 'kinship' | 'lineage' | 'paternalUncles' | 'maternalUncles' | 'siblings' | 'children'
+  | 'spouses' | 'parents' | 'death' | 'grave' | 'age' | 'birth' | 'overview';
+
+/** Splits a raw Arabic question into normalized tokens (punctuation removed). */
+export function tokenizeArabicQuery(raw: string): string[] {
+  if (!raw) return [];
+  const cleaned = normalizeArabic(
+    raw
+      .replace(/[؟?!.,،؛:"'«»()\[\]{}\-_/\\|*~`]/g, ' ')
+      .replace(/[0-9٠-٩]+/g, ' ')
+  );
+  const tokens: string[] = [];
+  for (let tok of cleaned.split(' ')) {
+    if (!tok) continue;
+    // "وأعمام" / "والأخوال" → strip a leading conjunction و only when the rest is a known keyword
+    if (tok.length > 2 && tok.startsWith('و') && !STOP_SET.has(tok) && STOP_SET.has(tok.slice(1))) {
+      tokens.push('و');
+      tok = tok.slice(1);
+    }
+    tokens.push(tok);
+  }
+  return tokens;
+}
+
+/** Detects which intents are present in the tokens. */
+export function detectIntents(tokens: string[]): Set<AdvisorIntent> {
+  const found = new Set<AdvisorIntent>();
+  for (let i = 0; i < tokens.length; i++) {
+    const t = tokens[i];
+    for (const [intent, words] of Object.entries(INTENT_WORDS)) {
+      if (words.includes(t)) found.add(intent as AdvisorIntent);
+    }
+    // "كم عمر فلان" (عمر is also a real first name, so only treat it as age right after كم)
+    if (t === 'عمر' && tokens[i - 1] === 'كم') found.add('age');
+    // "كم ابن عند فلان" / "كم بنت" / "كم ولد"
+    if ((t === 'ابن' || t === 'بنت' || t === 'ولد') && tokens[i - 1] === 'كم') found.add('children');
+  }
+  return found;
+}
+
+/** Removes question/intent/connector words, leaving only the name tokens in order. */
+/** Name tokens in order, plus the positions where the question said "بن/بنت" (person boundaries). */
+type NameTokens = string[] & { boundaries?: Set<number> };
+
+function extractNameTokens(tokens: string[]): NameTokens {
+  const out: NameTokens = [];
+  const boundaries = new Set<number>();
+  let pendingBoundary = false;
+  for (let i = 0; i < tokens.length; i++) {
+    const t = tokens[i];
+    if (NAME_CONNECTORS.includes(t)) {
+      if (out.length > 0) pendingBoundary = true;
+      continue;
+    }
+    if (t === 'و') continue;
+    if (t === 'عمر' && tokens[i - 1] === 'كم') continue;
+    // "آل فردان" = the family name, not the ancestor فردان
+    if (t === 'فردان' && tokens[i - 1] === 'ال') continue;
+    if (STOP_SET.has(t)) continue;
+    if (t.length < 2) continue;
+    if (TITLE_WORDS.has(t)) continue;
+    if (pendingBoundary) boundaries.add(out.length);
+    pendingBoundary = false;
+    out.push(t);
+  }
+  out.boundaries = boundaries;
+  return out;
+}
+
+/** Kept for backward compatibility with older callers. */
 function cleanNameSegment(raw: string): string {
-  if (!raw) return '';
-  let text = raw
-    .replace(/[؟?!.,،؛"«»()]/g, ' ')
-    .replace(/(?:شجرة|شجره|عائلة|عائله)\s+الفردان/g, ' ')
-    .replace(/\b(ما|هي|هو|من|هم|هن|هل|كيف|اين|متى|كم|وش|شنو|ايش|أين)\b/g, ' ')
-    .replace(/\b(صلة|صله|علاقة|علاقه|قرابة|قرابه|القرابة|القرابه|النسب|نسب|تاريخ|ذرية|ذريه|فرع|شجرة|شجره|عائلة|عائله|الكرزكاني|آل فردان|ال فردان)\b/g, ' ')
-    .replace(/\b(بين|كل|كلا|مع|الى|إلى|عن|في|على|عند|لدى|لـ|الجد|الجدة|الجده|وجدات|جدات|الأب|الاب|الأم|الام|والد|والدة|والده|أبناء|ابناء|أولاد|اولاد|بنات|أعمام|اعمام|عمام|عموم|أخوال|اخوال|خوال|عمات|خالات|إخوة|اخوة|أخوان|اخوان|أخوات|اخوات|أزواج|ازواج|زوجات|زوجة|زوجه|زوج|مصاهرة|مصاهره|مصاهرات|أصول|اصول|تتبع|اعرف|أعرف|اخبرني|أخبرني|حدثني|تكلم|قلي|قل لي)\b/g, ' ')
-    .replace(/\b( بن | بنت | ابن | ابنة )/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
-  return text;
+  return extractNameTokens(tokenizeArabicQuery(raw)).join(' ');
+}
+
+// A lineage is a list of name "units" (one unit per person; a unit may hold 2 words like "محمد علي")
+interface LineageForm {
+  tokens: string[];
+  unitStarts: Set<number>;
+}
+
+const lineageFormsCache = new WeakMap<Map<string, ProcessedPerson>, Map<string, LineageForm[]>>();
+
+function unitsToForm(units: string[]): LineageForm {
+  const tokens: string[] = [];
+  const unitStarts = new Set<number>();
+  for (const unit of units) {
+    const words = normalizeArabic(unit)
+      .split(' ')
+      .filter(w => w && !NAME_CONNECTORS.includes(w) && !TITLE_WORDS.has(w));
+    if (words.length === 0) continue;
+    unitStarts.add(tokens.length);
+    tokens.push(...words);
+  }
+  return { tokens, unitStarts };
+}
+
+function getLineageForms(person: ProcessedPerson, people: Map<string, ProcessedPerson>): LineageForm[] {
+  let cache = lineageFormsCache.get(people);
+  if (!cache) {
+    cache = new Map();
+    lineageFormsCache.set(people, cache);
+  }
+  const cached = cache.get(person.key);
+  if (cached) return cached;
+  // 1. The displayed lineage (what users see and say, incl. external fathers such as "بن سيد جعفر العلوي")
+  const displayed = formatLineageString(person.key, people) || person.name;
+  const displayedUnits = displayed.split(/\s+(?:بن|بنت|ابن|ابنة)\s+/);
+  // 2. The paternal chain up to the founders (so "أيوب بن عبد الحسين" works for the branch heads)
+  const chainUnits = getAncestorsPath(person.key, people).map(p => p.name);
+  const forms = [unitsToForm(displayedUnits), unitsToForm(chainUnits)];
+  cache.set(person.key, forms);
+  return forms;
+}
+
+function scoreAgainstForm(nameTokens: string[], boundaries: Set<number>, form: LineageForm): number {
+  const lineage = form.tokens;
+  if (nameTokens.length === 0 || lineage.length === 0) return 0;
+  if (lineage[0] !== nameTokens[0]) return 0;
+  // "بن" in the question must fall on a person boundary in the tree ("محمد بن علي" ≠ "محمد علي")
+  let boundaryBonus = 50;
+  for (const b of boundaries) {
+    if (b < nameTokens.length && !form.unitStarts.has(b)) boundaryBonus = -50;
+  }
+  // 1. Exact consecutive prefix: "عبدالله عبدالكريم حسين" → person, father, grandfather
+  let prefix = 0;
+  while (prefix < nameTokens.length && prefix < lineage.length && lineage[prefix] === nameTokens[prefix]) prefix++;
+  if (prefix === nameTokens.length) {
+    // exact full-length match (the question names the whole lineage) gets a small extra
+    const fullBonus = lineage.length === nameTokens.length ? 20 : 0;
+    return 1000 + nameTokens.length * 100 + boundaryBonus + fullBonus;
+  }
+  // 2. Ordered subsequence (skipping a generation): "عبدالله حسين" → عبدالله بن عبدالكريم بن حسين
+  let li = 1;
+  let gaps = 0;
+  for (let qi = 1; qi < nameTokens.length; qi++) {
+    let found = false;
+    while (li < lineage.length) {
+      if (lineage[li] === nameTokens[qi]) {
+        found = true;
+        li++;
+        break;
+      }
+      li++;
+      gaps++;
+    }
+    if (!found) return 0;
+  }
+  return 600 + nameTokens.length * 100 - gaps * 15;
+}
+
+function scorePerson(
+  nameTokens: string[],
+  boundaries: Set<number>,
+  person: ProcessedPerson,
+  people: Map<string, ProcessedPerson>
+): number {
+  let best = 0;
+  for (const form of getLineageForms(person, people)) {
+    best = Math.max(best, scoreAgainstForm(nameTokens, boundaries, form));
+  }
+  return best;
+}
+
+export interface PersonMatchResult {
+  best: ProcessedPerson | null;
+  alternatives: ProcessedPerson[];
+  /** number of people sharing the top score (>1 means the name is ambiguous) */
+  tiedCount: number;
+  nameTokens: string[];
+}
+
+function rankPeopleForTokens(
+  nameTokens: NameTokens,
+  people: Map<string, ProcessedPerson>,
+  excludeFemales: boolean
+): { person: ProcessedPerson; score: number }[] {
+  const scored: { person: ProcessedPerson; score: number }[] = [];
+  if (nameTokens.length === 0) return scored;
+  for (const person of people.values()) {
+    if (person.deleted) continue;
+    if (excludeFemales && person.gender === 'f') continue;
+    const s = scorePerson(nameTokens, nameTokens.boundaries || new Set<number>(), person, people);
+    if (s > 0) scored.push({ person, score: s });
+  }
+  // Highest score first; on ties prefer the earlier (more senior) generation, then males
+  scored.sort(
+    (a, b) =>
+      b.score - a.score ||
+      a.person.generation - b.person.generation ||
+      (a.person.gender === b.person.gender ? 0 : a.person.gender === 'm' ? -1 : 1)
+  );
+  return scored;
+}
+
+function matchByNameTokens(
+  inputTokens: NameTokens,
+  people: Map<string, ProcessedPerson>,
+  excludeFemales: boolean
+): PersonMatchResult {
+  let nameTokens: NameTokens = inputTokens;
+  let ranked = rankPeopleForTokens(nameTokens, people, excludeFemales);
+  // "لحسين" / "بعلي" / "وحسن": retry without a leading ل / ب / و when the token itself is not a name
+  if (ranked.length === 0 && nameTokens.length > 0) {
+    const first = nameTokens[0];
+    if (first.length > 3 && ['ل', 'ب', 'و'].includes(first[0])) {
+      const retryTokens: NameTokens = [first.slice(1), ...nameTokens.slice(1)];
+      retryTokens.boundaries = nameTokens.boundaries;
+      const retry = rankPeopleForTokens(retryTokens, people, excludeFemales);
+      if (retry.length > 0) {
+        ranked = retry;
+        nameTokens = retryTokens;
+      }
+    }
+  }
+  if (ranked.length === 0) return { best: null, alternatives: [], tiedCount: 0, nameTokens };
+  const top = ranked[0].score;
+  const tiedCount = ranked.filter(r => r.score === top).length;
+  return {
+    best: ranked[0].person,
+    alternatives: ranked.slice(1, 7).map(r => r.person),
+    tiedCount,
+    nameTokens
+  };
 }
 
 /**
@@ -290,87 +581,52 @@ export function matchPersonFromText(
   rawSegment: string,
   people: Map<string, ProcessedPerson>,
   excludeFemales: boolean = false
-): { best: ProcessedPerson | null; alternatives: ProcessedPerson[] } {
-  const cleaned = cleanNameSegment(rawSegment);
-  const normQuery = normalizeArabic(cleaned);
-  if (!normQuery || normQuery.length < 2) {
-    return { best: null, alternatives: [] };
-  }
-
-  const queryTokens = normQuery.split(' ').filter(Boolean);
-  if (queryTokens.length === 0) {
-    return { best: null, alternatives: [] };
-  }
-
-  const scored: { person: ProcessedPerson; score: number }[] = [];
-
-  for (const person of people.values()) {
-    if (person.deleted) continue;
-    if (excludeFemales && person.gender === 'f') continue;
-
-    const normName = normalizeArabic(person.name);
-    const fullChain = getAncestorsPath(person.key, people).map(p => normalizeArabic(p.name));
-    const fullLineageSpace = fullChain.join(' ');
-    const quadSpace = fullChain.slice(0, 5).join(' ');
-
-    let score = 0;
-
-    // 1. Exact full lineage prefix match (highest confidence)
-    if (fullLineageSpace === normQuery || quadSpace === normQuery) {
-      score += 1000;
-    } else if (fullLineageSpace.startsWith(normQuery + ' ') || quadSpace.startsWith(normQuery + ' ')) {
-      score += 850 + queryTokens.length * 40;
-    } else if (normName === normQuery) {
-      // Single name exact match: prioritize founding/earlier generations slightly if only 1 token
-      score += 500 + Math.max(0, 15 - person.generation) * 5;
-    }
-
-    // 2. Sequential ancestor token matching (e.g. "عبدالله عبدالكريم حسين" -> person="عبدالله", father="عبدالكريم", grandpa="حسين")
-    if (queryTokens.length >= 2) {
-      let matchedSequential = 0;
-      for (let i = 0; i < Math.min(queryTokens.length, fullChain.length); i++) {
-        if (fullChain[i] === queryTokens[i] || fullChain[i].includes(queryTokens[i])) {
-          matchedSequential++;
-        } else {
-          break;
-        }
-      }
-      if (matchedSequential === queryTokens.length) {
-        score += 750 + matchedSequential * 60;
-      } else if (matchedSequential >= 2) {
-        score += 400 + matchedSequential * 50;
-      }
-    }
-
-    // 3. Token inclusion check if first token matches person's own first name
-    if (score === 0 && (normName === queryTokens[0] || normName.includes(queryTokens[0]))) {
-      let tokenHits = 1;
-      for (let i = 1; i < queryTokens.length; i++) {
-        if (fullLineageSpace.includes(queryTokens[i])) {
-          tokenHits++;
-        }
-      }
-      if (tokenHits === queryTokens.length) {
-        score += 320 + tokenHits * 45 + Math.max(0, 12 - person.generation) * 3;
-      }
-    }
-
-    if (score > 0) {
-      scored.push({ person, score });
-    }
-  }
-
-  scored.sort((a, b) => b.score - a.score);
-
-  if (scored.length === 0) {
-    return { best: null, alternatives: [] };
-  }
-
-  return {
-    best: scored[0].person,
-    alternatives: scored.slice(1, 7).map(s => s.person)
-  };
+): PersonMatchResult {
+  const nameTokens = extractNameTokens(tokenizeArabicQuery(rawSegment));
+  return matchByNameTokens(nameTokens, people, excludeFemales);
 }
+
+/**
+ * Tries to split a question into two people ("بين X و Y", "X و Y", "X مع Y", "X وY").
+ */
+function splitTwoPeople(
+  tokens: string[],
+  people: Map<string, ProcessedPerson>,
+  excludeFemales: boolean
+): { a: PersonMatchResult; b: PersonMatchResult } | null {
+  const candidates: number[] = [];
+  tokens.forEach((t, i) => {
+    if (t === 'و' || t === 'وبين' || t === 'مع') candidates.push(i);
+  });
+
+  const trySplit = (left: string[], right: string[]) => {
+    const la = extractNameTokens(left);
+    const rb = extractNameTokens(right);
+    if (la.length === 0 || rb.length === 0) return null;
+    const a = matchByNameTokens(la, people, excludeFemales);
+    const b = matchByNameTokens(rb, people, excludeFemales);
+    if (a.best && b.best && a.best.key !== b.best.key) return { a, b };
+    return null;
+  };
+
+  for (const idx of candidates) {
+    const res = trySplit(tokens.slice(0, idx), tokens.slice(idx + 1));
+    if (res) return res;
+  }
+
+  // Attached prefix: "محمد وحسين" / "لحسين" / "بحسين" (only if the whole token is not itself a name)
+  for (let i = 1; i < tokens.length; i++) {
+    const t = tokens[i];
+    if (t.length > 3 && ['و', 'ل', 'ب'].includes(t[0]) && !ALL_INTENT_WORDS.has(t)) {
+      const rest = t.slice(1);
+      if (rankPeopleForTokens([t], people, excludeFemales).length > 0) continue;
+      const res = trySplit(tokens.slice(0, i), [rest, ...tokens.slice(i + 1)]);
+      if (res) return res;
+    }
+  }
+  return null;
+}
+
 
 /**
  * Formats a person's Deep Profile into eloquent Classical Arabic (الفصحى) sections and spoken summary
@@ -651,7 +907,37 @@ export function formatTwoPersonKinshipResponse(
     };
   }
 
+  // Kinship that passes through a woman (a family daughter) is from the MOTHER's side:
+  // fix the most common titles and add a clear note for the rest.
+  const pathA = kinship.pathFromAToAncestor || [];
+  const pathB = kinship.pathFromBToAncestor || [];
+  const isMaleA = personA.gender === 'm';
+  let maternalSideNote = '';
+  if (kinship.distanceA === 2 && kinship.distanceB === 1 && pathA[1]?.gender === 'f') {
+    kinship.relationshipTitle = isMaleA ? 'ابن أخت' : 'بنت أخت';
+    kinship.narrativeExplanation = `والدة «${personA.name}» هي «${pathA[1].name}»، وهي أخت «${personB.name}»؛ فـ«${personB.name}» ${personB.gender === 'm' ? 'خاله' : 'خالته'}.`;
+  } else if (kinship.distanceA === 1 && kinship.distanceB === 2 && pathB[1]?.gender === 'f') {
+    kinship.relationshipTitle = isMaleA ? 'خال' : 'خالة';
+    kinship.narrativeExplanation = `«${personA.name}» ${isMaleA ? 'أخو' : 'أخت'} «${pathB[1].name}» والدة «${personB.name}».`;
+  } else if (kinship.distanceA === 2 && kinship.distanceB === 0 && pathA[1]?.gender === 'f') {
+    kinship.relationshipTitle = isMaleA ? 'حفيد من جهة البنت (سِبط)' : 'حفيدة من جهة البنت (سِبطة)';
+    kinship.narrativeExplanation = `«${personA.name}» ${isMaleA ? 'ابن' : 'بنت'} «${pathA[1].name}» ابنة «${personB.name}».`;
+  } else if (kinship.distanceA === 0 && kinship.distanceB === 2 && pathB[1]?.gender === 'f') {
+    kinship.relationshipTitle = isMaleA ? 'جد لأم (والد الأم)' : 'جدة لأم (والدة الأم)';
+    kinship.narrativeExplanation = `«${personA.name}» ${isMaleA ? 'والد' : 'والدة'} «${pathB[1].name}» أم «${personB.name}».`;
+  } else {
+    const womanA = pathA.slice(1, -1).find(x => x.gender === 'f');
+    const womanB = pathB.slice(1, -1).find(x => x.gender === 'f');
+    const via = [womanA, womanB].filter(Boolean) as ProcessedPerson[];
+    if (via.length > 0) {
+      maternalSideNote = `ملاحظة: هذه القرابة تمر عبر ${via.map(w => `«${w.name}»`).join(' و')}، أي أنها من جهة الأم وليست من جهة الأب؛ لذلك قد يختلف المسمى الدقيق (مثلاً: ابن عمة أو ابن خال بدلاً من ابن عم).`;
+    }
+  }
+
   const sections: AdvisorResponse['sections'] = [];
+  if (maternalSideNote) {
+    sections.push({ heading: 'تنبيه: قرابة من جهة الأم', content: maternalSideNote, badge: 'جهة الأم', tone: 'rose' });
+  }
 
   // 1. الخلاصة المباشرة لصلة القرابة
   const summaryText = `«${quadA}» هو **${kinship.relationshipTitle}** بالنسبة إلى «${quadB}».\n${kinship.narrativeExplanation}${
@@ -771,9 +1057,201 @@ export function formatTwoPersonKinshipResponse(
   };
 }
 
-/**
- * Main entry point: Parses any natural Arabic question and returns a rich, polite Classical Arabic response
- */
+// ======================================================================
+//  Direct-answer builders for focused single-person questions
+// ======================================================================
+
+function listNames(list: ProcessedPerson[], max: number = 25): string {
+  if (list.length === 0) return '';
+  const names = list.slice(0, max).map(p => `«${p.name}»`).join('، ');
+  return list.length > max ? `${names}، وآخرون (${list.length - max})` : names;
+}
+
+function spokenList(list: ProcessedPerson[], max: number = 12): string {
+  if (list.length === 0) return '';
+  const names = list.slice(0, max).map(p => p.name);
+  if (names.length === 1) return names[0];
+  const head = names.slice(0, -1).join('، ');
+  const tail = names[names.length - 1];
+  return list.length > max ? `${names.join('، ')}، وغيرهم` : `${head} و${tail}`;
+}
+
+const PRIVATE_NOTE = 'هذه المعلومة تخص نساء العائلة، وهي متاحة لأفراد العائلة بعد إدخال رمز العائلة.';
+
+function buildDirectAnswer(
+  intents: Set<AdvisorIntent>,
+  profile: PersonDeepProfile,
+  people: Map<string, ProcessedPerson>,
+  isPrivacyRestricted: boolean
+): { text: string; spoken: string } | null {
+  const p = profile.person;
+  const isMale = p.gender === 'm';
+  const who = getQuadLineageName(p.key, people, 4);
+  const lines: string[] = [];
+  const spoken: string[] = [];
+
+  if (intents.has('death') || intents.has('grave') || intents.has('age')) {
+    const deceased = !!(p.isDeceased || p.deathYear || p.deathDate);
+    if (!deceased) {
+      lines.push(`• لا يوجد في سجل الشجرة ما يفيد بوفاة «${who}».`);
+      spoken.push(`لا يوجد في سجل الشجرة ما يفيد بوفاة ${p.name}.`);
+      if (intents.has('age') && p.year) {
+        const approx = new Date().getFullYear() - p.year;
+        lines.push(`• سنة الميلاد المسجلة: ${p.year}، أي أن العمر التقريبي ${approx} سنة.`);
+        spoken.push(`ولد سنة ${p.year}، وعمره التقريبي ${approx} سنة.`);
+      } else if (intents.has('age')) {
+        lines.push('• لم تُسجَّل سنة الميلاد في البطاقة، لذلك لا يمكن حساب العمر.');
+        spoken.push('لم تسجل سنة الميلاد، لذلك لا يمكن حساب العمر.');
+      }
+    } else {
+      const when = p.deathDate || (p.deathYear ? `سنة ${p.deathYear}` : null);
+      const verb = isMale ? 'توفي' : 'توفيت';
+      lines.push(`• ${verb} «${who}»${when ? ` بتاريخ ${when}` : '، ولم يُسجَّل تاريخ الوفاة بعد'}.`);
+      spoken.push(`${verb} ${p.name}${when ? ` بتاريخ ${when}` : ''}، رحمه الله.`.replace(isMale ? '' : 'رحمه', isMale ? '' : 'رحمها'));
+      if (p.deathPlace) lines.push(`• مكان الوفاة: ${p.deathPlace}.`);
+      const age = computeAgeAtDeath(p);
+      if (age === null && intents.has('age')) {
+        lines.push('• العمر عند الوفاة: غير مسجل في البطاقة.');
+        spoken.push('ولم يسجل عمره عند الوفاة.');
+      }
+      if (age !== null) {
+        lines.push(`• العمر عند الوفاة: ${age} سنة تقريباً.`);
+        if (intents.has('age') || intents.has('death')) spoken.push(`وكان عمره عند الوفاة ${age} سنة تقريباً.`.replace(isMale ? '' : 'عمره', isMale ? '' : 'عمرها'));
+      }
+      if (intents.has('grave') || intents.has('death')) {
+        if (p.burialPlace) {
+          lines.push(`• مكان الدفن: ${p.burialPlace}.`);
+          spoken.push(`${isMale ? 'ودفن' : 'ودفنت'} في ${p.burialPlace}.`);
+        } else {
+          lines.push('• مكان الدفن: لم يُسجَّل بعد في سجل الراحلين.');
+          if (intents.has('grave')) spoken.push('ولم يسجل مكان الدفن بعد في سجل الراحلين.');
+        }
+        if (getGraveMapLink(p.graveMapUrl)) {
+          lines.push('• موقع القبر متوفر على الخريطة في «سجل الراحلين».');
+          if (intents.has('grave')) spoken.push('وموقع القبر متوفر على الخريطة في سجل الراحلين.');
+        }
+      }
+    }
+  }
+
+  if (intents.has('birth')) {
+    if (p.birthDate || p.year) {
+      lines.push(`• الميلاد: ${p.birthDate || `سنة ${p.year}`}.`);
+      spoken.push(`${isMale ? 'ولد' : 'ولدت'} ${p.birthDate ? `بتاريخ ${p.birthDate}` : `سنة ${p.year}`}.`);
+    } else {
+      lines.push('• لم يُسجَّل تاريخ الميلاد في البطاقة بعد.');
+      spoken.push('لم يسجل تاريخ الميلاد بعد.');
+    }
+  }
+
+  if (intents.has('paternalUncles') && profile.externalFatherName) {
+    lines.push(`• الأعمام من عائلة الوالد «${profile.externalFatherName}»، وهي غير مسجلة في الشجرة.`);
+    spoken.push(`أعمامه من عائلة والده ${profile.externalFatherName}، وهي غير مسجلة في الشجرة.`);
+  } else if (intents.has('paternalUncles')) {
+    const u = profile.paternalUncles;
+    lines.push(u.length ? `• الأعمام (${u.length}): ${listNames(u)}.` : '• لا يوجد أعمام مسجلون (الوالد بلا إخوة ذكور في الشجرة).');
+    spoken.push(u.length ? `أعمامه: ${spokenList(u)}.` : 'لا يوجد أعمام مسجلون في الشجرة.');
+    if (isPrivacyRestricted) lines.push(`• العمات: ${PRIVATE_NOTE}`);
+    else if (profile.paternalAunts.length) {
+      lines.push(`• العمات (${profile.paternalAunts.length}): ${listNames(profile.paternalAunts)}.`);
+      spoken.push(`وعماته: ${spokenList(profile.paternalAunts)}.`);
+    }
+  }
+
+  if (intents.has('maternalUncles')) {
+    if (isPrivacyRestricted) {
+      lines.push(`• الأخوال والخالات: ${PRIVATE_NOTE}`);
+      spoken.push(PRIVATE_NOTE);
+    } else if (!profile.motherInfo) {
+      lines.push('• لم يُسجَّل اسم الوالدة في البطاقة، لذلك لا يمكن تحديد الأخوال.');
+      spoken.push('لم يسجل اسم الوالدة، لذلك لا يمكن تحديد الأخوال.');
+    } else if (!profile.maternalGrandfather) {
+      lines.push(`• الوالدة «${profile.motherInfo.name}»${profile.motherInfo.familyOrigin ? ` من عائلة ${profile.motherInfo.familyOrigin}` : ''}، وأسرتها غير مسجلة في الشجرة، لذلك لا تتوفر أسماء الأخوال.`);
+      spoken.push(`والدته ${profile.motherInfo.name}، وأسرتها غير مسجلة في الشجرة، لذلك لا تتوفر أسماء الأخوال.`);
+    } else {
+      const mu = profile.maternalUncles;
+      const ma = profile.maternalAunts;
+      lines.push(mu.length ? `• الأخوال (${mu.length}): ${listNames(mu)}.` : '• لا يوجد أخوال ذكور مسجلون.');
+      if (ma.length) lines.push(`• الخالات (${ma.length}): ${listNames(ma)}.`);
+      spoken.push(mu.length ? `أخواله: ${spokenList(mu)}.` : 'لا يوجد أخوال ذكور مسجلون.');
+    }
+  }
+
+  if (intents.has('siblings')) {
+    const b = profile.brothers;
+    lines.push(b.length ? `• الإخوة (${b.length}): ${listNames(b)}.` : '• لا يوجد إخوة ذكور مسجلون.');
+    spoken.push(b.length ? `إخوته: ${spokenList(b)}.` : 'لا يوجد إخوة ذكور مسجلون.');
+    if (isPrivacyRestricted) lines.push(`• الأخوات: ${PRIVATE_NOTE}`);
+    else if (profile.sisters.length) {
+      lines.push(`• الأخوات (${profile.sisters.length}): ${listNames(profile.sisters)}.`);
+      spoken.push(`وأخواته: ${spokenList(profile.sisters)}.`);
+    }
+  }
+
+  if (intents.has('children')) {
+    const s = profile.sons;
+    const d = profile.daughters;
+    lines.push(s.length ? `• الأبناء (${s.length}): ${listNames(s)}.` : '• لا يوجد أبناء ذكور مسجلون.');
+    spoken.push(s.length ? `${isMale ? 'أبناؤه' : 'أبناؤها'}: ${spokenList(s)}.` : 'لا يوجد أبناء ذكور مسجلون.');
+    if (isPrivacyRestricted) lines.push(`• البنات: ${PRIVATE_NOTE}`);
+    else if (d.length) {
+      lines.push(`• البنات (${d.length}): ${listNames(d)}.`);
+      spoken.push(`و${isMale ? 'بناته' : 'بناتها'}: ${spokenList(d)}.`);
+    }
+    if (profile.totalDescendantsCount > s.length + d.length) {
+      lines.push(`• مجموع الذرية المسجلة (أبناء وأحفاد): ${profile.totalDescendantsCount} فرداً.`);
+      spoken.push(`ومجموع ذريته المسجلة ${profile.totalDescendantsCount} فرداً.`);
+    }
+  }
+
+  if (intents.has('spouses')) {
+    if (isPrivacyRestricted) {
+      lines.push(`• الزوجات والمصاهرات: ${PRIVATE_NOTE}`);
+      spoken.push(PRIVATE_NOTE);
+    } else if (isMale) {
+      const sp = profile.spouses;
+      lines.push(sp.length ? `• الزوجات (${sp.length}): ${sp.map(x => `«${x.name}»${x.familyOrigin ? ` من عائلة ${x.familyOrigin}` : x.isFromFamily ? ' من عائلة الفردان' : ''}`).join('، ')}.` : '• لا توجد زوجات مسجلات في البطاقة.');
+      spoken.push(sp.length ? `زوجاته: ${sp.map(x => x.name).join(' و')}.` : 'لا توجد زوجات مسجلات.');
+    } else {
+      const h = profile.husbandsFromTree;
+      lines.push(h.length ? `• الزوج: ${h.map(x => `«${getQuadLineageName(x.key, people, 4)}»`).join('، ')}.` : '• لا يوجد زوج مسجل في الشجرة.');
+      spoken.push(h.length ? `زوجها ${h.map(x => x.name).join(' و')}.` : 'لا يوجد زوج مسجل في الشجرة.');
+    }
+  }
+
+  if (intents.has('parents')) {
+    if (profile.externalFatherName) {
+      lines.push(`• الوالد: «${profile.externalFatherName}» (من خارج عائلة الفردان).`);
+      spoken.push(`والده ${profile.externalFatherName}.`);
+    }
+    if (profile.father) {
+      lines.push(`• الوالد: «${getQuadLineageName(profile.father.key, people, 4)}».`);
+      spoken.push(`${isMale ? 'والده' : 'والدها'} ${profile.father.name}.`);
+    }
+    if (profile.paternalGrandfather) {
+      lines.push(`• الجد لأب: «${getQuadLineageName(profile.paternalGrandfather.key, people, 4)}».`);
+      spoken.push(`وجده لأبيه ${profile.paternalGrandfather.name}.`);
+    }
+    if (isPrivacyRestricted) lines.push(`• الوالدة والجدات: ${PRIVATE_NOTE}`);
+    else if (profile.motherInfo) {
+      lines.push(`• الوالدة: «${profile.motherInfo.name}».`);
+      spoken.push(`ووالدته ${profile.motherInfo.name}.`);
+    }
+  }
+
+  if (lines.length === 0) return null;
+  return { text: lines.join('\n'), spoken: spoken.join(' ') };
+}
+
+function genderize(text: string, isMale: boolean): string {
+  if (isMale) return text;
+  return text
+    .replace(/أعمامه/g, 'أعمامها').replace(/عماته/g, 'عماتها')
+    .replace(/أخواله/g, 'أخوالها').replace(/إخوته/g, 'إخوتها').replace(/أخواته/g, 'أخواتها')
+    .replace(/ووالدته/g, 'ووالدتها').replace(/والدته /g, 'والدتها ').replace(/وجده لأبيه/g, 'وجدها لأبيها')
+    .replace(/ذريته/g, 'ذريتها').replace(/وكان عمره/g, 'وكان عمرها').replace(/يسجل عمره/g, 'يسجل عمرها').replace(/وعمره/g, 'وعمرها');
+}
+
 export function askGenealogyAdvisor(
   rawQuery: string,
   registry: FamilyTreeProcessed,
@@ -781,110 +1259,151 @@ export function askGenealogyAdvisor(
   explicitPersonBKey?: string,
   isPrivacyRestricted: boolean = false
 ): AdvisorResponse {
-  const query = rawQuery.trim();
+  const query = (rawQuery || '').trim();
   const people = registry.people;
+  const tokens = tokenizeArabicQuery(query);
+  const intents = detectIntents(tokens);
 
-  // 1. If explicit keys were provided by the user via quick selector
+  // 1. Explicit picks from the quick selector
   if (explicitPersonAKey && explicitPersonBKey) {
     const pA = people.get(explicitPersonAKey);
     const pB = people.get(explicitPersonBKey);
     if (pA && pB && !(isPrivacyRestricted && (pA.gender === 'f' || pB.gender === 'f'))) {
       return formatTwoPersonKinshipResponse(
         query || `ما صلة القرابة بين ${pA.name} و ${pB.name}؟`,
-        pA,
-        pB,
-        people,
-        [],
-        isPrivacyRestricted
+        pA, pB, people, [], isPrivacyRestricted
       );
     }
-  } else if (explicitPersonAKey && !explicitPersonBKey && !query) {
+  } else if (explicitPersonAKey && !explicitPersonBKey) {
     const profile = buildPersonDeepProfile(explicitPersonAKey, people);
     if (profile && !(isPrivacyRestricted && profile.person.gender === 'f')) {
-      return formatDeepProfileResponse(`تحليل نسب وقرابات ${profile.person.name}`, profile, people, [], isPrivacyRestricted);
+      const base = formatDeepProfileResponse(query || `تحليل نسب وقرابات ${profile.person.name}`, profile, people, [], isPrivacyRestricted);
+      const direct = intents.size ? buildDirectAnswer(intents, profile, people, isPrivacyRestricted) : null;
+      if (direct) {
+        base.sections.unshift({ heading: 'الجواب المباشر', content: direct.text, badge: 'إجابة سؤالك', tone: 'amber' });
+        base.spokenText = genderize(direct.spoken, profile.person.gender === 'm');
+      }
+      return base;
     }
   }
 
-  const normQ = normalizeArabic(query);
-
-  // 2. Check if the user is asking a two-person relationship question:
-  // Patterns like: "ما صلة القرابة بين X و Y", "بين X وبين Y", "علاقة X مع Y", "X و Y"
-  let candidateSegA = '';
-  let candidateSegB = '';
-
-  const betweenMatch = query.match(/بين\s+(.+?)\s+(?:وبين|و)\s+(.+)/i);
-  if (betweenMatch) {
-    candidateSegA = betweenMatch[1];
-    candidateSegB = betweenMatch[2];
-  } else if (query.includes(' و ') || query.includes(' و')) {
-    // Check if splitting by " و " yields two valid person matches
-    const parts = query.split(/\s+و\s*|\s+مع\s+/);
-    if (parts.length === 2) {
-      candidateSegA = parts[0];
-      candidateSegB = parts[1];
+  // 2. Two people → kinship
+  const pair = splitTwoPeople(tokens, people, isPrivacyRestricted);
+  if (pair && pair.a.best && pair.b.best) {
+    const alts = [...pair.a.alternatives.slice(0, 3), ...pair.b.alternatives.slice(0, 3)];
+    const res = formatTwoPersonKinshipResponse(query, pair.a.best, pair.b.best, people, alts, isPrivacyRestricted);
+    const notes: string[] = [];
+    if (pair.a.tiedCount > 1) notes.push(`• الاسم «${pair.a.nameTokens.join(' بن ')}» مكرر في الشجرة (العدد: ${pair.a.tiedCount})، وتم اختيار «${getQuadLineageName(pair.a.best.key, people, 4)}».`);
+    if (pair.b.tiedCount > 1) notes.push(`• الاسم «${pair.b.nameTokens.join(' بن ')}» مكرر في الشجرة (العدد: ${pair.b.tiedCount})، وتم اختيار «${getQuadLineageName(pair.b.best.key, people, 4)}».`);
+    if (notes.length) {
+      res.sections.unshift({
+        heading: 'تنبيه: الاسم يحتمل أكثر من شخص',
+        content: `${notes.join('\n')}\nلدقة أعلى اذكر اسم الأب والجد، أو اختر الشخص من قائمة «تحديد أسماء دقيقة».`,
+        badge: 'تأكد من الاسم',
+        tone: 'rose'
+      });
     }
+    return res;
   }
 
-  if (candidateSegA && candidateSegB) {
-    const matchA = matchPersonFromText(candidateSegA, people, isPrivacyRestricted);
-    const matchB = matchPersonFromText(candidateSegB, people, isPrivacyRestricted);
-    if (matchA.best && matchB.best) {
-      const combinedAlts = [...matchA.alternatives.slice(0, 3), ...matchB.alternatives.slice(0, 3)];
-      return formatTwoPersonKinshipResponse(query, matchA.best, matchB.best, people, combinedAlts, isPrivacyRestricted);
-    }
-  }
-
-  // 3. Check if the user is asking about general family tree history / founders / branches
-  const isGeneralTreeQuestion =
-    (normQ.includes('شجره') || normQ.includes('عائله') || normQ.includes('فروع') || normQ.includes('الشيخ علي') || normQ.includes('كم عدد')) &&
-    !cleanNameSegment(query);
-
-  if (isGeneralTreeQuestion) {
-    const spoken = `شجرة عائلة الفردان الكرزكاني هي شجرة نسب موثقة ومحققة عبر ${registry.stats.totalGenerations} أجيال متعاقبة، وتضم حالياً ${registry.stats.totalCount} اسماً من الذكور والإناث. تبدأ الشجرة من الجد الأكبر الشيخ علي الكرزكاني، فالجد يوسف، فالجد عبد الحسين الذي يتفرع عقبه إلى فرعين تأسيسيين: الأول هو الجد فردان بن عبد الحسين ويتفرع منه ابنان هما الجد محمد والجد حسين وذريتهما، والثاني هو الجد أيوب بن عبد الحسين وذريته.`;
-    return {
-      query,
-      queryType: 'family_overview',
-      title: 'نبذة تأصيلية شاملة عن شجرة عائلة الفردان الكرزكاني',
-      spokenText: spoken,
-      sections: [
-        {
-          heading: '١. الجذور التاريخية والجد الأكبر الجامع',
-          content: `تجمع الشجرة المباركة ذرية عائلة الفردان الكرزكاني ابتداءً من الجد الأكبر «الشيخ علي الكرزكاني»، ومنه ابنه «يوسف»، ومنه «عبد الحسين بن يوسف بن الشيخ علي» الذي يتفرع عقبه إلى:\n• الفرع التأسيسي الأول: «فردان بن عبد الحسين» (ويتفرع منه ابنان هما: الجد محمد والجد حسين وذريتهما).\n• الفرع التأسيسي الثاني: «أيوب بن عبد الحسين» وذريته.`,
-          badge: 'الأصول التاريخية',
-          tone: 'emerald'
-        },
-        {
-          heading: '٢. الإحصائيات الموثقة في قاعدة البيانات',
-          content: `• إجمالي عدد أفراد الشجرة المسجلين: ${registry.stats.totalCount} اسماً.\n• عدد الأجيال المتعاقبة: ${registry.stats.totalGenerations} جيلاً.\n• الذكور: ${registry.stats.maleCount} | الإناث: ${registry.stats.femaleCount}.`,
-          badge: `${registry.stats.totalCount} فرداً`,
-          tone: 'amber'
-        }
-      ]
-    };
-  }
-
-  // 4. Single Person Deep Profile Analysis (Lineage, Grandmothers, Uncles, Maternal Uncles, Spouses, Children)
-  const singleMatch = matchPersonFromText(query, people, isPrivacyRestricted);
-  if (singleMatch.best) {
-    const profile = buildPersonDeepProfile(singleMatch.best.key, people);
+  // 3. Single person
+  const nameTokens = extractNameTokens(tokens);
+  const single = matchByNameTokens(nameTokens, people, isPrivacyRestricted);
+  if (single.best) {
+    const profile = buildPersonDeepProfile(single.best.key, people);
     if (profile) {
-      return formatDeepProfileResponse(query, profile, people, singleMatch.alternatives, isPrivacyRestricted);
+      const base = formatDeepProfileResponse(query, profile, people, single.alternatives, isPrivacyRestricted);
+      const isMale = profile.person.gender === 'm';
+      const direct = intents.size ? buildDirectAnswer(intents, profile, people, isPrivacyRestricted) : null;
+      if (direct) {
+        base.sections.unshift({ heading: 'الجواب المباشر', content: direct.text, badge: 'إجابة سؤالك', tone: 'amber' });
+        base.spokenText = genderize(direct.spoken, isMale);
+      }
+      if (single.tiedCount > 1) {
+        const chosen = getQuadLineageName(single.best.key, people, 4);
+        const others = single.alternatives.slice(0, 5).map(a => `«${getQuadLineageName(a.key, people, 4)}»`).join('، ');
+        base.sections.unshift({
+          heading: `تنبيه: الاسم مكرر في الشجرة (العدد: ${single.tiedCount})`,
+          content: `تم عرض «${chosen}». ومن الأسماء المشابهة أيضاً: ${others}.\nلدقة أعلى اذكر اسم الأب والجد، مثل: «${[single.best.name, profile.father?.name, profile.paternalGrandfather?.name].filter(Boolean).join(' بن ')}».`,
+          badge: 'تأكد من الاسم',
+          tone: 'rose'
+        });
+        base.spokenText = `هذا الاسم مكرر في الشجرة، وسأجيبك عن ${chosen}. ${base.spokenText}`;
+      }
+      return base;
     }
   }
 
-  // 5. Fallback when no specific person name was matched
-  const fallbackSpoken =
-    'لم أتمكن من مطابقة الاسم المذكور بدقة في قاعدة بيانات الشجرة. يرجى ذكر الاسم مع اسم الأب أو الجد، مثل: محمد بن فردان، أو عبدالله عبدالكريم حسين، أو استخدام قائمة الاختيار السريع للأسماء.';
+  // 3b. Privacy mode: the name belongs to a woman → explain instead of "not found"
+  if (isPrivacyRestricted && nameTokens.length > 0) {
+    const femaleMatch = matchByNameTokens(nameTokens, people, false);
+    if (femaleMatch.best && femaleMatch.best.gender === 'f') {
+      return {
+        query,
+        queryType: 'not_found',
+        title: 'معلومات نساء العائلة محمية',
+        spokenText: PRIVATE_NOTE,
+        sections: [{ heading: 'خصوصية نساء العائلة', content: PRIVATE_NOTE, badge: 'خصوصية', tone: 'rose' }]
+      };
+    }
+  }
+
+  // 4. General family overview (no names in the question)
+  const isOverview =
+    nameTokens.length === 0 &&
+    (intents.has('overview') || tokens.includes('عدد') || tokens.includes('عائله') || tokens.includes('الفردان') || tokens.includes('شجره'));
+  if (isOverview) {
+    return buildFamilyOverviewResponse(query, registry);
+  }
+
+  // 5. Nothing matched
+  const unknownName = nameTokens.join(' ');
+  const fallbackSpoken = unknownName
+    ? `لم أجد في الشجرة اسماً يطابق «${unknownName}». تأكد من كتابة الاسم، أو اذكره مع اسم الأب والجد، مثل: محمد بن فردان.`
+    : 'لم أفهم السؤال. اذكر اسم الشخص مع اسم أبيه أو جده، مثل: من هم أعمام عبدالله بن عبدالكريم؟';
   return {
     query,
     queryType: 'not_found',
-    title: 'يرجى توضيح الاسم أو اختيار الفرد من القائمة المساعدة',
+    title: unknownName ? `لم يُعثر على «${unknownName}» في الشجرة` : 'يرجى توضيح السؤال',
     spokenText: fallbackSpoken,
     sections: [
       {
-        heading: 'إرشادات الاستعلام الدقيق في المستشار الذكي',
-        content: `للحصول على أدق تحليل للنسب والجدات والأعمام والأخوال والمصاهرات، يمكنك طرح سؤالك بإحدى الصيغ التالية:\n• لمعرفة صلة القرابة بين شخصين: «ما صلة القرابة بين محمد بن محسن و علي بن فردان؟»\n• لمعرفة النسب الكامل والأعمام والأخوال والجدات: «ما هو نسب وأخوال وأعمام محفوظ بن محسن؟»\n• كما يمكنك اختيار الفرد الأول أو الثاني مباشرةً من أزرار الاختيار السريع أدناه.`,
-        badge: 'تلميح ذكي',
+        heading: 'أمثلة على أسئلة يفهمها المستشار',
+        content:
+          '• صلة القرابة: «ما صلة القرابة بين محمد بن فردان و حسين بن فردان؟»\n' +
+          '• النسب الكامل: «ما نسب عبدالله بن عبدالكريم؟»\n' +
+          '• الأعمام والأخوال: «من هم أعمام وأخوال عبدالله عبدالكريم حسين؟»\n' +
+          '• الأبناء والذرية: «كم عدد أبناء أيوب؟»\n' +
+          '• الوفاة والقبر: «متى توفي حسين بن فردان؟ وأين قبره؟»\n' +
+          '• عن العائلة: «كم عدد أفراد العائلة؟»\n' +
+          'ويمكنك أيضاً اختيار الأشخاص مباشرة من زر «تحديد أسماء دقيقة من الشجرة».',
+        badge: 'تلميح',
+        tone: 'amber'
+      }
+    ]
+  };
+}
+
+function buildFamilyOverviewResponse(query: string, registry: FamilyTreeProcessed): AdvisorResponse {
+  const st = registry.stats;
+  const deceased = Array.from(registry.people.values()).filter(p => !p.deleted && (p.isDeceased || p.deathYear || p.deathDate)).length;
+  const spoken = `تضم شجرة عائلة الفردان الكرزكاني حالياً ${st.totalCount} اسماً عبر ${st.totalGenerations} أجيال، منهم ${st.maleCount} من الذكور و${st.femaleCount} من الإناث. تبدأ الشجرة من الجد الأكبر الشيخ علي الكرزكاني، فابنه يوسف، فعبد الحسين بن يوسف، الذي يتفرع عقبه إلى فرعين: فردان بن عبد الحسين ومنه محمد وحسين وذريتهما، وأيوب بن عبد الحسين وذريته.`;
+  return {
+    query,
+    queryType: 'family_overview',
+    title: 'نبذة عن شجرة عائلة الفردان الكرزكاني',
+    spokenText: spoken,
+    sections: [
+      {
+        heading: '١. الجذور والفروع',
+        content: 'تبدأ الشجرة من الجد الأكبر «الشيخ علي الكرزكاني»، ومنه ابنه «يوسف»، ومنه «عبد الحسين بن يوسف» الذي يتفرع عقبه إلى:\n• «فردان بن عبد الحسين»، ومنه ابناه: محمد وحسين وذريتهما.\n• «أيوب بن عبد الحسين» وذريته.',
+        badge: 'الأصول',
+        tone: 'emerald'
+      },
+      {
+        heading: '٢. أرقام من قاعدة البيانات',
+        content: `• عدد الأسماء المسجلة: ${st.totalCount}.\n• عدد الأجيال: ${st.totalGenerations}.\n• الذكور: ${st.maleCount} | الإناث: ${st.femaleCount}.\n• الراحلون المسجلون في سجل الراحلين: ${deceased}.`,
+        badge: `${st.totalCount} اسماً`,
         tone: 'amber'
       }
     ]
