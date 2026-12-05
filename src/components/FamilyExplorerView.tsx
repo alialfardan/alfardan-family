@@ -148,6 +148,43 @@ export const FamilyExplorerView: React.FC<FamilyExplorerViewProps> = ({
 
   // Scroll to Top state & helper
   const [showScrollTop, setShowScrollTop] = useState(false);
+  // Home tools (voice advisor / kinship finder) open as a separate full-screen page
+  const [homeTool, setHomeTool] = useState<'advisor' | 'kinship' | null>(null);
+  const homeToolHistoryRef = useRef<boolean>(false);
+  const openHomeTool = (tool: 'advisor' | 'kinship') => {
+    setHomeTool(tool);
+    // Let the phone's Back button close the tool page instead of leaving the site
+    try {
+      window.history.pushState({ alfardanHomeTool: tool }, '');
+      homeToolHistoryRef.current = true;
+    } catch (_) {}
+  };
+  const closeHomeTool = () => {
+    if (homeToolHistoryRef.current) {
+      homeToolHistoryRef.current = false;
+      try {
+        window.history.back(); // popstate below hides the page
+        return;
+      } catch (_) {}
+    }
+    setHomeTool(null);
+  };
+  useEffect(() => {
+    const onPop = () => {
+      homeToolHistoryRef.current = false;
+      setHomeTool(null);
+    };
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
+  useEffect(() => {
+    if (!homeTool) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') closeHomeTool();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [homeTool]);
 
   useEffect(() => {
     const container = document.getElementById('home-scroll-view');
@@ -569,42 +606,119 @@ export const FamilyExplorerView: React.FC<FamilyExplorerViewProps> = ({
               )}
             </div>
 
-            {/* Quick jump buttons to Smart Voice Advisor & Kinship Finder */}
-            <div className="pt-2 flex flex-wrap items-center justify-center gap-2">
-              <button
-                onClick={() => {
-                  const el = document.getElementById('smart-voice-advisor-section');
-                  el?.scrollIntoView({ behavior: 'smooth' });
-                }}
-                className="inline-flex items-center gap-1.5 px-4 py-2 bg-amber-50 hover:bg-amber-100 text-amber-950 border border-amber-300 rounded-2xl text-xs font-bold transition-all shadow-2xs hover:shadow-xs active:scale-95 cursor-pointer"
-              >
-                <Sparkles className="w-4 h-4 text-amber-600" />
-                <span>المستشار الصوتي الذكي للأنساب 🎤🔊 ↓</span>
-              </button>
-
-              <button
-                onClick={() => {
-                  const el = document.getElementById('kinship-finder-section');
-                  el?.scrollIntoView({ behavior: 'smooth' });
-                }}
-                className="inline-flex items-center gap-1.5 px-4 py-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-200/90 rounded-2xl text-xs font-bold transition-all shadow-2xs hover:shadow-xs active:scale-95 cursor-pointer"
-              >
-                <Compass className="w-4 h-4 text-emerald-700" />
-                <span>كاشف صلة النسب والقرابة بين الأفراد ↓</span>
-              </button>
+            {/* Two big buttons: the tools open only when asked (keeps the home screen calm) */}
+            <div className="pt-3 grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-2xl mx-auto w-full">
+              {[
+                {
+                  tool: 'advisor' as const,
+                  icon: <Sparkles className="w-7 h-7 text-amber-300" />,
+                  iconBg: 'bg-gradient-to-br from-emerald-700 to-emerald-950',
+                  title: 'اسأل المستشار',
+                  sub: 'تكلّم واسأل عن أي فرد بصوتك 🎤'
+                },
+                {
+                  tool: 'kinship' as const,
+                  icon: <Compass className="w-7 h-7 text-emerald-800" />,
+                  iconBg: 'bg-gradient-to-br from-amber-200 to-amber-400',
+                  title: 'كاشف صلة القرابة',
+                  sub: 'اعرف القرابة بين شخصين'
+                }
+              ].map(item => {
+                return (
+                  <button
+                    key={item.tool}
+                    type="button"
+                    onClick={() => openHomeTool(item.tool)}
+                    className="flex items-center gap-3 min-h-[76px] p-3 sm:p-4 rounded-3xl border-2 text-right transition-all shadow-sm hover:shadow-md active:scale-[0.98] cursor-pointer bg-white border-amber-300 hover:border-amber-500 text-slate-900"
+                  >
+                    <span className={`w-14 h-14 rounded-2xl flex items-center justify-center flex-shrink-0 shadow ${item.iconBg}`}>{item.icon}</span>
+                    <span className="flex-1 min-w-0">
+                      <span className="block text-lg font-extrabold font-['Alexandria']">{item.title}</span>
+                      <span className="block text-sm mt-0.5 text-slate-600">{item.sub}</span>
+                    </span>
+                    <ChevronLeft className="w-6 h-6 flex-shrink-0 text-amber-600" />
+                  </button>
+                );
+              })}
             </div>
           </div>
         </div>
 
         {/* Main Grandfather Portal Card & Smart Voice Advisor */}
         <div className="max-w-3xl mx-auto px-4 space-y-8 relative z-10">
-          {/* Smart Voice Genealogy Advisor directly under the main search box */}
-          <SmartVoiceAdvisor
-            registry={registry}
-            onSelectPerson={(key) => handleOpenPerson(key)}
-            onSwitchToTree={onSwitchToFullTree}
-            isPrivacyRestricted={isPrivacyRestricted}
-          />
+          {/* The opened tool: a separate full-screen page the visitor can close */}
+          {homeTool &&
+            typeof document !== 'undefined' &&
+            createPortal(
+              <div
+                role="dialog"
+                aria-modal="true"
+                aria-label={homeTool === 'advisor' ? 'اسأل المستشار' : 'كاشف صلة القرابة'}
+                className="fixed inset-0 z-[90] flex flex-col bg-gradient-to-b from-[#f8f9f6] to-[#f1f4ee] font-['Readex_Pro',sans-serif]"
+                dir="rtl"
+              >
+                {/* Top bar */}
+                <div
+                  className="flex items-center justify-between gap-3 px-3 sm:px-6 py-2.5 bg-white border-b border-slate-200 shadow-sm flex-shrink-0"
+                  style={{ paddingTop: 'max(10px, env(safe-area-inset-top))' }}
+                >
+                  <button
+                    type="button"
+                    onClick={closeHomeTool}
+                    className="inline-flex items-center gap-2 min-h-[48px] px-4 bg-emerald-800 hover:bg-emerald-900 text-white rounded-2xl text-base font-bold cursor-pointer flex-shrink-0"
+                  >
+                    <ArrowRight className="w-5 h-5" />
+                    <span>رجوع</span>
+                  </button>
+                  <h2 className="text-lg sm:text-xl font-extrabold font-['Alexandria'] text-emerald-950 truncate">
+                    {homeTool === 'advisor' ? 'اسأل المستشار' : 'كاشف صلة القرابة'}
+                  </h2>
+                  <button
+                    type="button"
+                    onClick={closeHomeTool}
+                    aria-label="إغلاق"
+                    title="إغلاق"
+                    className="w-12 h-12 flex items-center justify-center rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer flex-shrink-0"
+                  >
+                    <X className="w-6 h-6" />
+                  </button>
+                </div>
+
+                {/* Page content */}
+                <div
+                  className="flex-1 overflow-y-auto overflow-x-hidden"
+                  style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
+                >
+                  <div className="max-w-3xl mx-auto px-3 sm:px-4 py-4 sm:py-6">
+                    {homeTool === 'advisor' ? (
+                      <SmartVoiceAdvisor
+                        registry={registry}
+                        onSelectPerson={(key) => {
+                          closeHomeTool();
+                          handleOpenPerson(key);
+                        }}
+                        onSwitchToTree={onSwitchToFullTree}
+                        isPrivacyRestricted={isPrivacyRestricted}
+                      />
+                    ) : (
+                      <div id="kinship-finder-section">
+                        <KinshipFinder
+                          registry={registry}
+                          onSelectPerson={(key) => {
+                            closeHomeTool();
+                            handleOpenPerson(key);
+                          }}
+                          onSwitchToTree={onSwitchToFullTree}
+                          isPrivacyRestricted={isPrivacyRestricted}
+                          onRequestFamilyUnlock={() => setIsFamilyPassModalOpen(true)}
+                        />
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>,
+              document.body
+            )}
 
           {/* Founding Ancestors Portal */}
           <div className="bg-white rounded-3xl p-6 sm:p-8 shadow-xl border-2 border-amber-500/40 hover:border-amber-500 transition-all text-center space-y-5 relative overflow-hidden group">
@@ -714,17 +828,6 @@ export const FamilyExplorerView: React.FC<FamilyExplorerViewProps> = ({
                 );
               })}
             </div>
-          </div>
-
-          {/* Kinship / Relationship Analyzer (في أسفل الصفحة الرئيسية) */}
-          <div id="kinship-finder-section">
-            <KinshipFinder
-              registry={registry}
-              onSelectPerson={(key) => handleOpenPerson(key)}
-              onSwitchToTree={onSwitchToFullTree}
-              isPrivacyRestricted={isPrivacyRestricted}
-              onRequestFamilyUnlock={() => setIsFamilyPassModalOpen(true)}
-            />
           </div>
 
           {/* Contact, Team & Verification Section at the bottom of the Home Page */}
