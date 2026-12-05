@@ -10,6 +10,64 @@ import {
 } from '../data/treeManager';
 import { MemberAvatar } from './MemberAvatar';
 import { Search, X, Camera, Image as ImageIcon, ZoomIn } from 'lucide-react';
+import { isLazyGraveUrl, loadGravePhoto, deleteGravePhoto, parseGraveUrl, saveGravePhoto } from '../firebase/gravePhotoStore';
+
+/**
+ * صورة قبر تُحمَّل فقط عندما تقترب من الشاشة (توفيراً لقراءات Firestore).
+ * الروابط القديمة (cloud: أو روابط عادية) تُعرض مباشرة كما كانت.
+ */
+const GraveImage: React.FC<{
+  url?: string | null;
+  resolveImage?: (url?: string | null) => string | null;
+  render: (src: string | null, loading: boolean) => React.ReactNode;
+}> = ({ url, resolveImage, render }) => {
+  const lazy = isLazyGraveUrl(url);
+  const holderRef = useRef<HTMLDivElement | null>(null);
+  const [near, setNear] = useState(false);
+  const [lazySrc, setLazySrc] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    if (!lazy) return;
+    setLazySrc(null);
+    const el = holderRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') {
+      setNear(true);
+      return;
+    }
+    const io = new IntersectionObserver(
+      entries => {
+        if (entries.some(e => e.isIntersecting)) {
+          setNear(true);
+          io.disconnect();
+        }
+      },
+      { rootMargin: '300px 0px' }
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [lazy, url]);
+
+  useEffect(() => {
+    if (!lazy || !near || !url) return;
+    let alive = true;
+    setLoading(true);
+    loadGravePhoto(url).then(src => {
+      if (!alive) return;
+      setLazySrc(src);
+      setLoading(false);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [lazy, near, url]);
+
+  if (!lazy) {
+    const src = url ? (resolveImage ? resolveImage(url) : url) : null;
+    return <>{render(src, false)}</>;
+  }
+  return <div ref={holderRef}>{render(lazySrc, loading || (!near && !lazySrc))}</div>;
+};
 
 export interface DeathRecordPatch {
   isDeceased?: boolean;
@@ -133,6 +191,7 @@ export const FamilyGravesView: React.FC<FamilyGravesViewProps> = ({
   const [editGraveMapUrl, setEditGraveMapUrl] = useState<string>('');
   const [isUploadingPhoto, setIsUploadingPhoto] = useState<boolean>(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const [graveUploadMsg, setGraveUploadMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
   // Reset pagination to 30 when search, filters, or sort change
   useEffect(() => {
@@ -294,7 +353,7 @@ export const FamilyGravesView: React.FC<FamilyGravesViewProps> = ({
 
       // Checkbox: has photo (grave photo or visible personal photo)
       if (onlyWithPhoto) {
-        const hasGraveImg = Boolean(getResolvedGraveImage(p.graveImageUrl));
+        const hasGraveImg = isLazyGraveUrl(p.graveImageUrl) || Boolean(getResolvedGraveImage(p.graveImageUrl));
         const hasPersonalImg =
           !(isPrivacyRestricted && p.gender === 'f') && Boolean(p.photo);
         if (!hasGraveImg && !hasPersonalImg) return false;
@@ -480,14 +539,16 @@ export const FamilyGravesView: React.FC<FamilyGravesViewProps> = ({
         : ''
     );
     setEditGraveMapUrl(person.graveMapUrl || '');
+    setGraveUploadMsg(null);
     setIsUploadingPhoto(false);
   };
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (!file || !editingPerson || !onUploadGravePhoto) return;
+    if (!file || !editingPerson || !onUpdateDeathRecord) return;
 
     setIsUploadingPhoto(true);
+    setGraveUploadMsg(null);
     try {
       const dataUrl = await new Promise<string>((resolve, reject) => {
         const reader = new FileReader();
@@ -496,8 +557,13 @@ export const FamilyGravesView: React.FC<FamilyGravesViewProps> = ({
         reader.readAsDataURL(file);
       });
       if (dataUrl) {
-        await onUploadGravePhoto(editingPerson.key, dataUrl);
+        // تُحفظ في مجموعة مستقلة (grave_photos) بمقاس 800 بكسل، ولا تُحمَّل إلا عند ظهورها على الشاشة
+        const graveUrl = await saveGravePhoto(editingPerson.key, dataUrl);
+        onUpdateDeathRecord(editingPerson.key, { graveImageUrl: graveUrl });
+        setGraveUploadMsg({ ok: true, text: '✓ تم رفع صورة القبر' });
       }
+    } catch (err: any) {
+      setGraveUploadMsg({ ok: false, text: `تعذّر رفع الصورة: ${err?.code || err?.message || 'خطأ غير معروف'}` });
     } finally {
       setIsUploadingPhoto(false);
       if (fileInputRef.current) {
@@ -508,6 +574,10 @@ export const FamilyGravesView: React.FC<FamilyGravesViewProps> = ({
 
   const handleDeleteGravePhoto = () => {
     if (!editingPerson || !onUpdateDeathRecord) return;
+    const currentUrl = editingPerson.graveImageUrl;
+    if (isLazyGraveUrl(currentUrl)) {
+      deleteGravePhoto(parseGraveUrl(currentUrl!).key).catch(() => {});
+    }
     onUpdateDeathRecord(editingPerson.key, { graveImageUrl: null });
   };
 
@@ -825,7 +895,6 @@ export const FamilyGravesView: React.FC<FamilyGravesViewProps> = ({
         {visibleDeceased.map((person) => {
           const branchInfo = BRANCH_COLORS[person.branch] || BRANCH_COLORS.b0;
           const isRestrictedFemale = isPrivacyRestricted && person.gender === 'f';
-          const resolvedGraveImg = getResolvedGraveImage(person.graveImageUrl);
           const formattedDate = formatArabicDeathDate(person.deathDate);
           const effectiveYear = getEffectiveDeathYear(person);
           const age = computeAgeAtDeath(person);
@@ -845,12 +914,16 @@ export const FamilyGravesView: React.FC<FamilyGravesViewProps> = ({
                 <div className="flex items-start justify-between gap-3">
                   {/* على اليمين: صورة القبر (80×80 بكسل) وتحتها كلمة "القبر" */}
                   <div className="flex flex-col items-center flex-shrink-0">
-                    {resolvedGraveImg ? (
+                    <GraveImage
+                      url={person.graveImageUrl}
+                      resolveImage={resolveImage}
+                      render={(graveSrc, graveLoading) =>
+                        graveSrc ? (
                       <button
                         type="button"
                         onClick={() =>
                           setLightboxImage({
-                            url: resolvedGraveImg,
+                            url: graveSrc,
                             name: `${honorific} ${person.name}`,
                           })
                         }
@@ -858,7 +931,7 @@ export const FamilyGravesView: React.FC<FamilyGravesViewProps> = ({
                         title="اضغط لتكبير صورة القبر"
                       >
                         <img
-                          src={resolvedGraveImg}
+                          src={graveSrc}
                           alt={`قبر ${person.name}`}
                           className="w-full h-full object-cover group-hover/grave:scale-105 transition-transform duration-300"
                         />
@@ -866,14 +939,20 @@ export const FamilyGravesView: React.FC<FamilyGravesViewProps> = ({
                           <ZoomIn className="w-3.5 h-3.5 text-slate-800" />
                         </span>
                       </button>
-                    ) : (
+                        ) : graveLoading && person.graveImageUrl ? (
+                          <div className="w-20 h-20 rounded-2xl border border-slate-200 bg-slate-100 animate-pulse flex items-center justify-center">
+                            <ImageIcon className="w-5 h-5 text-slate-300" />
+                          </div>
+                        ) : (
                       <div className="w-20 h-20 rounded-2xl border border-slate-200 bg-slate-100 flex flex-col items-center justify-center text-slate-400 p-1.5 text-center gap-1">
                         <ImageIcon className="w-4 h-4 text-slate-400 flex-shrink-0" />
                         <span className="text-[10px] font-medium leading-tight">
                           لا توجد صورة
                         </span>
                       </div>
-                    )}
+                        )
+                      }
+                    />
                     <span className="text-[10px] font-bold text-slate-500 mt-1">القبر</span>
                   </div>
 
@@ -1213,17 +1292,29 @@ export const FamilyGravesView: React.FC<FamilyGravesViewProps> = ({
                   صورة القبر
                 </label>
 
-                {getResolvedGraveImage(editingPerson.graveImageUrl) && (
-                  <div className="flex items-center gap-3">
-                    <img
-                      src={getResolvedGraveImage(editingPerson.graveImageUrl)!}
-                      alt={`قبر ${editingPerson.name}`}
-                      className="w-20 h-20 rounded-2xl object-cover border border-slate-200"
-                    />
-                    <span className="text-xs text-emerald-800 font-semibold">
-                      صورة القبر محفوظة حالياً
-                    </span>
-                  </div>
+                {editingPerson.graveImageUrl && (
+                  <GraveImage
+                    url={editingPerson.graveImageUrl}
+                    resolveImage={resolveImage}
+                    render={(src, loading) =>
+                      src || loading ? (
+                        <div className="flex items-center gap-3">
+                          {src ? (
+                            <img
+                              src={src}
+                              alt={`قبر ${editingPerson.name}`}
+                              className="w-20 h-20 rounded-2xl object-cover border border-slate-200"
+                            />
+                          ) : (
+                            <div className="w-20 h-20 rounded-2xl border border-slate-200 bg-slate-100 animate-pulse" />
+                          )}
+                          <span className="text-xs text-emerald-800 font-semibold">
+                            صورة القبر محفوظة حالياً
+                          </span>
+                        </div>
+                      ) : null
+                    }
+                  />
                 )}
 
                 <input
@@ -1253,6 +1344,11 @@ export const FamilyGravesView: React.FC<FamilyGravesViewProps> = ({
                     حذف صورة القبر
                   </button>
                 </div>
+                {graveUploadMsg && (
+                  <p className={`text-xs font-bold ${graveUploadMsg.ok ? 'text-emerald-700' : 'text-red-700'}`}>
+                    {graveUploadMsg.text}
+                  </p>
+                )}
               </div>
             </div>
 

@@ -1,0 +1,143 @@
+import { doc, getDoc, getDocFromCache, setDoc, deleteDoc } from 'firebase/firestore';
+import { db, isFirestoreQuotaExhausted, tripFirestoreCircuitBreaker } from './config';
+
+/**
+ * صور القبور: كل صورة في وثيقة مستقلة داخل grave_photos/{personKey}.
+ * - لا تُحمَّل عند فتح الموقع، بل فقط عندما تظهر بطاقة القبر على الشاشة.
+ * - بعد أول تحميل تُقرأ من ذاكرة الجهاز (بدون أي قراءة من Firestore).
+ * - رابط الصورة في بيانات الشخص بالشكل: gphoto:<personKey>?v=<رقم النسخة>
+ */
+
+export const GRAVE_PHOTO_PREFIX = 'gphoto:';
+const COL = 'grave_photos';
+const MAX_SIDE = 800;
+const TARGET_BYTES = 160_000; // ~160KB لكل صورة
+const HARD_LIMIT_CHARS = 700_000; // أقل بكثير من حد الوثيقة (1MB)
+
+export function isLazyGraveUrl(url?: string | null): boolean {
+  return typeof url === 'string' && url.startsWith(GRAVE_PHOTO_PREFIX);
+}
+
+export function parseGraveUrl(url: string): { key: string; v: number } {
+  const rest = url.slice(GRAVE_PHOTO_PREFIX.length);
+  const [key, query] = rest.split('?');
+  const m = /(?:^|&)v=(\d+)/.exec(query || '');
+  return { key, v: m ? Number(m[1]) : 0 };
+}
+
+export function buildGraveUrl(key: string, v: number): string {
+  return `${GRAVE_PHOTO_PREFIX}${key}?v=${v}`;
+}
+
+function isQuotaError(err: any): boolean {
+  const msg = String(err?.message || err || '');
+  return err?.code === 'resource-exhausted' || msg.includes('RESOURCE_EXHAUSTED') || msg.toLowerCase().includes('quota');
+}
+
+function loadImage(src: string): Promise<HTMLImageElement> {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => reject(new Error('image-load-failed'));
+    img.src = src;
+  });
+}
+
+/** تصغير الصورة إلى 800 بكسل كحد أقصى وضغطها إلى حوالي 160KB */
+export async function compressGravePhoto(rawDataUrl: string): Promise<string> {
+  const img = await loadImage(rawDataUrl);
+  let scale = Math.min(1, MAX_SIDE / Math.max(img.width || MAX_SIDE, img.height || MAX_SIDE));
+  let result = '';
+  for (let attempt = 0; attempt < 4; attempt++) {
+    const w = Math.max(1, Math.round((img.width || MAX_SIDE) * scale));
+    const h = Math.max(1, Math.round((img.height || MAX_SIDE) * scale));
+    const canvas = document.createElement('canvas');
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) throw new Error('canvas-context-failed');
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, w, h);
+    ctx.drawImage(img, 0, 0, w, h);
+    let q = 0.82;
+    result = canvas.toDataURL('image/jpeg', q);
+    while (result.length * 0.75 > TARGET_BYTES && q > 0.5) {
+      q -= 0.08;
+      result = canvas.toDataURL('image/jpeg', q);
+    }
+    if (result.length * 0.75 <= TARGET_BYTES) break;
+    scale *= 0.8;
+  }
+  return result;
+}
+
+// ---- ذاكرة داخل الصفحة + منع تكرار نفس الطلب ----
+const memCache = new Map<string, { v: number; dataUrl: string }>();
+const inflight = new Map<string, Promise<string | null>>();
+
+export async function saveGravePhoto(personKey: string, rawDataUrl: string): Promise<string> {
+  if (isFirestoreQuotaExhausted()) throw new Error('تم تجاوز الحصة اليومية، حاول لاحقاً');
+  const dataUrl = await compressGravePhoto(rawDataUrl);
+  if (dataUrl.length > HARD_LIMIT_CHARS) {
+    const err: any = new Error('الصورة كبيرة جداً بعد الضغط');
+    err.code = 'image-too-large';
+    throw err;
+  }
+  const v = Date.now();
+  try {
+    await setDoc(doc(db, COL, personKey), { key: personKey, dataUrl, v, updatedAt: v });
+  } catch (err: any) {
+    if (isQuotaError(err)) tripFirestoreCircuitBreaker();
+    throw err;
+  }
+  memCache.set(personKey, { v, dataUrl });
+  return buildGraveUrl(personKey, v);
+}
+
+export async function deleteGravePhoto(personKey: string): Promise<void> {
+  memCache.delete(personKey);
+  await deleteDoc(doc(db, COL, personKey));
+}
+
+/** يجلب الصورة: من ذاكرة الصفحة، ثم من ذاكرة الجهاز، ثم من الخادم (قراءة واحدة) */
+export function loadGravePhoto(url: string): Promise<string | null> {
+  const { key, v } = parseGraveUrl(url);
+  if (!key) return Promise.resolve(null);
+  const mem = memCache.get(key);
+  if (mem && mem.v >= v) return Promise.resolve(mem.dataUrl);
+
+  const flightKey = `${key}@${v}`;
+  const existing = inflight.get(flightKey);
+  if (existing) return existing;
+
+  const p = (async (): Promise<string | null> => {
+    const ref = doc(db, COL, key);
+    try {
+      const cached = await getDocFromCache(ref);
+      const d = cached.exists() ? cached.data() : null;
+      if (d && typeof d.dataUrl === 'string' && (Number(d.v) || 0) >= v) {
+        memCache.set(key, { v: Number(d.v) || v, dataUrl: d.dataUrl });
+        return d.dataUrl;
+      }
+    } catch {
+      /* غير موجودة في ذاكرة الجهاز */
+    }
+    if (isFirestoreQuotaExhausted()) return null;
+    try {
+      const snap = await getDoc(ref);
+      const d = snap.exists() ? snap.data() : null;
+      if (d && typeof d.dataUrl === 'string') {
+        memCache.set(key, { v: Number(d.v) || v, dataUrl: d.dataUrl });
+        return d.dataUrl;
+      }
+      return null;
+    } catch (err: any) {
+      if (isQuotaError(err)) tripFirestoreCircuitBreaker();
+      return null;
+    }
+  })();
+
+  inflight.set(flightKey, p);
+  p.finally(() => inflight.delete(flightKey));
+  return p;
+}
