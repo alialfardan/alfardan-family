@@ -1,3 +1,4 @@
+
 import { FamilyTreeProcessed, ProcessedPerson, MotherInfo, SpouseInfo } from '../types/family';
 import { normalizeArabic, formatLineageString, getQuadLineageName, ARABIC_ORDINALS, HISTORICAL_ROOTS_LINE, hasHistoricalRootsSubtitle, getGraveMapLink, computeAgeAtDeath } from './treeManager';
 import { analyzeKinship, getAncestorsPath, KinshipResult } from './kinshipAnalyzer';
@@ -69,12 +70,22 @@ export interface AdvisorClarification {
   question: string;
   originalQuery: string;
   options: { label: string; personKey: string; generation: number }[];
+  /** All tied candidates (the father's name in the next reply narrows them down) */
+  allKeys?: string[];
 }
 
 /** What the advisor remembers between questions */
 export interface AdvisorContext {
   personKey?: string;
   personBKey?: string;
+  /** Waiting for "which one?" — the candidates, the original question and the name that was asked about */
+  pendingKeys?: string[];
+  pendingQuery?: string;
+  pendingNameTokens?: string[];
+  /** The question the advisor just offered ("هل تريد أن تعرف أعمامه؟") — answered by "نعم" */
+  suggested?: AdvisorFollowUp;
+  /** Topics already answered about personKey (so they are not offered again) */
+  covered?: AdvisorIntent[];
 }
 
 /**
@@ -369,7 +380,13 @@ for (const key of Object.keys(INTENT_WORDS)) {
 const SMALL_TALK_WORDS = [
   'السلام', 'عليكم', 'عليك', 'وعليكم', 'ورحمه', 'وبركاته', 'مرحبا', 'هلا', 'اهلا', 'اهلين', 'هاي',
   'الخير', 'النور', 'حياك', 'حياكم', 'جزيلا', 'كثيرا', 'جزيل', 'شكرا', 'مشكور', 'مشكوره', 'يعطيك', 'العافيه', 'تسلم', 'جزاك', 'خيرا', 'ممتاز', 'رائع',
-  'انت', 'تستطيع', 'تقدر', 'تساعدني', 'ساعدني', 'مساعده', 'وظيفتك', 'تعرف', 'تفعل', 'تسوي', 'ممكن', 'لو', 'سمحت', 'ماذا', 'ان', 'عنك', 'نفسك'
+  'انت', 'تستطيع', 'تقدر', 'تساعدني', 'ساعدني', 'مساعده', 'وظيفتك', 'تعرف', 'تفعل', 'تسوي', 'ممكن', 'لو', 'سمحت', 'ماذا', 'ان', 'عنك', 'نفسك',
+  // Gulf colloquial fillers
+  'عطني', 'اعطني', 'ابغا', 'ودي', 'ابيك', 'تقول', 'قول', 'شوف', 'ابحث', 'دور', 'بينهم', 'بينهما', 'بيني', 'وبينهم',
+  // yes / no / ordinals (answers to the advisor's own questions)
+  'نعم', 'ايوه', 'اكيد', 'اوكي', 'تمام', 'يب', 'بلي', 'لا', 'كلا', 'خلاص', 'طيب',
+  'الاول', 'اول', 'الاولي', 'واحد', 'الثاني', 'ثاني', 'الثانيه', 'اثنين', 'اثنان', 'الثالث', 'ثالث', 'الثالثه', 'ثلاثه',
+  'الرابع', 'رابع', 'الرابعه', 'اربعه', 'الخامس', 'خامس', 'الخامسه', 'خمسه', 'السادس', 'سادس', 'السادسه', 'سته', 'رقم'
 ].map(w => normalizeArabic(w));
 
 const STOP_SET = new Set<string>([
@@ -860,46 +877,30 @@ export function formatDeepProfileResponse(
     tone: 'slate'
   });
 
-  // Build fluent Classical Arabic text for SpeechSynthesis
+  // Short, warm spoken summary (the full detail stays in the written sections)
   const spokenParts: string[] = [
-    `تحليل النسب الكامل لـ ${person.name}.`,
-    `عمود النسب: ${isMale ? 'هو' : 'هي'} ${profile.fullLineageText}، في ${genOrdinal}.`
+    `${person.name}، ${isMale ? 'هو' : 'هي'} ${profile.fullLineageText}، من ${genOrdinal}.`
   ];
   if (!isPrivacyRestricted && profile.motherInfo) {
     spokenParts.push(
-      `والدته الكريمة هي ${profile.motherInfo.name}${
-        profile.motherPerson
-          ? ` ابنة ${profile.maternalGrandfather?.name || ''} من عائلة الفردان`
-          : profile.motherInfo.familyOrigin
-          ? ` من عائلة ${profile.motherInfo.familyOrigin}`
-          : ''
+      `${isMale ? 'والدته' : 'والدتها'} ${profile.motherInfo.name}${
+        profile.motherPerson && profile.maternalGrandfather ? ` بنت ${profile.maternalGrandfather.name}` : ''
       }.`
     );
   }
-  if (!isPrivacyRestricted && profile.paternalGrandmotherInfo) {
-    spokenParts.push(`وجدته لأبيه هي السيدة ${profile.paternalGrandmotherInfo.name}.`);
-  }
-  if (!isPrivacyRestricted && profile.maternalGrandmotherInfo) {
-    spokenParts.push(`وجدته لأمه هي السيدة ${profile.maternalGrandmotherInfo.name}.`);
-  }
-  if (profile.paternalUncles.length > 0) {
-    spokenParts.push(`أما أعمامه فعددهم ${profile.paternalUncles.length}، وهم: ${profile.paternalUncles.map(u => u.name).join('، و')}.`);
-  }
-  if (!isPrivacyRestricted && profile.paternalAunts.length > 0) {
-    spokenParts.push(`وعماته عددُهن ${profile.paternalAunts.length}، وهن: ${profile.paternalAunts.map(a => a.name).join('، و')}.`);
-  }
-  if (!isPrivacyRestricted && profile.maternalUncles.length > 0) {
-    spokenParts.push(`وأخواله المباشرون عددهم ${profile.maternalUncles.length}، وهم: ${profile.maternalUncles.map(u => u.name).join('، و')}.`);
-  }
-  if (!isPrivacyRestricted && profile.maternalAunts.length > 0) {
-    spokenParts.push(`وخالاته عددُهن ${profile.maternalAunts.length}، وهن: ${profile.maternalAunts.map(a => a.name).join('، و')}.`);
-  }
-  if (!isPrivacyRestricted && profile.spouses.length > 0) {
-    spokenParts.push(`وفي سجل المصاهرة والزواج: اقترن بـ ${profile.spouses.map(s => s.name).join('، و')}.`);
-  }
-  if (profile.sons.length + profile.daughters.length > 0) {
+  if (profile.externalFatherName) {
+    spokenParts.push(`${isMale ? 'أعمامه' : 'أعمامها'} من عائلة والده.`.replace('والده', isMale ? 'والده' : 'والدها'));
+  } else if (profile.paternalUncles.length > 0) {
     spokenParts.push(
-      `وله من الأبناء المباشرين ${profile.sons.length + profile.daughters.length}، وإجمالي ذريته في المشجر ${profile.totalDescendantsCount} فرداً.`
+      profile.paternalUncles.length === 1
+        ? `${isMale ? 'عمه' : 'عمها'} ${profile.paternalUncles[0].name}.`
+        : `${isMale ? 'أعمامه' : 'أعمامها'}: ${spokenList(profile.paternalUncles, 8)}.`
+    );
+  }
+  const childCount = profile.sons.length + (isPrivacyRestricted ? 0 : profile.daughters.length);
+  if (childCount > 0) {
+    spokenParts.push(
+      `${isMale ? 'وله' : 'ولها'} من ${isPrivacyRestricted ? 'الأبناء' : 'الأبناء والبنات'} ${childCount}، ومجموع ${isMale ? 'ذريته' : 'ذريتها'} في الشجرة ${profile.totalDescendantsCount} فرداً.`
     );
   }
 
@@ -1064,13 +1065,10 @@ export function formatTwoPersonKinshipResponse(
     });
   }
 
-  // Spoken Arabic summary
+  // Spoken Arabic summary (short and conversational)
   const spokenParts: string[] = [
-    `تحليل صلة القرابة بين ${quadA} و ${quadB}.`,
-    `النتيجة: ${personA.name} هو ${kinship.relationshipTitle} لـ ${personB.name}.`,
-    kinship.narrativeExplanation,
-    `أما من حيث عمود النسب الكامل: فإن الطرف الأول هو ${formatLineageString(personA.key, people)}.`,
-    `والطرف الثاني هو ${formatLineageString(personB.key, people)}.`
+    `${personA.name} بالنسبة إلى ${personB.name}: ${kinship.relationshipTitle}.`,
+    kinship.narrativeExplanation
   ];
   if (!isPrivacyRestricted && kinship.maternalKinship.hasMaternalRelation) {
     spokenParts.push(`ومن جهة الأمهات والأخوال: ${kinship.maternalKinship.maternalExplanation}`);
@@ -1467,7 +1465,8 @@ function personFollowUps(
   };
   add('paternalUncles', m ? 'أعمامه' : 'أعمامها', m ? 'أعمامه' : 'أعمامها');
   // Maternal uncles come through women — hidden from visitors without the family code
-  if (!isPrivacyRestricted) add('maternalUncles', m ? 'أخواله' : 'أخوالها', m ? 'أخواله' : 'أخوالها');
+  const hasMother = !!(person.mother && person.mother.name);
+  if (!isPrivacyRestricted && hasMother) add('maternalUncles', m ? 'أخواله' : 'أخوالها', m ? 'أخواله' : 'أخوالها');
   add('children', m ? 'أبناؤه وذريته' : 'أبناؤها وذريتها', m ? 'أبنائه' : 'أبنائها');
   add('siblings', m ? 'إخوته' : 'إخوتها', m ? 'إخوته' : 'إخوتها');
   if (person.isDeceased || person.deathYear || person.deathDate) {
@@ -1496,7 +1495,7 @@ function personFollowUps(
     ['siblings', m ? 'إخوته' : 'إخوتها']
   ];
   const first = accusative
-    .filter(([intent]) => !asked.has(intent) && !(isPrivacyRestricted && intent === 'maternalUncles'))
+    .filter(([intent]) => !asked.has(intent) && !((isPrivacyRestricted || !hasMother) && intent === 'maternalUncles'))
     .slice(0, 2)
     .map(([, w]) => w);
   const prompt = first.length
@@ -1542,6 +1541,192 @@ const STARTER_FOLLOWUPS: AdvisorFollowUp[] = [
   { label: 'صلة القرابة بين محمد وحسين ابني فردان', query: 'ما صلة القرابة بين محمد بن فردان و حسين بن فردان' }
 ];
 
+// ───────────────────────── Conversation helpers ─────────────────────────
+
+const nameVocabCache = new WeakMap<Map<string, ProcessedPerson>, Set<string>>();
+
+/** Every word that appears in any name / lineage in the tree (normalized). */
+function getNameVocabulary(people: Map<string, ProcessedPerson>): Set<string> {
+  const cached = nameVocabCache.get(people);
+  if (cached) return cached;
+  const vocab = new Set<string>();
+  for (const person of people.values()) {
+    for (const form of getLineageForms(person, people)) {
+      for (const t of form.tokens) vocab.add(t);
+    }
+    for (const t of normalizeArabic(person.name || '').split(/\s+/)) if (t) vocab.add(t);
+  }
+  nameVocabCache.set(people, vocab);
+  return vocab;
+}
+
+function withinOneEdit(a: string, b: string): boolean {
+  if (a === b) return true;
+  const la = a.length, lb = b.length;
+  if (Math.abs(la - lb) > 1) return false;
+  let i = 0, j = 0, edits = 0;
+  while (i < la && j < lb) {
+    if (a[i] === b[j]) { i++; j++; continue; }
+    if (++edits > 1) return false;
+    if (la > lb) i++;
+    else if (lb > la) j++;
+    else { i++; j++; }
+  }
+  return edits + (la - i) + (lb - j) <= 1;
+}
+
+const INTENT_WORD_SET = new Set<string>(Object.values(INTENT_WORDS).flat());
+
+/**
+ * Drops filler words that are not names and not genealogy words (e.g. colloquial "عطني"، "بالله"),
+ * so "عطني أبناء أيوب" is understood as "أبناء أيوب". Near-misspellings of real names are kept.
+ */
+function dropUnknownWords(tokens: string[], people: Map<string, ProcessedPerson>): string[] {
+  const vocab = getNameVocabulary(people);
+  const known = (t: string) =>
+    vocab.has(t) ||
+    (t.length > 3 && /^[ولب]/.test(t) && vocab.has(t.slice(1))) ||
+    (t.length > 4 && t.startsWith('ال') && vocab.has(t.slice(2)));
+  return tokens.filter(t => {
+    if (t.length < 2 || t === 'و' || t === 'ال') return true;
+    if (STOP_SET.has(t) || INTENT_WORD_SET.has(t) || NAME_CONNECTORS.includes(t) || TITLE_WORDS.has(t)) return true;
+    if (t === 'عمر' || t === 'ولد') return true;
+    if (known(t)) return true;
+    if (t.length >= 4) {
+      for (const v of vocab) if (v.length >= 3 && withinOneEdit(t, v)) return true;
+    }
+    return false;
+  });
+}
+
+const ORDINALS: string[][] = [
+  ['الاول', 'اول', 'الاولي', 'واحد'],
+  ['الثاني', 'ثاني', 'الثانيه', 'اثنين', 'اثنان'],
+  ['الثالث', 'ثالث', 'الثالثه', 'ثلاثه'],
+  ['الرابع', 'رابع', 'الرابعه', 'اربعه'],
+  ['الخامس', 'خامس', 'الخامسه', 'خمسه'],
+  ['السادس', 'سادس', 'السادسه', 'سته']
+].map(list => list.map(w => normalizeArabic(w)));
+
+/** "الأول" / "رقم 2" / "الثالث" → 0-based index (only for short replies) */
+function detectOrdinal(raw: string, tokens: string[]): number | null {
+  if (tokens.length > 4) return null;
+  const digit = raw.replace(/[٠-٩]/g, d => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))).match(/(?:^|\s)([1-6])(?:\s|$)/);
+  if (digit) return Number(digit[1]) - 1;
+  for (const t of tokens) {
+    for (let i = 0; i < ORDINALS.length; i++) {
+      if (ORDINALS[i].includes(t)) return i;
+    }
+  }
+  return null;
+}
+
+const YES_WORDS = ['نعم', 'ايوه', 'اكيد', 'اوكي', 'تمام', 'يب', 'بلي', 'طيب', 'ابي', 'ابغي', 'اريد', 'ياليت', 'لو', 'سمحت', 'تفضل', 'كمل', 'اكمل', 'زين', 'ممكن', 'و', 'حبيبي', 'اخي', 'يا', 'شكرا'].map(w => normalizeArabic(w));
+const NO_WORDS = ['لا', 'كلا', 'خلاص', 'يكفي', 'كفايه'].map(w => normalizeArabic(w));
+
+function isYesReply(raw: string, tokens: string[]): boolean {
+  const r = raw.replace(/[؟?!.,،]/g, ' ').trim();
+  if (/^(إيه|ايه|اي|إي|ايوا|أيوه|ايوه|أكيد|اوكي|أوكي|ok)$/i.test(r)) return true;
+  if (!tokens.length || tokens.length > 4) return false;
+  return tokens.some(t => YES_WORDS.slice(0, 7).includes(t) || t === normalizeArabic('ياليت')) && tokens.every(t => YES_WORDS.includes(t));
+}
+
+function isNoReply(tokens: string[]): boolean {
+  if (!tokens.length || tokens.length > 4) return false;
+  return NO_WORDS.includes(tokens[0]) && tokens.every(t => NO_WORDS.includes(t) || SMALL_TALK_WORDS.includes(t));
+}
+
+const ORDINAL_WORDS_SPOKEN = ['الأول', 'الثاني', 'الثالث', 'الرابع', 'الخامس', 'السادس'];
+
+/** "أيّهم تقصد؟" — lists the people who share the name (spoken: the first four, by number). */
+function buildClarification(
+  originalQuery: string,
+  tied: ProcessedPerson[],
+  shownName: string,
+  people: Map<string, ProcessedPerson>
+): AdvisorResponse {
+  const options = tied.slice(0, 6).map(p => ({
+    label: getQuadLineageName(p.key, people, 4),
+    personKey: p.key,
+    generation: p.generation
+  }));
+  const more = tied.length > options.length ? ` (وهناك ${tied.length - options.length} غيرهم؛ اذكر اسم الأب والجد للتحديد)` : '';
+  const countText = tied.length === 2 ? 'شخصين' : tied.length <= 10 ? `${tied.length} أشخاص` : `${tied.length} شخصاً`;
+  const question = `وجدت ${countText} باسم «${shownName}» في الشجرة. أيّهم تقصد؟${more}`;
+  const spokenOptions = options.slice(0, 4).map((o, i) => `${ORDINAL_WORDS_SPOKEN[i]}: ${o.label}.`).join(' ');
+  const spokenText = tied.length <= 4
+    ? `عندي ${countText} باسم ${shownName}. ${spokenOptions} أيّهم تقصد؟ قل مثلاً: الأول، أو اذكر اسم أبيه.`
+    : `عندي ${countText} باسم ${shownName}. ${spokenOptions} وغيرهم. أيّهم تقصد؟ قل رقمه، أو اذكر اسم أبيه وجده.`;
+  return {
+    query: originalQuery,
+    queryType: 'not_found',
+    title: 'أيّهم تقصد؟',
+    spokenText,
+    sections: [{ heading: 'الاسم يطابق أكثر من شخص', content: question, tone: 'amber', badge: 'توضيح' }],
+    clarification: { question, originalQuery, options, allKeys: tied.slice(0, 40).map(p => p.key) }
+  };
+}
+
+// ───────────────────────── Speech text ─────────────────────────
+
+const ONES = ['صفر', 'واحد', 'اثنان', 'ثلاثة', 'أربعة', 'خمسة', 'ستة', 'سبعة', 'ثمانية', 'تسعة', 'عشرة',
+  'أحد عشر', 'اثنا عشر', 'ثلاثة عشر', 'أربعة عشر', 'خمسة عشر', 'ستة عشر', 'سبعة عشر', 'ثمانية عشر', 'تسعة عشر'];
+const TENS = ['', '', 'عشرون', 'ثلاثون', 'أربعون', 'خمسون', 'ستون', 'سبعون', 'ثمانون', 'تسعون'];
+const HUNDREDS = ['', 'مئة', 'مئتان', 'ثلاثمئة', 'أربعمئة', 'خمسمئة', 'ستمئة', 'سبعمئة', 'ثمانمئة', 'تسعمئة'];
+const MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+
+function below1000(n: number): string {
+  const parts: string[] = [];
+  const h = Math.floor(n / 100);
+  const rest = n % 100;
+  if (h) parts.push(HUNDREDS[h]);
+  if (rest) {
+    if (rest < 20) parts.push(ONES[rest]);
+    else parts.push(rest % 10 ? `${ONES[rest % 10]} و${TENS[Math.floor(rest / 10)]}` : TENS[Math.floor(rest / 10)]);
+  }
+  return parts.join(' و');
+}
+
+/** Arabic words for a whole number (0 … 999,999) so the voice never reads digits one by one. */
+export function numberToArabicWords(n: number): string {
+  if (!Number.isFinite(n) || n < 0 || n > 999999) return String(n);
+  if (n === 0) return ONES[0];
+  const th = Math.floor(n / 1000);
+  const rest = n % 1000;
+  const parts: string[] = [];
+  if (th === 1) parts.push('ألف');
+  else if (th === 2) parts.push('ألفان');
+  else if (th >= 3 && th <= 10) parts.push(`${below1000(th)} آلاف`);
+  else if (th > 10) parts.push(`${below1000(th)} ألفاً`);
+  if (rest) parts.push(below1000(rest));
+  return parts.join(' و');
+}
+
+/**
+ * Turns display text into natural speech: joins "لـ فلان" → "لفلان", spells numbers and dates as words,
+ * and removes symbols the voice would read out letter by letter.
+ */
+export function toSpeechText(text: string): string {
+  let t = (text || '').replace(/[٠-٩]/g, d => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)));
+  const dateWords = (y: string, m: string, d: string) => {
+    const mi = Number(m) - 1;
+    return `${numberToArabicWords(Number(d))} ${MONTHS[mi] || ''} ${numberToArabicWords(Number(y))}`;
+  };
+  t = t.replace(/(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/g, (_, y, m, d) => dateWords(y, m, d));
+  t = t.replace(/(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})/g, (_, d, m, y) => dateWords(y, m, d));
+  t = t
+    .replace(/(^|\s)([لب])ـ\s*/g, '$1$2')
+    .replace(/ـ/g, '')
+    .replace(/[«»"“”()\[\]{}•*#_|~]/g, ' ')
+    .replace(/[:؛]/g, '،')
+    .replace(/\s[—–-]\s/g, '، ')
+    .replace(/\d+/g, m => numberToArabicWords(Number(m)))
+    .replace(/\s+([،.؟!])/g, '$1')
+    .replace(/\s+/g, ' ')
+    .trim();
+  return t;
+}
+
 /**
  * Conversational entry point: remembers the last person, asks for clarification
  * when a name is shared by several people, and suggests the next questions.
@@ -1554,27 +1739,37 @@ export function askAdvisorInConversation(
   explicitPersonBKey?: string,
   isPrivacyRestricted: boolean = false
 ): { response: AdvisorResponse; context: AdvisorContext } {
-  const query = (rawQuery || '').trim();
+  const rawText = (rawQuery || '').trim();
   const people = registry.people;
-  const tokens = tokenizeArabicQuery(query);
+  // Remove colloquial filler that is neither a name nor a genealogy word ("عطني"، "بالله"…)
+  const tokens = dropUnknownWords(tokenizeArabicQuery(rawText), people);
+  const query = tokens.join(' ') || rawText;
   const intents = detectIntents(tokens);
   const nameTokens = extractNameTokens(tokens);
 
   const finish = (res: AdvisorResponse): { response: AdvisorResponse; context: AdvisorContext } => {
-    let nextContext: AdvisorContext = context;
+    res.query = rawText;
+    // Pending questions only live for one turn
+    let nextContext: AdvisorContext = { personKey: context.personKey, personBKey: context.personBKey };
     if (res.queryType === 'person_deep_profile' && res.matchedPrimaryPerson) {
-      const fu = personFollowUps(res.matchedPrimaryPerson, people, intents, isPrivacyRestricted);
+      // A general "من هو" answer already mentions the paternal uncles, so offer the other topics first
+      const samePerson = context.personKey === res.matchedPrimaryPerson.key;
+      const covered = new Set<AdvisorIntent>([...intents, ...(samePerson ? context.covered || [] : [])]);
+      if (intents.size === 0) covered.add('paternalUncles');
+      const fu = personFollowUps(res.matchedPrimaryPerson, people, covered, isPrivacyRestricted);
       res.followUps = fu.items;
       res.followUpPrompt = fu.prompt;
       res.spokenText = `${res.spokenText} ${fu.prompt}`;
-      nextContext = { personKey: res.matchedPrimaryPerson.key };
+      nextContext = { personKey: res.matchedPrimaryPerson.key, suggested: fu.prompt.includes('أن تعرف') ? fu.items.find(i => !i.prefill) : undefined, covered: [...covered] };
     } else if (res.queryType === 'kinship_two_people') {
       const fu = kinshipFollowUps(res, people);
       res.followUps = fu.items;
       res.followUpPrompt = fu.prompt;
+      res.spokenText = `${res.spokenText} ${fu.prompt}`;
       nextContext = {
         personKey: res.matchedPrimaryPerson?.key,
-        personBKey: res.matchedSecondaryPerson?.key
+        personBKey: res.matchedSecondaryPerson?.key,
+        suggested: fu.items[0]
       };
     } else if (res.queryType === 'family_overview') {
       res.followUps = overviewFollowUps(registry);
@@ -1582,12 +1777,59 @@ export function askAdvisorInConversation(
     } else if (!res.followUps && !res.clarification) {
       res.followUps = STARTER_FOLLOWUPS;
     }
+    if (res.clarification) {
+      nextContext = {
+        ...nextContext,
+        pendingKeys: res.clarification.allKeys || res.clarification.options.map(o => o.personKey),
+        pendingQuery: res.clarification.originalQuery,
+        pendingNameTokens: [...nameTokens]
+      };
+    }
     return { response: res, context: nextContext };
   };
 
   // 1. Explicit picks (buttons, quick selector, clarification answers)
   if (explicitPersonAKey) {
     return finish(askGenealogyAdvisor(query, registry, explicitPersonAKey, explicitPersonBKey, isPrivacyRestricted));
+  }
+
+  // 1b. Answer to "أيّهم تقصد؟" — "الأول"، "رقم 2"، or the father's name ("ابن مكي")
+  if (context.pendingKeys && context.pendingKeys.length && context.pendingQuery) {
+    const pending = context.pendingKeys;
+    const ord = detectOrdinal(rawText, tokens);
+    if (ord !== null && ord < pending.length && intents.size === 0) {
+      return finish(askGenealogyAdvisor(context.pendingQuery, registry, pending[ord], undefined, isPrivacyRestricted));
+    }
+    if (nameTokens.length > 0 && intents.size === 0) {
+      const combined = [...(context.pendingNameTokens || []), ...nameTokens] as NameTokens;
+      combined.boundaries = new Set([(context.pendingNameTokens || []).length]);
+      const pendingSet = new Set(pending);
+      const ranked = rankPeopleForTokens(combined, people, isPrivacyRestricted).filter(r => pendingSet.has(r.person.key));
+      if (ranked.length === 1 || (ranked.length > 1 && ranked[0].score > ranked[1].score)) {
+        return finish(askGenealogyAdvisor(context.pendingQuery, registry, ranked[0].person.key, undefined, isPrivacyRestricted));
+      }
+      if (ranked.length > 1) {
+        // Still several — narrow the list and ask again
+        const top = ranked[0].score;
+        const tied = ranked.filter(r => r.score === top).map(r => r.person);
+        const res = buildClarification(context.pendingQuery, tied, combined.join(' بن '), people);
+        const out = finish(res);
+        out.context.pendingNameTokens = [...combined];
+        return out;
+      }
+    }
+  }
+
+  // 1c. "نعم" to the advisor's offer ("هل تريد أن تعرف أعمامه؟")
+  if (context.suggested && isYesReply(rawText, tokens)) {
+    const sg = context.suggested;
+    return askAdvisorInConversation(sg.query, registry, { personKey: context.personKey, personBKey: context.personBKey, covered: context.covered }, sg.personKey, sg.personBKey, isPrivacyRestricted);
+  }
+  if (!context.suggested && isYesReply(rawText, tokens)) {
+    return finish(simpleReply(rawText, 'تفضّل', 'تفضّل، اسألني عن أي شخص. قل مثلاً: من هو محفوظ محسن؟', STARTER_FOLLOWUPS));
+  }
+  if (isNoReply(tokens)) {
+    return finish(simpleReply(rawText, 'حسناً', 'حسناً. اسألني عن أي شخص آخر متى شئت.', STARTER_FOLLOWUPS));
   }
 
   // 2a. "صباح الخير / مساء الخير" — صباح is also a real name in the tree, so only treat it as a greeting when paired with الخير/النور
@@ -1642,24 +1884,8 @@ export function askAdvisorInConversation(
     const ranked = rankPeopleForTokens(nameTokens, people, isPrivacyRestricted);
     if (ranked.length > 1 && ranked[0].score === ranked[1].score) {
       const top = ranked[0].score;
-      const tied = ranked.filter(r => r.score === top);
-      const options = tied.slice(0, 6).map(r => ({
-        label: getQuadLineageName(r.person.key, people, 4),
-        personKey: r.person.key,
-        generation: r.person.generation
-      }));
-      const shownName = nameTokens.join(' بن ');
-      const more = tied.length > options.length ? ` (وهناك ${tied.length - options.length} غيرهم؛ اذكر اسم الأب والجد للتحديد)` : '';
-      const countText = tied.length === 2 ? 'شخصين' : tied.length <= 10 ? `${tied.length} أشخاص` : `${tied.length} شخصاً`;
-      const question = `وجدت ${countText} باسم «${shownName}» في الشجرة. أيّهم تقصد؟${more}`;
-      return finish({
-        query,
-        queryType: 'not_found',
-        title: 'أيّهم تقصد؟',
-        spokenText: `وجدت أكثر من شخص باسم ${shownName}. أيهم تقصد؟ اختر من القائمة، أو اذكر اسم الأب والجد.`,
-        sections: [{ heading: 'الاسم يطابق أكثر من شخص', content: question, tone: 'amber', badge: 'توضيح' }],
-        clarification: { question, originalQuery: query, options }
-      });
+      const tied = ranked.filter(r => r.score === top).map(r => r.person);
+      return finish(buildClarification(query, tied, nameTokens.join(' بن '), people));
     }
   }
 
