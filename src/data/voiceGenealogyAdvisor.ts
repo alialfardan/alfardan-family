@@ -48,6 +48,33 @@ export interface AdvisorResponse {
   matchedSecondaryPerson?: ProcessedPerson;
   kinshipResult?: KinshipResult | null;
   alternativeCandidates?: ProcessedPerson[];
+  /** Conversation extras */
+  followUpPrompt?: string;
+  followUps?: AdvisorFollowUp[];
+  clarification?: AdvisorClarification;
+}
+
+/** A suggested next question shown as a button under the answer */
+export interface AdvisorFollowUp {
+  label: string;
+  query: string;
+  personKey?: string;
+  personBKey?: string;
+  /** true = put the text in the input box and let the user complete it */
+  prefill?: boolean;
+}
+
+/** Asked when a name matches several people */
+export interface AdvisorClarification {
+  question: string;
+  originalQuery: string;
+  options: { label: string; personKey: string; generation: number }[];
+}
+
+/** What the advisor remembers between questions */
+export interface AdvisorContext {
+  personKey?: string;
+  personBKey?: string;
 }
 
 /**
@@ -302,9 +329,9 @@ export function buildPersonDeepProfile(
 
 const QUESTION_WORDS = [
   'ما', 'ماهو', 'ماهي', 'هو', 'هي', 'من', 'منو', 'مين', 'هم', 'هن', 'هل', 'كيف', 'اين', 'وين', 'متي',
-  'كم', 'وش', 'شنو', 'ايش', 'شو', 'لي', 'قل', 'قلي', 'اخبرني', 'خبرني', 'حدثني', 'اعرف', 'ابي', 'ابغي',
+  'كم', 'وش', 'شنو', 'ايش', 'شو', 'لي', 'قل', 'قلي', 'اخبرني', 'خبرني', 'حدثني', 'اعرف', 'ابي', 'ابغي', 'ابغى',
   'اريد', 'عرفني', 'بين', 'وبين', 'مع', 'عن', 'في', 'عند', 'لدي', 'الي', 'يا', 'له', 'لها',
-  'منه', 'منها', 'هذا', 'هذه', 'ذلك', 'يكون', 'تكون', 'يصير', 'تصير', 'كان', 'كانت', 'الذي', 'التي',
+  'منه', 'منها', 'هذا', 'هذه', 'ذلك', 'يكون', 'تكون', 'كان', 'كانت', 'الذي', 'التي',
   'المرحوم', 'المرحومه', 'المغفور',
   'عدد', 'اسم', 'شخص', 'اشخاص', 'فرد', 'افراد', 'جميع', 'كل', 'الكامل',
   'تفاصيل', 'معلومات', 'بيانات', 'تحليل', 'ارجو', 'لو', 'سمحت', 'يعني', 'بالنسبه', 'الحين', 'الان'
@@ -319,7 +346,7 @@ const FAMILY_WORDS = ['الفردان', 'الكرزكاني', 'كرزكان', '�
 
 // Intent keyword groups (normalized with normalizeArabic)
 const INTENT_WORDS: Record<string, string[]> = {
-  kinship: ['صله', 'علاقه', 'قرابه', 'القرابه', 'يقرب', 'تقرب', 'يقربون', 'القرابات'],
+  kinship: ['صله', 'علاقه', 'قرابه', 'القرابه', 'يقرب', 'تقرب', 'يقربون', 'القرابات', 'علاقته', 'علاقتها', 'صلته', 'صلتها', 'قرابته', 'قرابتها', 'يصير', 'تصير'],
   lineage: ['نسب', 'النسب', 'نسبه', 'سلسله', 'عمود', 'اصل', 'اصول', 'جذور', 'ينتسب', 'تنتسب'],
   paternalUncles: ['اعمام', 'الاعمام', 'عمام', 'عموم', 'عمومه', 'عمه', 'عماته', 'عمات', 'العمات', 'اعمامه', 'اعمامها'],
   maternalUncles: ['اخوال', 'الاخوال', 'خوال', 'خال', 'الخال', 'خاله', 'خالات', 'الخالات', 'اخواله', 'اخوالها'],
@@ -338,7 +365,15 @@ const INTENT_WORDS: Record<string, string[]> = {
 for (const key of Object.keys(INTENT_WORDS)) {
   INTENT_WORDS[key] = INTENT_WORDS[key].map(w => normalizeArabic(w));
 }
+// Greetings / thanks / politeness — never part of a name
+const SMALL_TALK_WORDS = [
+  'السلام', 'عليكم', 'عليك', 'وعليكم', 'ورحمه', 'وبركاته', 'مرحبا', 'هلا', 'اهلا', 'اهلين', 'هاي',
+  'الخير', 'النور', 'حياك', 'حياكم', 'جزيلا', 'كثيرا', 'جزيل', 'شكرا', 'مشكور', 'مشكوره', 'يعطيك', 'العافيه', 'تسلم', 'جزاك', 'خيرا', 'ممتاز', 'رائع',
+  'انت', 'تستطيع', 'تقدر', 'تساعدني', 'ساعدني', 'مساعده', 'وظيفتك', 'تعرف', 'تفعل', 'تسوي', 'ممكن', 'لو', 'سمحت', 'ماذا', 'ان', 'عنك', 'نفسك'
+].map(w => normalizeArabic(w));
+
 const STOP_SET = new Set<string>([
+  ...SMALL_TALK_WORDS,
   ...QUESTION_WORDS.map(w => normalizeArabic(w)),
   ...NAME_CONNECTORS,
   ...FAMILY_WORDS.map(w => normalizeArabic(w)),
@@ -1408,4 +1443,226 @@ function buildFamilyOverviewResponse(query: string, registry: FamilyTreeProcesse
       }
     ]
   };
+}
+
+
+// ======================================================================
+//  Conversation layer: memory, clarifying questions and follow-up suggestions
+// ======================================================================
+
+const GREETING_WORDS = ['السلام', 'سلام', 'مرحبا', 'هلا', 'اهلا', 'اهلين', 'هاي', 'صباح', 'مساء', 'حياك', 'حياكم'];
+const THANKS_WORDS = ['شكرا', 'مشكور', 'مشكوره', 'يعطيك', 'العافيه', 'تسلم', 'جزاك', 'ممتاز', 'رائع'];
+const ABOUT_ME_WORDS = ['انت', 'تستطيع', 'تقدر', 'تساعدني', 'ساعدني', 'مساعده', 'وظيفتك', 'تفعل', 'تسوي', 'عنك', 'نفسك'];
+
+function personFollowUps(
+  person: ProcessedPerson,
+  people: Map<string, ProcessedPerson>,
+  asked: Set<AdvisorIntent>,
+  isPrivacyRestricted: boolean
+): { prompt: string; items: AdvisorFollowUp[] } {
+  const m = person.gender === 'm';
+  const items: AdvisorFollowUp[] = [];
+  const add = (intent: AdvisorIntent, label: string, query: string) => {
+    if (!asked.has(intent)) items.push({ label, query, personKey: person.key });
+  };
+  add('paternalUncles', m ? 'أعمامه' : 'أعمامها', m ? 'أعمامه' : 'أعمامها');
+  // Maternal uncles come through women — hidden from visitors without the family code
+  if (!isPrivacyRestricted) add('maternalUncles', m ? 'أخواله' : 'أخوالها', m ? 'أخواله' : 'أخوالها');
+  add('children', m ? 'أبناؤه وذريته' : 'أبناؤها وذريتها', m ? 'أبنائه' : 'أبنائها');
+  add('siblings', m ? 'إخوته' : 'إخوتها', m ? 'إخوته' : 'إخوتها');
+  if (person.isDeceased || person.deathYear || person.deathDate) {
+    add('death', m ? 'وفاته وقبره' : 'وفاتها وقبرها', m ? 'وفاته وقبره' : 'وفاتها وقبرها');
+  }
+  if (!isPrivacyRestricted) add('spouses', m ? 'زوجاته' : 'زوجها', m ? 'زوجاته' : 'زوجها');
+  if (person.parentKey && people.get(person.parentKey)) {
+    const parent = people.get(person.parentKey)!;
+    // In sibt lineages the tree parent is the mother
+    const parentIsMother = parent.gender === 'f';
+    const rel = parentIsMother ? (m ? 'والدته' : 'والدتها') : (m ? 'والده' : 'والدها');
+    if (!(parentIsMother && isPrivacyRestricted)) {
+      items.push({ label: `عن ${rel} «${parent.name}»`, query: `${parentIsMother ? 'من هي' : 'من هو'} ${parent.name}`, personKey: parent.key });
+    }
+  }
+  items.push({
+    label: m ? 'قارنه بشخص آخر' : 'قارنها بشخص آخر',
+    query: `ما صلة القرابة بين ${getQuadLineageName(person.key, people, 4)} و `,
+    prefill: true
+  });
+  // Accusative forms for the spoken question ("أن تعرف أعمامه أو أبناءه")
+  const accusative: [AdvisorIntent, string][] = [
+    ['paternalUncles', m ? 'أعمامه' : 'أعمامها'],
+    ['maternalUncles', m ? 'أخواله' : 'أخوالها'],
+    ['children', m ? 'أبناءه' : 'أبناءها'],
+    ['siblings', m ? 'إخوته' : 'إخوتها']
+  ];
+  const first = accusative
+    .filter(([intent]) => !asked.has(intent) && !(isPrivacyRestricted && intent === 'maternalUncles'))
+    .slice(0, 2)
+    .map(([, w]) => w);
+  const prompt = first.length
+    ? `هل تريد أن تعرف ${first.join(' أو ')}؟`
+    : 'هل تريد أن تسأل عن شخص آخر؟';
+  return { prompt, items: items.slice(0, 7) };
+}
+
+function kinshipFollowUps(res: AdvisorResponse, people: Map<string, ProcessedPerson>): { prompt: string; items: AdvisorFollowUp[] } {
+  const items: AdvisorFollowUp[] = [];
+  const a = res.matchedPrimaryPerson;
+  const b = res.matchedSecondaryPerson;
+  if (a) items.push({ label: `نسب ${a.name}`, query: `من هو ${a.name}`, personKey: a.key });
+  if (b) items.push({ label: `نسب ${b.name}`, query: `من هو ${b.name}`, personKey: b.key });
+  const lca = res.kinshipResult?.commonAncestor;
+  if (lca) items.push({ label: `الجد المشترك «${lca.name}»`, query: `من هو ${lca.name}`, personKey: lca.key });
+  if (a && b) items.push({ label: 'اعكس السؤال', query: `ما صلة القرابة بين ${b.name} و ${a.name}`, personKey: b.key, personBKey: a.key });
+  return { prompt: 'هل تريد أن نتعمق في نسب أحدهما أو في الجد المشترك؟', items };
+}
+
+function overviewFollowUps(registry: FamilyTreeProcessed): AdvisorFollowUp[] {
+  return (registry.heads || []).slice(0, 4).map(h => ({
+    label: `ذرية ${h.name}`,
+    query: 'أبنائه',
+    personKey: h.key
+  }));
+}
+
+function simpleReply(query: string, title: string, text: string, followUps: AdvisorFollowUp[]): AdvisorResponse {
+  return {
+    query,
+    queryType: 'not_found',
+    title,
+    spokenText: text,
+    sections: [{ heading: title, content: text, tone: 'emerald' }],
+    followUps
+  };
+}
+
+const STARTER_FOLLOWUPS: AdvisorFollowUp[] = [
+  { label: 'من هو محمد بن فردان؟', query: 'من هو محمد بن فردان' },
+  { label: 'كم عدد أفراد العائلة؟', query: 'كم عدد أفراد العائلة' },
+  { label: 'صلة القرابة بين محمد وحسين ابني فردان', query: 'ما صلة القرابة بين محمد بن فردان و حسين بن فردان' }
+];
+
+/**
+ * Conversational entry point: remembers the last person, asks for clarification
+ * when a name is shared by several people, and suggests the next questions.
+ */
+export function askAdvisorInConversation(
+  rawQuery: string,
+  registry: FamilyTreeProcessed,
+  context: AdvisorContext,
+  explicitPersonAKey?: string,
+  explicitPersonBKey?: string,
+  isPrivacyRestricted: boolean = false
+): { response: AdvisorResponse; context: AdvisorContext } {
+  const query = (rawQuery || '').trim();
+  const people = registry.people;
+  const tokens = tokenizeArabicQuery(query);
+  const intents = detectIntents(tokens);
+  const nameTokens = extractNameTokens(tokens);
+
+  const finish = (res: AdvisorResponse): { response: AdvisorResponse; context: AdvisorContext } => {
+    let nextContext: AdvisorContext = context;
+    if (res.queryType === 'person_deep_profile' && res.matchedPrimaryPerson) {
+      const fu = personFollowUps(res.matchedPrimaryPerson, people, intents, isPrivacyRestricted);
+      res.followUps = fu.items;
+      res.followUpPrompt = fu.prompt;
+      res.spokenText = `${res.spokenText} ${fu.prompt}`;
+      nextContext = { personKey: res.matchedPrimaryPerson.key };
+    } else if (res.queryType === 'kinship_two_people') {
+      const fu = kinshipFollowUps(res, people);
+      res.followUps = fu.items;
+      res.followUpPrompt = fu.prompt;
+      nextContext = {
+        personKey: res.matchedPrimaryPerson?.key,
+        personBKey: res.matchedSecondaryPerson?.key
+      };
+    } else if (res.queryType === 'family_overview') {
+      res.followUps = overviewFollowUps(registry);
+      res.followUpPrompt = 'هل تريد أن تتعرف على ذرية أحد الفروع؟';
+    } else if (!res.followUps && !res.clarification) {
+      res.followUps = STARTER_FOLLOWUPS;
+    }
+    return { response: res, context: nextContext };
+  };
+
+  // 1. Explicit picks (buttons, quick selector, clarification answers)
+  if (explicitPersonAKey) {
+    return finish(askGenealogyAdvisor(query, registry, explicitPersonAKey, explicitPersonBKey, isPrivacyRestricted));
+  }
+
+  // 2a. "صباح الخير / مساء الخير" — صباح is also a real name in the tree, so only treat it as a greeting when paired with الخير/النور
+  if (intents.size === 0 && nameTokens.length === 1 && (nameTokens[0] === 'صباح' || nameTokens[0] === 'مساء')
+      && tokens.some(t => t === 'الخير' || t === 'النور')) {
+    const morning = nameTokens[0] === 'صباح';
+    return finish(simpleReply(query, morning ? 'صباح النور' : 'مساء النور',
+      `${morning ? 'صباح النور' : 'مساء النور'}، أهلاً بك. أنا مستشار أنساب عائلة الفردان، اسألني عن نسب أي شخص، أو أعمامه وأخواله، أو صلة القرابة بين شخصين.`,
+      STARTER_FOLLOWUPS));
+  }
+
+  // 2. Small talk (only when the message has no names and no genealogy question)
+  if (nameTokens.length === 0 && intents.size === 0) {
+    if (tokens.some(t => THANKS_WORDS.includes(t))) {
+      return finish(simpleReply(query, 'العفو', 'العفو، يسعدني ذلك. هل لديك سؤال آخر عن أنساب العائلة؟', STARTER_FOLLOWUPS));
+    }
+    if (tokens.some(t => GREETING_WORDS.includes(t))) {
+      return finish(simpleReply(query, 'أهلاً وسهلاً',
+        'وعليكم السلام ورحمة الله، أهلاً بك. أنا مستشار أنساب عائلة الفردان، اسألني عن نسب أي شخص، أو أعمامه وأخواله، أو صلة القرابة بين شخصين.',
+        STARTER_FOLLOWUPS));
+    }
+    if (tokens.some(t => ABOUT_ME_WORDS.includes(t))) {
+      return finish(simpleReply(query, 'كيف أساعدك؟',
+        'أستطيع أن أخبرك بنسب أي فرد في الشجرة، وأعمامه وأخواله وإخوته وأبنائه وذريته، وصلة القرابة بين أي شخصين، وتاريخ الوفاة ومكان القبر من سجل الراحلين. وأتذكر آخر شخص تحدثنا عنه، فيمكنك أن تسأل مثلاً: وأخواله؟',
+        STARTER_FOLLOWUPS));
+    }
+  }
+
+  // 3. Follow-up about the person we were just discussing ("وأخواله؟"، "متى توفي؟")
+  const onlyOverview = intents.size === 1 && intents.has('overview');
+  if (nameTokens.length === 0 && intents.size > 0 && !onlyOverview && context.personKey && people.get(context.personKey)) {
+    if (intents.has('kinship') && context.personBKey && people.get(context.personBKey)) {
+      return finish(askGenealogyAdvisor(query, registry, context.personKey, context.personBKey, isPrivacyRestricted));
+    }
+    return finish(askGenealogyAdvisor(query, registry, context.personKey, undefined, isPrivacyRestricted));
+  }
+
+  // 4. "وش علاقته بفلان؟" → kinship between the remembered person and the newly named one
+  if (intents.has('kinship') && context.personKey && nameTokens.length > 0) {
+    const pair = splitTwoPeople(tokens, people, isPrivacyRestricted);
+    if (!pair) {
+      const other = matchByNameTokens(nameTokens, people, isPrivacyRestricted);
+      if (other.best && other.best.key !== context.personKey) {
+        return finish(askGenealogyAdvisor(query, registry, context.personKey, other.best.key, isPrivacyRestricted));
+      }
+    }
+  }
+
+  // 5. Ambiguous single name → ask which one
+  const pairCheck = splitTwoPeople(tokens, people, isPrivacyRestricted);
+  if (!pairCheck && nameTokens.length > 0) {
+    const ranked = rankPeopleForTokens(nameTokens, people, isPrivacyRestricted);
+    if (ranked.length > 1 && ranked[0].score === ranked[1].score) {
+      const top = ranked[0].score;
+      const tied = ranked.filter(r => r.score === top);
+      const options = tied.slice(0, 6).map(r => ({
+        label: getQuadLineageName(r.person.key, people, 4),
+        personKey: r.person.key,
+        generation: r.person.generation
+      }));
+      const shownName = nameTokens.join(' بن ');
+      const more = tied.length > options.length ? ` (وهناك ${tied.length - options.length} غيرهم؛ اذكر اسم الأب والجد للتحديد)` : '';
+      const countText = tied.length === 2 ? 'شخصين' : tied.length <= 10 ? `${tied.length} أشخاص` : `${tied.length} شخصاً`;
+      const question = `وجدت ${countText} باسم «${shownName}» في الشجرة. أيّهم تقصد؟${more}`;
+      return finish({
+        query,
+        queryType: 'not_found',
+        title: 'أيّهم تقصد؟',
+        spokenText: `وجدت أكثر من شخص باسم ${shownName}. أيهم تقصد؟ اختر من القائمة، أو اذكر اسم الأب والجد.`,
+        sections: [{ heading: 'الاسم يطابق أكثر من شخص', content: question, tone: 'amber', badge: 'توضيح' }],
+        clarification: { question, originalQuery: query, options }
+      });
+    }
+  }
+
+  // 6. Normal answer
+  return finish(askGenealogyAdvisor(query, registry, undefined, undefined, isPrivacyRestricted));
 }
