@@ -12,9 +12,12 @@ import {
   Calendar,
   Tag,
   AlertCircle,
+  Users,
+  UserPlus,
 } from 'lucide-react';
-import { FamilyVideo } from '../types/family';
-import { extractYouTubeId } from '../firebase/videosService';
+import { FamilyVideo, FamilyTreeProcessed, ProcessedPerson } from '../types/family';
+import { extractYouTubeId, VIDEO_PEOPLE_MAX } from '../firebase/videosService';
+import { searchFamilyMembers, getQuadLineageName } from '../data/treeManager';
 
 export interface FamilyVideosViewProps {
   videos: FamilyVideo[];
@@ -25,6 +28,11 @@ export interface FamilyVideosViewProps {
   onOpenAuthModal: () => void;
   onShowToast: (msg: string, type?: any) => void;
   onBack: () => void;
+  /** شجرة العائلة: لربط المقطع بالأشخاص الذين يظهرون فيه */
+  registry?: FamilyTreeProcessed;
+  isPrivacyRestricted?: boolean;
+  /** فتح بطاقة الشخص في الشجرة */
+  onSelectPerson?: (personKey: string) => void;
 }
 
 const VIDEO_CATEGORIES = ['مناسبات', 'لقاءات', 'وثائقي', 'تراث', 'أخرى'] as const;
@@ -48,6 +56,9 @@ export const FamilyVideosView: React.FC<FamilyVideosViewProps> = ({
   onDelete,
   onOpenAuthModal,
   onBack,
+  registry,
+  isPrivacyRestricted = false,
+  onSelectPerson,
 }) => {
   // Search & category filter state
   const [searchQuery, setSearchQuery] = useState<string>('');
@@ -66,6 +77,47 @@ export const FamilyVideosView: React.FC<FamilyVideosViewProps> = ({
   const [formYear, setFormYear] = useState<string>('');
   const [formVisibility, setFormVisibility] = useState<'public' | 'family'>('public');
   const [isSaving, setIsSaving] = useState<boolean>(false);
+  const [formPeople, setFormPeople] = useState<string[]>([]);
+  const [peopleQuery, setPeopleQuery] = useState<string>('');
+
+  // اسم مختصر للشخص: الاسم + اسم الأب
+  const personShortName = (key: string): string | null => {
+    const p = registry?.people.get(key);
+    if (!p) return null;
+    const parent = p.parentKey ? registry?.people.get(p.parentKey) : undefined;
+    return parent ? `${p.name} ${p.gender === 'f' ? 'بنت' : 'بن'} ${parent.name}` : p.name;
+  };
+
+  // الأشخاص المرتبطون بمقطع (مع إخفاء النساء عن الزائر حسب إعداد الخصوصية)
+  const linkedPeopleOf = (video: FamilyVideo): { key: string; name: string }[] => {
+    if (!registry || !Array.isArray(video.people)) return [];
+    const out: { key: string; name: string }[] = [];
+    for (const key of video.people) {
+      const p = registry.people.get(key);
+      if (!p) continue;
+      if (isPrivacyRestricted && p.gender === 'f') continue;
+      const name = personShortName(key);
+      if (name) out.push({ key, name });
+    }
+    return out;
+  };
+
+  const peopleResults = useMemo<ProcessedPerson[]>(() => {
+    if (!registry || !peopleQuery.trim()) return [];
+    return searchFamilyMembers(peopleQuery, registry.people, 8).filter((p) => !formPeople.includes(p.key));
+  }, [registry, peopleQuery, formPeople]);
+
+  const addFormPerson = (key: string) => {
+    setFormPeople((prev) => (prev.includes(key) || prev.length >= VIDEO_PEOPLE_MAX ? prev : [...prev, key]));
+    setPeopleQuery('');
+  };
+  const removeFormPerson = (key: string) => setFormPeople((prev) => prev.filter((k) => k !== key));
+
+  const goToPerson = (key: string, e?: React.MouseEvent) => {
+    e?.stopPropagation();
+    setActiveVideo(null);
+    onSelectPerson?.(key);
+  };
 
   // Close player modal on Escape
   useEffect(() => {
@@ -101,13 +153,14 @@ export const FamilyVideosView: React.FC<FamilyVideosViewProps> = ({
       if (normQuery) {
         const normTitle = normalizeArabicSearch(v.title || '');
         const normDesc = normalizeArabicSearch(v.description || '');
-        if (!normTitle.includes(normQuery) && !normDesc.includes(normQuery)) {
+        const normPeople = normalizeArabicSearch(linkedPeopleOf(v).map((p) => p.name).join(' '));
+        if (!normTitle.includes(normQuery) && !normDesc.includes(normQuery) && !normPeople.includes(normQuery)) {
           return false;
         }
       }
       return true;
     });
-  }, [accessibleVideos, selectedCategory, searchQuery]);
+  }, [accessibleVideos, selectedCategory, searchQuery, registry, isPrivacyRestricted]);
 
   // Extracted YouTube ID from form input
   const parsedFormYoutubeId = useMemo(() => {
@@ -130,6 +183,8 @@ export const FamilyVideosView: React.FC<FamilyVideosViewProps> = ({
     setFormCategory('مناسبات');
     setFormYear('');
     setFormVisibility('public');
+    setFormPeople([]);
+    setPeopleQuery('');
     setIsSaving(false);
     setIsFormModalOpen(true);
   };
@@ -147,6 +202,8 @@ export const FamilyVideosView: React.FC<FamilyVideosViewProps> = ({
     setFormCategory(video.category || 'مناسبات');
     setFormYear(typeof video.year === 'number' && !isNaN(video.year) ? String(video.year) : '');
     setFormVisibility(video.visibility === 'family' ? 'family' : 'public');
+    setFormPeople(Array.isArray(video.people) ? video.people.filter((k) => registry?.people.has(k) ?? true) : []);
+    setPeopleQuery('');
     setIsSaving(false);
     setIsFormModalOpen(true);
   };
@@ -178,6 +235,7 @@ export const FamilyVideosView: React.FC<FamilyVideosViewProps> = ({
       category: formCategory || 'مناسبات',
       year: cleanYear,
       visibility: formVisibility,
+      people: formPeople,
       createdAt: editingVideo ? editingVideo.createdAt : now,
       updatedAt: now,
     };
@@ -396,6 +454,32 @@ export const FamilyVideosView: React.FC<FamilyVideosViewProps> = ({
                         {video.description}
                       </p>
                     )}
+
+                    {(() => {
+                      const linked = linkedPeopleOf(video);
+                      if (linked.length === 0) return null;
+                      const shown = linked.slice(0, 4);
+                      return (
+                        <div className="pt-1 flex flex-wrap items-center gap-1.5">
+                          <Users className="w-3.5 h-3.5 text-emerald-700 shrink-0" aria-hidden="true" />
+                          {shown.map((p) => (
+                            <button
+                              key={p.key}
+                              type="button"
+                              onClick={(e) => goToPerson(p.key, e)}
+                              title="افتح بطاقته في الشجرة"
+                              className="min-h-[36px] px-2.5 py-1 rounded-xl text-[11px] font-bold bg-white hover:bg-emerald-50 text-emerald-900 border border-emerald-200 hover:border-emerald-400 inline-flex items-center gap-1 transition-colors cursor-pointer max-w-full"
+                            >
+                              <span className="truncate">{p.name}</span>
+                              <span aria-hidden="true">🌳</span>
+                            </button>
+                          ))}
+                          {linked.length > shown.length && (
+                            <span className="text-[11px] font-bold text-slate-500">+{linked.length - shown.length}</span>
+                          )}
+                        </div>
+                      );
+                    })()}
                   </div>
                 </div>
 
@@ -522,6 +606,28 @@ export const FamilyVideosView: React.FC<FamilyVideosViewProps> = ({
                 <p className="text-xs sm:text-sm text-slate-700 leading-relaxed whitespace-pre-line break-words bg-slate-50 p-4 rounded-2xl border border-slate-200/80">
                   {activeVideo.description}
                 </p>
+              )}
+
+              {linkedPeopleOf(activeVideo).length > 0 && (
+                <div className="space-y-2">
+                  <p className="text-xs sm:text-sm font-bold text-slate-800 flex items-center gap-1.5">
+                    <Users className="w-4 h-4 text-emerald-700" />
+                    يظهر في المقطع — اضغط على الاسم لفتح بطاقته في الشجرة
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    {linkedPeopleOf(activeVideo).map((p) => (
+                      <button
+                        key={p.key}
+                        type="button"
+                        onClick={(e) => goToPerson(p.key, e)}
+                        className="min-h-[44px] px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-bold bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-200 inline-flex items-center gap-1.5 transition-colors cursor-pointer max-w-full"
+                      >
+                        <span className="truncate">{p.name}</span>
+                        <span aria-hidden="true">🌳</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
               )}
             </div>
           </div>
@@ -651,6 +757,82 @@ export const FamilyVideosView: React.FC<FamilyVideosViewProps> = ({
                   />
                 </div>
               </div>
+
+              {/* الأشخاص الذين يظهرون في المقطع (ربط بالشجرة) */}
+              {registry && (
+                <div>
+                  <label className="block text-xs sm:text-sm font-bold text-slate-800 mb-1.5">
+                    من يظهر في المقطع؟ (اختياري — يمكن اختيار أكثر من شخص)
+                  </label>
+
+                  {formPeople.length > 0 && (
+                    <div className="mb-2 flex flex-wrap gap-1.5">
+                      {formPeople.map((key) => (
+                        <span
+                          key={key}
+                          className="inline-flex items-center gap-1 pr-3 pl-1 py-1 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs font-bold max-w-full"
+                        >
+                          <span className="truncate">{personShortName(key) || key}</span>
+                          <button
+                            type="button"
+                            onClick={() => removeFormPerson(key)}
+                            className="min-w-[36px] min-h-[36px] rounded-xl hover:bg-rose-100 text-rose-700 flex items-center justify-center cursor-pointer shrink-0"
+                            aria-label={`إزالة ${personShortName(key) || ''}`}
+                          >
+                            <X className="w-4 h-4" />
+                          </button>
+                        </span>
+                      ))}
+                    </div>
+                  )}
+
+                  {formPeople.length < VIDEO_PEOPLE_MAX ? (
+                    <div className="relative">
+                      <Search className="w-4 h-4 text-slate-400 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                      <input
+                        type="text"
+                        value={peopleQuery}
+                        onChange={(e) => setPeopleQuery(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') {
+                            e.preventDefault();
+                            if (peopleResults[0]) addFormPerson(peopleResults[0].key);
+                          }
+                        }}
+                        placeholder="اكتب اسم الشخص للبحث في الشجرة..."
+                        className="w-full min-h-[44px] pr-10 pl-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-2xl text-xs sm:text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:bg-white"
+                      />
+                    </div>
+                  ) : (
+                    <p className="text-xs font-bold text-amber-700">وصلت للحد الأقصى ({VIDEO_PEOPLE_MAX} شخصاً).</p>
+                  )}
+
+                  {peopleQuery.trim() && (
+                    <div className="mt-1.5 max-h-60 overflow-y-auto rounded-2xl border border-slate-200 bg-white divide-y divide-slate-100">
+                      {peopleResults.length === 0 ? (
+                        <p className="p-3 text-xs text-slate-500">لا توجد نتائج مطابقة</p>
+                      ) : (
+                        peopleResults.map((p) => (
+                          <button
+                            key={p.key}
+                            type="button"
+                            onClick={() => addFormPerson(p.key)}
+                            className="w-full min-h-[48px] px-3 py-2 flex items-center gap-2.5 hover:bg-emerald-50 text-right cursor-pointer"
+                          >
+                            <UserPlus className="w-4 h-4 text-emerald-700 shrink-0" />
+                            <span className="min-w-0 flex-1">
+                              <span className="block text-xs sm:text-sm font-bold text-slate-900 truncate">{p.name}</span>
+                              <span className="block text-[11px] text-slate-500 truncate">
+                                {getQuadLineageName(p.key, registry.people, 4)}
+                              </span>
+                            </span>
+                          </button>
+                        ))
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
 
               {/* الظهور */}
               <div>

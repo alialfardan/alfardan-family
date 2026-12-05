@@ -2645,6 +2645,12 @@ export default function App() {
               onOpenAuthModal={() => setIsAuthModalOpen(true)}
               onShowToast={showToast}
               onBack={() => setCurrentTab('heritage')}
+              registry={registry}
+              isPrivacyRestricted={isPrivacyRestricted}
+              onSelectPerson={(key) => {
+                handleSelectPerson(key, { reveal: true, center: true });
+                setCurrentTab('tree');
+              }}
             />
           </div>
         )}

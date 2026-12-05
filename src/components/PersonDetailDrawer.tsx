@@ -37,6 +37,7 @@ import {
 import { AddEditSpouseModal } from './AddEditSpouseModal';
 import { AddEditMotherModal } from './AddEditMotherModal';
 import { PersonPhotoLightboxModal } from './PersonPhotoLightboxModal';
+import { PersonVideosSection } from './PersonVideosSection';
 
 interface PersonDetailDrawerProps {
   personKey: string;
@@ -1871,6 +1872,9 @@ function getSpouseOrdinal(index: number, isFemaleUser: boolean): string {
             </div>
           );
         })()}
+
+        {/* Linked family videos (المقاطع المرئية التي يظهر فيها الشخص) - hidden when none */}
+        <PersonVideosSection personKey={person.key} isAuthorized={isAuthorized} />
 
         {/* Linked Archival Documents & Photos Section (الوثائق المرتبطة) */}
         <div className="border border-slate-200/90 rounded-2xl p-4 bg-white shadow-2xs space-y-2.5">

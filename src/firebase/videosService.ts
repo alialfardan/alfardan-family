@@ -1,8 +1,20 @@
-import { collection, doc, onSnapshot, setDoc, deleteDoc } from 'firebase/firestore';
+import { doc, setDoc, DocumentData } from 'firebase/firestore';
 import { db, isFirestoreQuotaExhausted, tripFirestoreCircuitBreaker } from './config';
 import { FamilyVideo } from '../types/family';
+import { subscribeCollectionDelta } from './deltaSync';
 
-const FAMILY_VIDEOS_COL = collection(db, 'family_videos');
+export const VIDEO_PEOPLE_MAX = 40;
+const PERSON_KEY_RE = /^[A-Za-z0-9_-]{1,60}$/;
+
+function cleanPeople(raw: any): string[] {
+  if (!Array.isArray(raw)) return [];
+  const out: string[] = [];
+  for (const k of raw) {
+    if (typeof k === 'string' && PERSON_KEY_RE.test(k) && !out.includes(k)) out.push(k);
+    if (out.length >= VIDEO_PEOPLE_MAX) break;
+  }
+  return out;
+}
 
 function isQuotaError(err: any): boolean {
   const msg = String(err?.message || err || '');
@@ -28,6 +40,9 @@ function sanitizeVideoPayload(video: FamilyVideo): Record<string, any> {
   if (video.description !== undefined) payload.description = video.description;
   if (video.category !== undefined) payload.category = video.category;
   if (video.year !== undefined) payload.year = video.year;
+  // دائماً نكتب القائمة (حتى لو فارغة) حتى يُحذف الربط عند إزالته
+  payload.people = cleanPeople(video.people);
+  payload.deleted = false;
   return payload;
 }
 
@@ -93,52 +108,73 @@ export function extractYouTubeId(input: string): string | null {
   return null;
 }
 
+function parseVideo(data: DocumentData | undefined): FamilyVideo | null {
+  if (!data || data.deleted === true || !data.id || !data.youtubeId || !data.title) return null;
+  const v: FamilyVideo = {
+    id: String(data.id),
+    youtubeId: String(data.youtubeId),
+    title: String(data.title),
+    description: typeof data.description === 'string' ? data.description : undefined,
+    category: typeof data.category === 'string' ? data.category : undefined,
+    year: typeof data.year === 'number' ? data.year : null,
+    visibility: data.visibility === 'family' ? 'family' : 'public',
+    createdAt: typeof data.createdAt === 'number' ? data.createdAt : 0,
+    updatedAt: typeof data.updatedAt === 'number' ? data.updatedAt : 0,
+  };
+  const people = cleanPeople(data.people);
+  if (people.length) v.people = people;
+  return v;
+}
+
+// ---- مستمع واحد مشترك طوال الجلسة (صفحة المرئيات + بطاقات الأشخاص في الشجرة) ----
+// يستخدم التحميل بالفروقات: الزيارات التالية لا تقرأ إلا المقاطع التي تغيّرت.
+let videosCache: FamilyVideo[] | null = null;
+let videosStarted = false;
+const videoListeners = new Set<(videos: FamilyVideo[]) => void>();
+const videoErrorListeners = new Set<(err: any) => void>();
+
+function startVideosListener() {
+  if (videosStarted) return;
+  videosStarted = true;
+  try {
+    subscribeCollectionDelta(
+      'family_videos',
+      (docs) => {
+        const list: FamilyVideo[] = [];
+        docs.forEach((d) => {
+          const v = parseVideo(d.data);
+          if (v) list.push(v);
+        });
+        list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+        videosCache = list;
+        videoListeners.forEach((fn) => {
+          try { fn(list); } catch { /* ignore */ }
+        });
+      },
+      (err) => {
+        if (isQuotaError(err)) tripFirestoreCircuitBreaker();
+        videoErrorListeners.forEach((fn) => {
+          try { fn(err); } catch { /* ignore */ }
+        });
+      }
+    );
+  } catch (err) {
+    videosStarted = false;
+  }
+}
+
 export function subscribeToFamilyVideos(
   onUpdate: (videos: FamilyVideo[]) => void,
   onError?: (err: any) => void
 ): () => void {
-  let unsub: (() => void) | null = null;
-  try {
-    unsub = onSnapshot(
-      FAMILY_VIDEOS_COL,
-      (snapshot) => {
-        const list: FamilyVideo[] = [];
-        snapshot.forEach((docSnap) => {
-          const data = docSnap.data();
-          if (data && data.id && data.youtubeId && data.title) {
-            list.push({
-              id: String(data.id),
-              youtubeId: String(data.youtubeId),
-              title: String(data.title),
-              description: typeof data.description === 'string' ? data.description : undefined,
-              category: typeof data.category === 'string' ? data.category : undefined,
-              year: typeof data.year === 'number' ? data.year : null,
-              visibility: data.visibility === 'family' ? 'family' : 'public',
-              createdAt: typeof data.createdAt === 'number' ? data.createdAt : 0,
-              updatedAt: typeof data.updatedAt === 'number' ? data.updatedAt : 0,
-            });
-          }
-        });
-        list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-        onUpdate(list);
-      },
-      (err) => {
-        if (isQuotaError(err)) {
-          tripFirestoreCircuitBreaker();
-        }
-        if (onError) onError(err);
-      }
-    );
-    return () => {
-      if (unsub) {
-        try {
-          unsub();
-        } catch {}
-      }
-    };
-  } catch {
-    return () => {};
-  }
+  videoListeners.add(onUpdate);
+  if (onError) videoErrorListeners.add(onError);
+  startVideosListener();
+  if (videosCache) onUpdate(videosCache);
+  return () => {
+    videoListeners.delete(onUpdate);
+    if (onError) videoErrorListeners.delete(onError);
+  };
 }
 
 export async function saveFamilyVideo(video: FamilyVideo): Promise<void> {
@@ -171,7 +207,8 @@ export async function deleteFamilyVideo(id: string): Promise<void> {
     throw quotaErr;
   }
   try {
-    await deleteDoc(doc(db, 'family_videos', id));
+    // حذف ناعم: يبقى أثر صغير حتى تعرف أجهزة الزوار أن المقطع حُذف (التحميل بالفروقات)
+    await setDoc(doc(db, 'family_videos', id), { id, deleted: true, updatedAt: Date.now() });
   } catch (err: any) {
     if (isQuotaError(err)) {
       tripFirestoreCircuitBreaker();

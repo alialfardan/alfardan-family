@@ -197,6 +197,8 @@ export interface FamilyVideo {
   visibility: 'public' | 'family';
   createdAt: number;
   updatedAt: number;
+  /** مفاتيح الأشخاص الذين يظهرون في المقطع (للربط ببطاقاتهم في الشجرة) */
+  people?: string[];
 }
 
 export type ActiveTab = 'home' | 'tree' | 'record' | 'directory' | 'heritage' | 'notables' | 'videos' | 'photos' | 'doc' | 'graves' | 'about' | 'certificate' | 'contact';
