@@ -114,6 +114,83 @@ function splitForSpeech(text: string): string[] {
   return out;
 }
 
+// ───────────── الصوت الطبيعي (Google Gemini عبر خدمة Cloudflare) ─────────────
+const CLOUD_TTS_URL = 'https://alfardan-voice.alward753.workers.dev/tts';
+const CLOUD_VOICES: { id: string; voice: string; label: string }[] = [
+  { id: 'cloud:Charon', voice: 'Charon', label: '✨ صوت طبيعي — رجل' },
+  { id: 'cloud:Kore', voice: 'Kore', label: '✨ صوت طبيعي — امرأة' }
+];
+const CLOUD_CHUNK_CHARS = 900;
+const CLOUD_TIMEOUT_MS = 20000;
+const CLOUD_PAUSE_MS = 10 * 60 * 1000; // بعد انتهاء الحصة: صوت الجهاز لمدة 10 دقائق
+const SILENT_WAV = 'data:audio/wav;base64,UklGRgQCAABXQVZFZm10IBAAAAABAAEAwF0AAIC7AAACABAAZGF0YeABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=';
+
+/** يرجع اسم الصوت الطبيعي المختار، أو null إذا اختار المستخدم صوت الجهاز */
+function getCloudVoice(voiceURI: string): string | null {
+  if (!voiceURI) return CLOUD_VOICES[0].voice; // الافتراضي: الصوت الطبيعي
+  const found = CLOUD_VOICES.find(v => v.id === voiceURI);
+  return found ? found.voice : null;
+}
+
+/** يجمع الجمل القصيرة في مقاطع أطول (أقل عدد طلبات وكلام أكثر انسيابية) */
+function groupForCloud(parts: string[]): string[] {
+  const out: string[] = [];
+  let buf = '';
+  for (const p of parts) {
+    if (buf && (buf + ' ' + p).length > CLOUD_CHUNK_CHARS) {
+      out.push(buf);
+      buf = p;
+    } else {
+      buf = buf ? `${buf} ${p}` : p;
+    }
+  }
+  if (buf) out.push(buf);
+  return out;
+}
+
+const cloudAudioCache = new Map<string, string>();
+function rememberCloudAudio(key: string, url: string) {
+  cloudAudioCache.set(key, url);
+  if (cloudAudioCache.size > 40) {
+    const oldest = cloudAudioCache.keys().next().value as string;
+    const oldUrl = cloudAudioCache.get(oldest);
+    cloudAudioCache.delete(oldest);
+    if (oldUrl) URL.revokeObjectURL(oldUrl);
+  }
+}
+
+class CloudTtsError extends Error {
+  status: number;
+  constructor(status: number) {
+    super(`tts ${status}`);
+    this.status = status;
+  }
+}
+
+async function fetchCloudAudio(text: string, voice: string): Promise<string> {
+  const key = `${voice}|${text}`;
+  const hit = cloudAudioCache.get(key);
+  if (hit) return hit;
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), CLOUD_TIMEOUT_MS);
+  try {
+    const res = await fetch(CLOUD_TTS_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text, voice }),
+      signal: ctrl.signal
+    });
+    if (!res.ok) throw new CloudTtsError(res.status);
+    const blob = await res.blob();
+    if (!blob.size) throw new CloudTtsError(502);
+    const url = URL.createObjectURL(blob);
+    rememberCloudAudio(key, url);
+    return url;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 export const SmartVoiceAdvisor: React.FC<SmartVoiceAdvisorProps> = ({
   registry,
   onSelectPerson,
@@ -189,6 +266,38 @@ export const SmartVoiceAdvisor: React.FC<SmartVoiceAdvisorProps> = ({
     () => voices.find(v => v.voiceURI === settings.voiceURI) || voices[0] || null,
     [voices, settings.voiceURI]
   );
+  const usingCloudVoice = getCloudVoice(settings.voiceURI) !== null;
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const audioUnlockedRef = useRef<boolean>(false);
+  const cloudPausedUntilRef = useRef<number>(0);
+
+  const getAudio = () => {
+    if (!audioRef.current && typeof Audio !== 'undefined') {
+      audioRef.current = new Audio();
+      audioRef.current.preload = 'auto';
+    }
+    return audioRef.current;
+  };
+
+  // الجوالات (خاصة الآيفون) تمنع تشغيل الصوت إلا بعد لمسة من المستخدم:
+  // عند أول لمسة داخل المستشار نشغّل صوتاً صامتاً قصيراً لفتح القفل.
+  const unlockAudio = () => {
+    if (audioUnlockedRef.current) return;
+    const a = getAudio();
+    if (!a) return;
+    audioUnlockedRef.current = true;
+    try {
+      a.src = SILENT_WAV;
+      const p = a.play();
+      if (p && typeof p.catch === 'function') p.catch(() => { audioUnlockedRef.current = false; });
+    } catch (_) {
+      audioUnlockedRef.current = false;
+    }
+  };
+
+  useEffect(() => () => {
+    try { audioRef.current?.pause(); } catch (_) {}
+  }, []);
   const chosenVoiceRef = useRef<SpeechSynthesisVoice | null>(null);
   chosenVoiceRef.current = chosenVoice;
 
@@ -217,21 +326,109 @@ export const SmartVoiceAdvisor: React.FC<SmartVoiceAdvisorProps> = ({
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
       window.speechSynthesis.cancel();
     }
+    const a = audioRef.current;
+    if (a) {
+      try {
+        a.onended = null;
+        a.onerror = null;
+        a.pause();
+      } catch (_) {}
+    }
     setSpeakingId(null);
     setMode(prev => (prev === 'speaking' ? 'idle' : prev));
   }, []);
 
   const speak = (text: string, messageId: number | null, onDone?: () => void) => {
-    if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
-      setNotice('هذا المتصفح لا يدعم القراءة الصوتية.');
-      return;
-    }
-    const synth = window.speechSynthesis;
-    synth.cancel();
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) window.speechSynthesis.cancel();
+    try { audioRef.current?.pause(); } catch (_) {}
     const session = ++speechSessionRef.current;
     const parts = splitForSpeech(toSpeechText(text));
     if (!parts.length) return;
 
+    const cloudVoice = getCloudVoice(settingsRef.current.voiceURI);
+    const audio = getAudio();
+    if (cloudVoice && audio && Date.now() >= cloudPausedUntilRef.current) {
+      speakCloud(parts, cloudVoice, audio, session, messageId, onDone);
+      return;
+    }
+    speakDevice(parts, session, messageId, onDone);
+  };
+
+  /** الصوت الطبيعي؛ عند أي مشكلة يكمل تلقائياً بصوت الجهاز من نفس المكان */
+  const speakCloud = (
+    parts: string[],
+    voice: string,
+    audio: HTMLAudioElement,
+    session: number,
+    messageId: number | null,
+    onDone?: () => void
+  ) => {
+    const chunks = groupForCloud(parts);
+    const chunkStart: number[] = [];
+    let count = 0;
+    chunks.forEach(c => {
+      chunkStart.push(count);
+      count += parts.filter(p => c.includes(p)).length || 1;
+    });
+
+    setSpeakingId(messageId);
+    setMode('speaking');
+
+    const finish = () => {
+      if (session !== speechSessionRef.current) return;
+      setSpeakingId(null);
+      setMode('idle');
+      onDone?.();
+    };
+
+    const fallback = (fromChunk: number, err?: unknown) => {
+      if (session !== speechSessionRef.current) return;
+      if (err instanceof CloudTtsError && err.status === 429) {
+        cloudPausedUntilRef.current = Date.now() + CLOUD_PAUSE_MS;
+      }
+      const rest = parts.slice(Math.min(chunkStart[fromChunk] ?? 0, parts.length - 1));
+      speakDevice(rest.length ? rest : parts, session, messageId, onDone);
+    };
+
+    const playChunk = async (i: number) => {
+      if (session !== speechSessionRef.current) return;
+      if (i >= chunks.length) return finish();
+      let url: string;
+      try {
+        url = await fetchCloudAudio(chunks[i], voice);
+      } catch (err) {
+        return fallback(i, err);
+      }
+      if (session !== speechSessionRef.current) return;
+      // جهّز المقطع التالي أثناء تشغيل الحالي
+      if (i + 1 < chunks.length) fetchCloudAudio(chunks[i + 1], voice).catch(() => {});
+      audio.onended = () => playChunk(i + 1);
+      audio.onerror = () => fallback(i);
+      audio.src = url;
+      audio.playbackRate = settingsRef.current.slow ? 0.88 : 1;
+      try {
+        (audio as any).preservesPitch = true;
+      } catch (_) {}
+      try {
+        await audio.play();
+      } catch (err) {
+        fallback(i, err);
+      }
+    };
+
+    playChunk(0);
+  };
+
+  /** صوت الجهاز (المتصفح) — كما كان سابقاً */
+  const speakDevice = (parts: string[], session: number, messageId: number | null, onDone?: () => void) => {
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
+      setNotice('هذا المتصفح لا يدعم القراءة الصوتية.');
+      setSpeakingId(null);
+      setMode('idle');
+      return;
+    }
+    const synth = window.speechSynthesis;
+    synth.cancel();
     const voice = chosenVoiceRef.current;
     const rate = settingsRef.current.slow ? 0.82 : 0.97;
     setSpeakingId(messageId);
@@ -718,6 +915,8 @@ export const SmartVoiceAdvisor: React.FC<SmartVoiceAdvisorProps> = ({
     <section
       id="smart-voice-advisor-section"
       aria-label="المستشار الصوتي للأنساب"
+      onPointerDownCapture={unlockAudio}
+      onKeyDownCapture={unlockAudio}
       className="bg-white rounded-3xl border-2 border-amber-500/40 shadow-xl overflow-hidden font-['Readex_Pro',sans-serif]"
     >
       {/* Header */}
@@ -762,19 +961,27 @@ export const SmartVoiceAdvisor: React.FC<SmartVoiceAdvisorProps> = ({
         <div className="p-4 sm:p-5 bg-amber-50/60 border-b-2 border-amber-200 space-y-4">
           <div className="space-y-2">
             <label htmlFor="advisor-voice" className="block text-base font-bold text-slate-900">صوت المستشار</label>
-            {voices.length > 0 ? (
-              <div className="flex flex-col sm:flex-row gap-2">
+            <div className="flex flex-col sm:flex-row gap-2">
                 <select
                   id="advisor-voice"
-                  value={chosenVoice?.voiceURI || ''}
+                  value={usingCloudVoice ? (settings.voiceURI || CLOUD_VOICES[0].id) : chosenVoice?.voiceURI || ''}
                   onChange={e => updateSettings({ voiceURI: e.target.value })}
                   className="flex-1 min-w-0 min-h-[48px] px-3 bg-white border-2 border-slate-200 rounded-2xl text-base text-slate-900 focus:outline-none focus:border-emerald-600"
                 >
-                  {voices.map(v => (
-                    <option key={v.voiceURI} value={v.voiceURI}>
-                      {voiceLabel(v)}
+                  {CLOUD_VOICES.map(v => (
+                    <option key={v.id} value={v.id}>
+                      {v.label}
                     </option>
                   ))}
+                  {voices.length > 0 && (
+                    <optgroup label="أصوات الجهاز">
+                      {voices.map(v => (
+                        <option key={v.voiceURI} value={v.voiceURI}>
+                          {voiceLabel(v)}
+                        </option>
+                      ))}
+                    </optgroup>
+                  )}
                 </select>
                 <button
                   type="button"
@@ -785,10 +992,12 @@ export const SmartVoiceAdvisor: React.FC<SmartVoiceAdvisorProps> = ({
                   <span>جرّب الصوت</span>
                 </button>
               </div>
-            ) : (
-              <p className="text-sm text-slate-700">لا يوجد صوت عربي مثبت في هذا الجهاز.</p>
+            {usingCloudVoice && (
+              <p className="text-sm text-slate-600 leading-relaxed">
+                الصوت الطبيعي يحتاج إنترنت. إذا تعذّر، يكمل المستشار تلقائياً بصوت الجهاز.
+              </p>
             )}
-            {!hasNaturalVoice && (
+            {!usingCloudVoice && !hasNaturalVoice && (
               <div className="text-sm text-amber-950 bg-white border border-amber-200 rounded-2xl p-3 leading-relaxed space-y-1">
                 <div className="font-bold">لصوت أقرب إلى صوت الإنسان:</div>
                 <div>• الآيفون: الإعدادات ← تسهيلات الاستخدام ← المحتوى المنطوق ← الأصوات ← العربية ← حمّل صوت «Majed» المحسّن.</div>
