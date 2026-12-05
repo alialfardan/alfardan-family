@@ -608,6 +608,20 @@ export const FamilyExplorerView: React.FC<FamilyExplorerViewProps> = ({
               )}
             </div>
 
+            {/* Family news: a calm rotating card (admin manages it) */}
+            <div className="pt-3">
+              <FamilyNewsCard
+                isAuthorized={isAuthorized}
+                isPrivacyRestricted={isPrivacyRestricted}
+                onRequestUnlock={() => setIsFamilyPassModalOpen(true)}
+              />
+            </div>
+
+            {/* Family Instagram account + selected posts (under the news, above the two big buttons) */}
+            <div className="pt-3">
+              <FamilyInstagramCard isAuthorized={isAuthorized} />
+            </div>
+
             {/* Two big buttons: the tools open only when asked (keeps the home screen calm) */}
             <div className="pt-3 grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-2xl mx-auto w-full">
               {[
@@ -642,20 +656,6 @@ export const FamilyExplorerView: React.FC<FamilyExplorerViewProps> = ({
                   </button>
                 );
               })}
-            </div>
-
-            {/* Family news: a calm rotating card (admin manages it) */}
-            <div className="pt-3">
-              <FamilyNewsCard
-                isAuthorized={isAuthorized}
-                isPrivacyRestricted={isPrivacyRestricted}
-                onRequestUnlock={() => setIsFamilyPassModalOpen(true)}
-              />
-            </div>
-
-            {/* Family Instagram account + selected posts (open in a separate window) */}
-            <div className="pt-3">
-              <FamilyInstagramCard isAuthorized={isAuthorized} />
             </div>
           </div>
         </div>

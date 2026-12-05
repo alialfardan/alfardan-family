@@ -16,7 +16,7 @@ interface FamilyNewsCardProps {
   onRequestUnlock?: () => void;
 }
 
-const ROTATE_MS = 7000;
+const ROTATE_MS = 25000; // كل خبر يبقى 25 ثانية ثم ينزلق الخبر التالي من اليمين إلى اليسار
 const RESUME_AFTER_TOUCH_MS = 10000;
 
 const TYPE_META: Record<FamilyNewsType, { label: string; icon: React.ReactNode; chip: string; bar: string }> = {
@@ -468,6 +468,7 @@ export const FamilyNewsCard: React.FC<FamilyNewsCardProps> = ({ isAuthorized = f
   const [showAll, setShowAll] = useState(false);
   const [showAdmin, setShowAdmin] = useState(false);
   const [tick, setTick] = useState(0);
+  const [dir, setDir] = useState<1 | -1>(1); // 1: الخبر الجديد يدخل من اليمين ويتحرك لليسار
   const reducedMotion = usePrefersReducedMotion();
   const touchStartX = useRef<number | null>(null);
 
@@ -499,7 +500,10 @@ export const FamilyNewsCard: React.FC<FamilyNewsCardProps> = ({ isAuthorized = f
 
   useEffect(() => {
     if (count < 2 || paused) return;
-    const t = window.setTimeout(() => setIndex(i => (i + 1) % count), ROTATE_MS);
+    const t = window.setTimeout(() => {
+      setDir(1);
+      setIndex(i => (i + 1) % count);
+    }, ROTATE_MS);
     return () => window.clearTimeout(t);
   }, [count, paused, safeIndex, tick]);
 
@@ -517,6 +521,7 @@ export const FamilyNewsCard: React.FC<FamilyNewsCardProps> = ({ isAuthorized = f
   const go = useCallback((delta: number) => {
     if (!count) return;
     pauseByTouch();
+    setDir(delta > 0 ? 1 : -1);
     setIndex(i => (((i + delta) % count) + count) % count);
   }, [count, pauseByTouch]);
 
@@ -542,11 +547,20 @@ export const FamilyNewsCard: React.FC<FamilyNewsCardProps> = ({ isAuthorized = f
         const end = e.changedTouches[0]?.clientX;
         if (start == null || end == null) return;
         const dx = end - start;
-        if (Math.abs(dx) > 50) go(dx > 0 ? 1 : -1); // في الاتجاه العربي: السحب لليمين = التالي
+        if (Math.abs(dx) > 50) go(dx < 0 ? 1 : -1); // السحب لليسار = الخبر التالي (نفس اتجاه الحركة)
       }}
     >
       {/* شريط ملون رفيع حسب نوع الخبر */}
-      <div className={`h-1.5 ${meta ? meta.bar : 'bg-amber-300'} transition-colors duration-500`} />
+      <div className={`relative h-1.5 ${meta ? meta.bar : 'bg-amber-300'} transition-colors duration-500`}>
+        {/* شريط يمتلئ خلال 25 ثانية ليعرف الزائر متى يأتي الخبر التالي */}
+        {count > 1 && !paused && !reducedMotion && (
+          <div
+            key={`${safeIndex}-${tick}`}
+            className="absolute inset-y-0 right-0 bg-emerald-900/40"
+            style={{ animation: `newsProgress ${ROTATE_MS}ms linear forwards` }}
+          />
+        )}
+      </div>
 
       <div className="flex items-center gap-2 px-4 pt-3">
         <Newspaper className="w-5 h-5 text-emerald-800 flex-shrink-0" />
@@ -571,11 +585,11 @@ export const FamilyNewsCard: React.FC<FamilyNewsCardProps> = ({ isAuthorized = f
         )}
       </div>
 
-      <div className="px-4 pt-2 pb-3">
+      <div className="px-4 pt-2 pb-3 overflow-hidden">
         {current ? (
           <div
             key={current.id}
-            className={reducedMotion ? '' : 'animate-[newsFade_.45s_ease-out]'}
+            style={reducedMotion ? undefined : { animation: `${dir === 1 ? 'newsSlideFromRight' : 'newsSlideFromLeft'} .6s cubic-bezier(.22,.8,.3,1)` }}
             aria-live={paused ? 'polite' : 'off'}
             aria-atomic="true"
           >
@@ -636,7 +650,7 @@ export const FamilyNewsCard: React.FC<FamilyNewsCardProps> = ({ isAuthorized = f
         </div>
       )}
 
-      <style>{`@keyframes newsFade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}`}</style>
+      <style>{`@keyframes newsSlideFromRight{from{opacity:0;transform:translateX(60%)}to{opacity:1;transform:none}}@keyframes newsSlideFromLeft{from{opacity:0;transform:translateX(-60%)}to{opacity:1;transform:none}}@keyframes newsProgress{from{width:0}to{width:100%}}`}</style>
 
       {showAll && (
         <Sheet title="كل الأخبار" onClose={() => setShowAll(false)}>

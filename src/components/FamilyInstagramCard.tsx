@@ -312,24 +312,24 @@ export const FamilyInstagramCard: React.FC<{ isAuthorized?: boolean }> = ({ isAu
   useEffect(() => subscribePosts(setPosts), []);
 
   return (
-    <section dir="rtl" aria-label="حساب العائلة على إنستغرام" className="max-w-2xl mx-auto w-full bg-white/95 border-2 border-amber-200 rounded-3xl shadow-sm p-3 sm:p-4 text-right">
-      <div className="flex items-center gap-3">
-        <span className={`w-14 h-14 rounded-2xl flex items-center justify-center flex-shrink-0 text-white shadow ${IG_GRADIENT}`}>
+    <section dir="rtl" aria-label="حساب العائلة على إنستغرام" className="relative max-w-2xl mx-auto w-full bg-white/95 border-2 border-amber-200 rounded-3xl shadow-sm p-3 sm:p-4 text-right">
+      {isAuthorized && (
+        <button
+          type="button"
+          onClick={() => setView('admin')}
+          className="absolute top-3 left-3 min-h-[44px] px-3 rounded-2xl text-sm font-bold bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 flex items-center gap-1"
+        >
+          <Pencil className="w-4 h-4" /> إدارة
+        </button>
+      )}
+
+      {/* الشعار + «تابعونا» + اسم الحساب في المنتصف */}
+      <div className="flex flex-col items-center text-center gap-1.5 pt-1">
+        <span className={`w-14 h-14 rounded-2xl flex items-center justify-center text-white shadow ${IG_GRADIENT}`}>
           <InstagramGlyph className="w-8 h-8" />
         </span>
-        <div className="flex-1 min-w-0">
-          <h2 className="text-lg font-extrabold text-slate-900 font-['Alexandria']">تابعونا على إنستغرام</h2>
-          <p className="text-sm text-slate-600 truncate" dir="ltr" style={{ textAlign: 'right' }}>@{INSTAGRAM_USERNAME}</p>
-        </div>
-        {isAuthorized && (
-          <button
-            type="button"
-            onClick={() => setView('admin')}
-            className="min-h-[44px] px-3 rounded-2xl text-sm font-bold bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 flex items-center gap-1 flex-shrink-0"
-          >
-            <Pencil className="w-4 h-4" /> إدارة
-          </button>
-        )}
+        <h2 className="text-lg font-extrabold text-slate-900 font-['Alexandria']">تابعونا على إنستغرام</h2>
+        <p className="text-sm text-slate-600" dir="ltr">@{INSTAGRAM_USERNAME}</p>
       </div>
 
       <div className={`mt-3 grid gap-2 ${posts.length > 0 ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1'}`}>
