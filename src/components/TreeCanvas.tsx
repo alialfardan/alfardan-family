@@ -11,7 +11,7 @@ import {
   resolveMainFardanKey
 } from '../data/treeManager';
 import { ZoomIn, ZoomOut, RotateCcw, Target, Maximize2, Minimize2, Plus, Search, X, Users, Eye, EyeOff } from 'lucide-react';
-import { MemberAvatar, sanitizeAvatarUrl, markAvatarUrlFailed } from './MemberAvatar';
+import { MemberAvatar, sanitizeAvatarUrl, markAvatarUrlFailed, getSilhouetteDataUri } from './MemberAvatar';
 
 interface TreeCanvasProps {
   registry: FamilyTreeProcessed;
@@ -942,19 +942,16 @@ export const TreeCanvas: React.FC<TreeCanvasProps> = ({
                       stroke={isSibtLineage ? (isFemale ? '#fda4af' : '#5eead4') : isFemale ? '#fbcfe8' : branchInfo.border}
                       strokeWidth={1}
                     />
-                    {/* Always render initial letter in case image fails to load or is not present */}
-                    <text
-                      x="0"
-                      y="1"
-                      textAnchor="middle"
-                      dominantBaseline="central"
-                      fill={isSibtLineage ? (isFemale ? '#e11d48' : '#0f766e') : isFemale ? '#e11d48' : branchInfo.accent}
-                      fontSize="12"
-                      fontWeight="700"
-                      className="font-['Alexandria']"
-                    >
-                      {getArabicInitial(person.name)}
-                    </text>
+                    {/* Default silhouette (man / woman) shown when there is no photo or the photo fails to load */}
+                    <image
+                      href={getSilhouetteDataUri(isFemale ? 'f' : 'm')}
+                      x={-NODE_AVATAR_RADIUS}
+                      y={-NODE_AVATAR_RADIUS}
+                      width={NODE_AVATAR_RADIUS * 2}
+                      height={NODE_AVATAR_RADIUS * 2}
+                      clipPath="url(#avatar-clip)"
+                      preserveAspectRatio="xMidYMid slice"
+                    />
                     {(() => {
                       const safeNodePhoto = sanitizeAvatarUrl(person.photo, person.key);
                       if (!safeNodePhoto) return null;

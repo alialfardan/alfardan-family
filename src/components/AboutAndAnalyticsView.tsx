@@ -1,6 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { FamilyTreeProcessed, ProcessedPerson } from '../types/family';
 import { BRANCH_COLORS, getArabicInitial, getQuadLineageName, normalizeArabic, standardizeArabicSpelling } from '../data/treeManager';
+import { MemberAvatar, getSilhouetteDataUri } from './MemberAvatar';
 import {
   BarChart3,
   Users,
@@ -1308,8 +1309,8 @@ export const AboutAndAnalyticsView: React.FC<AboutAndAnalyticsViewProps> = ({
                           className="flex items-center justify-between p-3.5 bg-rose-50/60 border border-rose-200/80 rounded-2xl text-xs gap-3 hover:bg-rose-50 transition-colors"
                         >
                           <div className="flex items-center gap-3 min-w-0">
-                            <div className="w-9 h-9 rounded-xl bg-rose-200 text-rose-800 flex items-center justify-center font-bold text-xs flex-shrink-0">
-                              {getArabicInitial(item.name)}
+                            <div className="w-9 h-9 rounded-xl bg-rose-200 text-rose-800 flex items-center justify-center font-bold text-xs flex-shrink-0 overflow-hidden">
+                              <MemberAvatar src={item.photo} personKey={item.key} name={item.name} gender={item.gender} />
                             </div>
                             <div className="min-w-0">
                               <span className="font-bold text-slate-900 text-sm block truncate">
@@ -1407,7 +1408,7 @@ export const AboutAndAnalyticsView: React.FC<AboutAndAnalyticsViewProps> = ({
                                 border: `1.5px solid ${branchInfo.border}`
                               }}
                             >
-                              <span className="font-['Alexandria']">{getArabicInitial(item.name)}</span>
+                              <img src={getSilhouetteDataUri(item.gender)} alt="" className="absolute inset-0 w-full h-full object-cover" />
                               {item.photo && (
                                 <img
                                   src={item.photo}

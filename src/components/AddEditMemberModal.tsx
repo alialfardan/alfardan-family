@@ -4,7 +4,7 @@ import { normalizeArabic, getArabicInitial, getQuadLineageName } from '../data/t
 import { X, Search, Camera, Trash, UserPlus, Check, Sparkles, Heart } from 'lucide-react';
 import { FaceCropModal } from './FaceCropModal';
 import { fastCompressAvatar } from '../utils/imageDownload';
-import { sanitizeAvatarUrl, markAvatarUrlFailed, clearFailedAvatarUrl } from './MemberAvatar';
+import { sanitizeAvatarUrl, markAvatarUrlFailed, clearFailedAvatarUrl, getSilhouetteDataUri } from './MemberAvatar';
 
 interface AddEditMemberModalProps {
   isOpen: boolean;
@@ -507,7 +507,7 @@ export const AddEditMemberModal: React.FC<AddEditMemberModalProps> = ({
                     }}
                   />
                 ) : (
-                  <span>{name.trim() ? getArabicInitial(name) : '؟'}</span>
+                  <img src={getSilhouetteDataUri(gender)} alt="صورة افتراضية" className="w-full h-full object-cover" />
                 )}
               </div>
 

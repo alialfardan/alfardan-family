@@ -8,7 +8,7 @@ import {
   getGraveMapLink,
   computeAgeAtDeath,
 } from '../data/treeManager';
-import { MemberAvatar } from './MemberAvatar';
+import { MemberAvatar, getSilhouetteDataUri } from './MemberAvatar';
 import { Search, X, Camera, Image as ImageIcon, ZoomIn } from 'lucide-react';
 import { isLazyGraveUrl, loadGravePhoto, deleteGravePhoto, parseGraveUrl, saveGravePhoto } from '../firebase/gravePhotoStore';
 
@@ -735,7 +735,7 @@ export const FamilyGravesView: React.FC<FamilyGravesViewProps> = ({
                           }}
                         >
                           {isRestrictedFemale ? (
-                            <span>{getArabicInitial(person.name)}</span>
+                            <img src={getSilhouetteDataUri('f')} alt="" className="w-full h-full object-cover" />
                           ) : (
                             <MemberAvatar
                               src={person.photo}
@@ -965,7 +965,7 @@ export const FamilyGravesView: React.FC<FamilyGravesViewProps> = ({
                     }}
                   >
                     {isRestrictedFemale ? (
-                      <span>{getArabicInitial(person.name)}</span>
+                      <img src={getSilhouetteDataUri('f')} alt="" className="w-full h-full object-cover" />
                     ) : (
                       <MemberAvatar
                         src={person.photo}

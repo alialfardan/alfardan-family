@@ -1,6 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { ProcessedPerson, FamilyTreeProcessed, MotherInfo } from '../types/family';
 import { BRANCH_COLORS, getArabicInitial, getQuadLineageName, normalizeArabic } from '../data/treeManager';
+import { MemberAvatar } from './MemberAvatar';
 import { X, Search, Heart, User, Sparkles, Check, ChevronDown } from 'lucide-react';
 
 interface AddEditMotherModalProps {
@@ -221,8 +222,8 @@ export const AddEditMotherModal: React.FC<AddEditMotherModalProps> = ({
               {selectedDaughter ? (
                 <div className="p-3 bg-emerald-50 border border-emerald-300 rounded-2xl flex items-center justify-between gap-3">
                   <div className="flex items-center gap-2.5 min-w-0">
-                    <div className="w-8 h-8 rounded-lg bg-emerald-700 text-white flex items-center justify-center font-bold text-xs flex-shrink-0">
-                      {getArabicInitial(selectedDaughter.name)}
+                    <div className="w-8 h-8 rounded-lg bg-emerald-700 text-white flex items-center justify-center font-bold text-xs flex-shrink-0 overflow-hidden">
+                      <MemberAvatar src={selectedDaughter.photo} personKey={selectedDaughter.key} name={selectedDaughter.name} gender={selectedDaughter.gender} />
                     </div>
                     <div className="min-w-0">
                       <h4 className="text-xs font-bold text-emerald-950 truncate">
@@ -289,10 +290,10 @@ export const AddEditMotherModal: React.FC<AddEditMotherModalProps> = ({
                             >
                               <div className="flex items-center gap-2 min-w-0">
                                 <div
-                                  className="w-6 h-6 rounded-md flex items-center justify-center font-bold text-[10px] flex-shrink-0"
+                                  className="w-6 h-6 rounded-md flex items-center justify-center font-bold text-[10px] flex-shrink-0 overflow-hidden"
                                   style={{ backgroundColor: branch.bg, color: branch.accent }}
                                 >
-                                  {getArabicInitial(d.name)}
+                                  <MemberAvatar src={d.photo} personKey={d.key} name={d.name} gender={d.gender} />
                                 </div>
                                 <div className="min-w-0">
                                   <p className="text-xs font-bold text-slate-900 group-hover:text-emerald-900 truncate">

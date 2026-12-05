@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect, useMemo, useCallback } from 'react';
 import { FamilyTreeProcessed, ProcessedPerson } from '../types/family';
 import { searchFamilyMembers, getQuadLineageName, getArabicInitial, BRANCH_COLORS } from '../data/treeManager';
+import { MemberAvatar } from './MemberAvatar';
 import {
   askAdvisorInConversation,
   toSpeechText,
@@ -998,10 +999,10 @@ export const SmartVoiceAdvisor: React.FC<SmartVoiceAdvisorProps> = ({
                   return (
                     <div key={`pick-${p.key}`} className="flex items-center gap-2 p-2 bg-white border border-slate-200 rounded-2xl">
                       <span
-                        className="w-9 h-9 rounded-full flex items-center justify-center text-sm font-bold flex-shrink-0"
+                        className="w-9 h-9 rounded-full flex items-center justify-center text-sm font-bold flex-shrink-0 overflow-hidden"
                         style={{ backgroundColor: color.bg, color: color.accent }}
                       >
-                        {getArabicInitial(p.name)}
+                        <MemberAvatar src={p.photo} personKey={p.key} name={p.name} gender={p.gender} />
                       </span>
                       <div className="flex-1 min-w-0">
                         <div className="text-base font-bold text-slate-900 break-words">{quad}</div>

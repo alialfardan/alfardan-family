@@ -530,10 +530,10 @@ export const KinshipFinder: React.FC<KinshipFinderProps> = ({
                           >
                             <div className="flex items-center gap-2.5 min-w-0">
                               <div
-                                className="w-7 h-7 rounded-lg flex items-center justify-center font-bold text-xs flex-shrink-0"
+                                className="w-7 h-7 rounded-lg flex items-center justify-center font-bold text-xs flex-shrink-0 overflow-hidden"
                                 style={{ backgroundColor: branch.bg, color: branch.accent }}
                               >
-                                {getArabicInitial(person.name)}
+                                <MemberAvatar src={person.photo} personKey={person.key} name={person.name} gender={person.gender} />
                               </div>
                               <div className="min-w-0">
                                 <p className="font-naskh text-sm font-bold text-slate-900 group-hover:text-emerald-900 truncate">
@@ -682,10 +682,10 @@ export const KinshipFinder: React.FC<KinshipFinderProps> = ({
                           >
                             <div className="flex items-center gap-2.5 min-w-0">
                               <div
-                                className="w-7 h-7 rounded-lg flex items-center justify-center font-bold text-xs flex-shrink-0"
+                                className="w-7 h-7 rounded-lg flex items-center justify-center font-bold text-xs flex-shrink-0 overflow-hidden"
                                 style={{ backgroundColor: branch.bg, color: branch.accent }}
                               >
-                                {getArabicInitial(person.name)}
+                                <MemberAvatar src={person.photo} personKey={person.key} name={person.name} gender={person.gender} />
                               </div>
                               <div className="min-w-0">
                                 <p className="font-naskh text-sm font-bold text-slate-900 group-hover:text-amber-900 truncate">

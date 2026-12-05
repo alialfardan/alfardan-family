@@ -1532,7 +1532,7 @@ function getSpouseOrdinal(index: number, isFemaleUser: boolean): string {
                             src={spousePerson?.photo}
                             personKey={spousePerson?.key}
                             name={sp.name}
-                            gender={spousePerson?.gender}
+                            gender={spousePerson?.gender ?? (person.gender === 'f' ? 'm' : 'f')}
                           />
                         </div>
 
