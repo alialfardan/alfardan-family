@@ -33,6 +33,8 @@ import {
 } from 'lucide-react';
 import { KinshipFinder } from './KinshipFinder';
 import { SmartVoiceAdvisor } from './SmartVoiceAdvisor';
+import { FamilyNewsCard } from './FamilyNewsCard';
+import { FamilyInstagramCard } from './FamilyInstagramCard';
 import { InstallAppButton } from './InstallAppButton';
 import { TermsOfUseModal } from './TermsOfUseModal';
 
@@ -640,6 +642,20 @@ export const FamilyExplorerView: React.FC<FamilyExplorerViewProps> = ({
                   </button>
                 );
               })}
+            </div>
+
+            {/* Family news: a calm rotating card (admin manages it) */}
+            <div className="pt-3">
+              <FamilyNewsCard
+                isAuthorized={isAuthorized}
+                isPrivacyRestricted={isPrivacyRestricted}
+                onRequestUnlock={() => setIsFamilyPassModalOpen(true)}
+              />
+            </div>
+
+            {/* Family Instagram account + selected posts (open in a separate window) */}
+            <div className="pt-3">
+              <FamilyInstagramCard isAuthorized={isAuthorized} />
             </div>
           </div>
         </div>
