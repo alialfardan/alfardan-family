@@ -2205,6 +2205,28 @@ export default function App() {
 
   // Save and Commit All Photos & Data to Project Files and Push Directly to GitHub via GitHub REST API
   const handleSaveForPublish = async () => {
+    // الموقع الرسمي (GitHub Pages) لا يملك خادماً: التعديلات تُحفظ مباشرة في Firestore،
+    // ونسخة GitHub الاحتياطية تُؤخذ تلقائياً كل يوم عبر GitHub Actions.
+    if (isStaticProductionHost()) {
+      setIsSavingForPublish(true);
+      try {
+        const result = await syncFamilyStateToCloud({
+          ...familyState,
+          members: deduplicateMembers(familyState.members || [])
+        });
+        if (result === 'TIMEOUT_OR_BACKOFF') {
+          showToast('⏳ الاتصال بطيء — التعديلات محفوظة على الجهاز وتكتمل في الخلفية، أبقِ الموقع مفتوحاً', 'info');
+        } else {
+          setHasUnsavedServerChanges(false);
+          showToast('✓ التعديلات محفوظة في قاعدة البيانات ويراها الجميع الآن. والنسخة الاحتياطية في GitHub تُحدَّث تلقائياً كل يوم', 'success');
+        }
+      } catch (err: any) {
+        showToast(`تعذّر الحفظ في قاعدة البيانات الآن: ${err?.message || 'تحقق من الاتصال وحاول مجدداً'}`, 'warning');
+      } finally {
+        setIsSavingForPublish(false);
+      }
+      return;
+    }
     setIsSavingForPublish(true);
     showToast('⏳ جاري تحويل الصور ورفع التعديلات فعلياً إلى GitHub...', 'info');
     try {

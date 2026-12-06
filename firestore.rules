@@ -35,6 +35,10 @@ service cloud.firestore {
       allow read: if true;
       allow write: if isAdmin();
     }
+    match /grave_photos/{docId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
 
     match /{other=**} {
       allow read, write: if isAdmin();

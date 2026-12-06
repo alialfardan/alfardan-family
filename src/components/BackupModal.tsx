@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { X, Download, Upload, RotateCcw, ShieldCheck, Github, Globe, CheckCircle2, AlertCircle, Loader2, KeyRound } from 'lucide-react';
 import { FamilyState } from '../types/family';
-import { apiFetch, getAuthHeaders } from '../utils/apiClient';
+import { apiFetch, getAuthHeaders, isStaticProductionHost } from '../utils/apiClient';
 import { RAW_TREE, deduplicateMembers } from '../data/treeManager';
 
 export const GITHUB_PAT_STORAGE_KEY = 'fardan_github_pat';
@@ -39,8 +39,10 @@ export const BackupModal: React.FC<BackupModalProps> = ({
   const [pushedFilesList, setPushedFilesList] = useState<string[]>([]);
   const [statusMessage, setStatusMessage] = useState<{ text: string; type: 'success' | 'error' | 'info' } | null>(null);
 
+  const onStaticHost = isStaticProductionHost();
+
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen || onStaticHost) return;
     let storedToken = '';
     try {
       storedToken = localStorage.getItem(GITHUB_PAT_STORAGE_KEY) || '';
@@ -75,7 +77,7 @@ export const BackupModal: React.FC<BackupModalProps> = ({
         }
       })
       .catch(() => {});
-  }, [isOpen]);
+  }, [isOpen, onStaticHost]);
 
   const executeGitHubPublish = async (explicitToken?: string) => {
     let activeToken = explicitToken?.trim() || '';
@@ -217,7 +219,7 @@ export const BackupModal: React.FC<BackupModalProps> = ({
                 )}
               </div>
 
-              {unpushedCount > 0 ? (
+              {onStaticHost ? null : unpushedCount > 0 ? (
                 <div className="mt-1.5 p-2 bg-amber-500/15 border border-amber-400/30 rounded-xl text-amber-200">
                   <span className="font-bold block">
                     ⚠️ يوجد {unpushedCount} ملف معدل بانتظار الرفع إلى GitHub:
@@ -235,7 +237,13 @@ export const BackupModal: React.FC<BackupModalProps> = ({
               )}
             </div>
 
-            {/* Token Status & Input / Direct Push Button */}
+            {onStaticHost ? (
+              <div className="p-3 bg-emerald-500/10 border border-emerald-400/30 rounded-xl text-[11px] text-emerald-100 leading-relaxed space-y-1">
+                <span className="font-bold block text-emerald-300">✓ لا حاجة لرفع يدوي على الموقع الرسمي</span>
+                <span className="block">كل تعديل يُحفظ مباشرة في قاعدة البيانات ويراه الجميع فوراً.</span>
+                <span className="block">وتُؤخذ نسخة احتياطية من الشجرة إلى GitHub تلقائياً كل يوم.</span>
+              </div>
+            ) : (
             <div className="pt-1 space-y-2.5">
               <div className="flex items-center justify-between text-[11px]">
                 <span className="text-slate-300 flex items-center gap-1">
@@ -342,6 +350,7 @@ export const BackupModal: React.FC<BackupModalProps> = ({
                 </div>
               )}
             </div>
+            )}
           </div>
 
           <div className="space-y-2.5 pt-1">
