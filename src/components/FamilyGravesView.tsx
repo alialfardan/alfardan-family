@@ -558,9 +558,14 @@ export const FamilyGravesView: React.FC<FamilyGravesViewProps> = ({
       });
       if (dataUrl) {
         // تُحفظ في مجموعة مستقلة (grave_photos) بمقاس 800 بكسل، ولا تُحمَّل إلا عند ظهورها على الشاشة
-        const graveUrl = await saveGravePhoto(editingPerson.key, dataUrl);
+        const { url: graveUrl, queued } = await saveGravePhoto(editingPerson.key, dataUrl);
         onUpdateDeathRecord(editingPerson.key, { graveImageUrl: graveUrl });
-        setGraveUploadMsg({ ok: true, text: '✓ تم رفع صورة القبر' });
+        setGraveUploadMsg({
+          ok: true,
+          text: queued
+            ? '✓ حُفظت الصورة، والرفع يكتمل في الخلفية (الاتصال بطيء). لا تحذفها وأبقِ الموقع مفتوحاً قليلاً.'
+            : '✓ تم رفع صورة القبر'
+        });
       }
     } catch (err: any) {
       setGraveUploadMsg({ ok: false, text: `تعذّر رفع الصورة: ${err?.code || err?.message || 'خطأ غير معروف'}` });

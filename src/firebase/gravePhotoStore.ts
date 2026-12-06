@@ -75,7 +75,14 @@ export async function compressGravePhoto(rawDataUrl: string): Promise<string> {
 const memCache = new Map<string, { v: number; dataUrl: string }>();
 const inflight = new Map<string, Promise<string | null>>();
 
-export async function saveGravePhoto(personKey: string, rawDataUrl: string): Promise<string> {
+const SAVE_WAIT_MS = 25_000;
+
+/**
+ * يحفظ الصورة ويعيد رابطها.
+ * queued = true: الصورة محفوظة على الجهاز وما زالت تُرفع في الخلفية (الاتصال بطيء)،
+ * وسيكتمل رفعها تلقائياً حتى لو أُغلقت الصفحة وفُتحت لاحقاً من نفس الجهاز.
+ */
+export async function saveGravePhoto(personKey: string, rawDataUrl: string): Promise<{ url: string; queued: boolean }> {
   if (isFirestoreQuotaExhausted()) throw new Error('تم تجاوز الحصة اليومية، حاول لاحقاً');
   const dataUrl = await compressGravePhoto(rawDataUrl);
   if (dataUrl.length > HARD_LIMIT_CHARS) {
@@ -84,14 +91,22 @@ export async function saveGravePhoto(personKey: string, rawDataUrl: string): Pro
     throw err;
   }
   const v = Date.now();
-  try {
-    await setDoc(doc(db, COL, personKey), { key: personKey, dataUrl, v, updatedAt: v });
-  } catch (err: any) {
+  const write = setDoc(doc(db, COL, personKey), { key: personKey, dataUrl, v, updatedAt: v });
+  write.catch((err: any) => {
     if (isQuotaError(err)) tripFirestoreCircuitBreaker();
+  });
+  let queued = false;
+  try {
+    const res = await Promise.race([
+      write.then(() => 'ok' as const),
+      new Promise<'slow'>(r => setTimeout(() => r('slow'), SAVE_WAIT_MS))
+    ]);
+    queued = res === 'slow';
+  } catch (err: any) {
     throw err;
   }
   memCache.set(personKey, { v, dataUrl });
-  return buildGraveUrl(personKey, v);
+  return { url: buildGraveUrl(personKey, v), queued };
 }
 
 export async function deleteGravePhoto(personKey: string): Promise<void> {

@@ -387,6 +387,10 @@ export async function syncContactInfoToCloud(info: ContactInfo): Promise<void> {
 
 let pendingCloudWriteTimer: ReturnType<typeof setTimeout> | null = null;
 let latestPendingState: FamilyState | null = null;
+// كتابة واحدة فقط في الطريق: إذا جاءت تعديلات أثناءها تُدمج وتُرسل آخر نسخة بعد انتهائها
+// (يمنع تراكم عشرات النسخ الكاملة من الشجرة في طابور الرفع عند رفع صور كثيرة متتالية)
+let cloudWriteInFlight: Promise<unknown> | null = null;
+let cloudRerunAfterFlight = false;
 const STATE_PAYLOAD_KEYS = [
   'members', 'photos', 'over', 'removed', 'spouses', 'mothers',
   'archivalPhotos', 'notableFigures', 'contactInfo', 'privacyModeEnabled',
@@ -442,6 +446,12 @@ export async function syncFamilyStateToCloud(state: FamilyState): Promise<void |
       pendingCloudWriteTimer = null;
       const targetState = latestPendingState;
       if (!targetState) {
+        resolve();
+        return;
+      }
+      if (cloudWriteInFlight) {
+        // سيتم إرسال آخر نسخة تلقائياً بعد انتهاء الكتابة الحالية
+        cloudRerunAfterFlight = true;
         resolve();
         return;
       }
@@ -543,8 +553,18 @@ export async function syncFamilyStateToCloud(state: FamilyState): Promise<void |
             tripFirestoreCircuitBreaker();
           }
         });
+        const flight = writePromise
+          .catch(() => {})
+          .finally(() => {
+            if (cloudWriteInFlight === flight) cloudWriteInFlight = null;
+            if (cloudRerunAfterFlight) {
+              cloudRerunAfterFlight = false;
+              if (latestPendingState) syncFamilyStateToCloud(latestPendingState).catch(() => {});
+            }
+          });
+        cloudWriteInFlight = flight;
         const timeoutPromise = new Promise<'TIMEOUT_OR_BACKOFF'>((resolveTimeout) =>
-          setTimeout(() => resolveTimeout('TIMEOUT_OR_BACKOFF'), 15000)
+          setTimeout(() => resolveTimeout('TIMEOUT_OR_BACKOFF'), 30000)
         );
 
         const raceResult = await Promise.race([writePromise, timeoutPromise]);
