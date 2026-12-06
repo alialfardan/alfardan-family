@@ -8,6 +8,7 @@ import {
   formatPersonDisplayName,
   formatFemaleInfoDisplayName
 } from '../data/kinshipAnalyzer';
+import { createKinshipEngine, kinshipAnswerToText, KinRelation } from '../data/kinshipEngine';
 import {
   Users,
   Search,
@@ -174,6 +175,26 @@ export const KinshipFinder: React.FC<KinshipFinderProps> = ({
     return analyzeKinship(keyA, keyB, registry.people, isPrivacyRestricted);
   }, [keyA, keyB, registry, isPrivacyRestricted]);
 
+  // المحرك الجديد: يمر عبر الأب والأم والأزواج (قراءة فقط)
+  const kinEngine = useMemo(
+    () => createKinshipEngine(registry.people, isPrivacyRestricted),
+    [registry, isPrivacyRestricted]
+  );
+  const kinAnswer = useMemo(() => {
+    if (!keyA || !keyB) return null;
+    try {
+      return kinEngine.analyze(keyA, keyB);
+    } catch (_) {
+      return null;
+    }
+  }, [kinEngine, keyA, keyB]);
+  const [openHow, setOpenHow] = useState<number | null>(0);
+  const [showDistant, setShowDistant] = useState(false);
+  useEffect(() => {
+    setOpenHow(0);
+    setShowDistant(false);
+  }, [keyA, keyB]);
+
   const personA = keyA ? registry.people.get(keyA) : null;
   const personB = keyB ? registry.people.get(keyB) : null;
 
@@ -214,7 +235,8 @@ export const KinshipFinder: React.FC<KinshipFinderProps> = ({
   const handleCopyKinshipSummary = () => {
     if (!kinshipResult || !personA || !personB) return;
     const lines: string[] = [];
-    lines.push(`صلة النسب والقرابة: «${kinshipResult.personADisplayName}» هو «${kinshipResult.relationshipTitle}» لـ «${kinshipResult.personBDisplayName}».`);
+    if (kinAnswer) lines.push(`صلة القرابة: ${kinshipAnswerToText(kinAnswer)}`);
+    lines.push(`من جهة الأب فقط: «${kinshipResult.personADisplayName}» ${kinshipResult.personA.gender === 'f' ? 'هي' : 'هو'} «${kinshipResult.relationshipTitle}» لـ «${kinshipResult.personBDisplayName}».`);
     lines.push(`• الجد المشترك: ${kinshipResult.paternalAnalysis.commonAncestorConciseLine}`);
     if (kinshipResult.paternalAnalysis.branchingPointConciseLine) {
       lines.push(`• نقطة التفرع: ${kinshipResult.paternalAnalysis.branchingPointConciseLine}`);
@@ -248,16 +270,9 @@ export const KinshipFinder: React.FC<KinshipFinderProps> = ({
     }
 
     window.speechSynthesis.cancel();
-    let spoken = `صلة النسب والقرابة: ${kinshipResult.personADisplayName} هو ${kinshipResult.relationshipTitle} لـ ${kinshipResult.personBDisplayName}. ${kinshipResult.narrativeExplanation}`;
-    if (kinshipResult.paternalAnalysis.branchingPointConciseLine) {
-      spoken += ` ${kinshipResult.paternalAnalysis.branchingPointConciseLine}`;
-    }
-    if (kinshipResult.maternalKinship.hasMaternalRelation) {
-      spoken += ` ومن جهة الأمهات: ${kinshipResult.maternalKinship.maternalConciseSummary}`;
-    }
-    if (kinshipResult.inLawKinship.hasInLawRelation) {
-      spoken += ` ومن جهة المصاهرة: ${kinshipResult.inLawKinship.spousalExplanation}`;
-    }
+    let spoken = kinAnswer
+      ? `صلة القرابة: ${kinshipAnswerToText(kinAnswer)}`
+      : `صلة النسب والقرابة: ${kinshipResult.personADisplayName} ${kinshipResult.personA.gender === 'f' ? 'هي' : 'هو'} ${kinshipResult.relationshipTitle} لـ ${kinshipResult.personBDisplayName}. ${kinshipResult.narrativeExplanation}`;
 
     const utterance = new SpeechSynthesisUtterance(spoken.replace(/[«»"•⬅⟶⟵]/g, ' '));
     utterance.lang = 'ar-SA';
@@ -731,6 +746,115 @@ export const KinshipFinder: React.FC<KinshipFinderProps> = ({
         ) : kinshipResult ? (
           <div className="space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-300">
             {/* ========================================================================= */}
+            {/* 0. الخلاصة من كل الجهات (المحرك الجديد: الأب + الأم + المصاهرة) */}
+            {/* ========================================================================= */}
+            {kinAnswer && (
+              <div className="bg-white border-2 border-emerald-700 rounded-3xl p-4 sm:p-6 shadow-md space-y-4" dir="rtl">
+                <div className="flex items-center gap-2 text-emerald-900">
+                  <Sparkles className="w-5 h-5 flex-shrink-0" />
+                  <span className="font-bold text-sm sm:text-base">الخلاصة: صلة القرابة من كل الجهات</span>
+                </div>
+
+                {kinAnswer.same ? (
+                  <p className="font-naskh text-xl font-bold text-slate-800">اخترت نفس الشخص في الخانتين.</p>
+                ) : kinAnswer.relations.length === 0 ? (
+                  <p className="font-naskh text-lg font-semibold text-slate-700 leading-relaxed">
+                    لم نجد قرابة دم أو مصاهرة مباشرة مسجلة في الشجرة بين الشخصين.
+                  </p>
+                ) : (
+                  (() => {
+                    const rels = kinAnswer.relations;
+                    const main = rels[0];
+                    const others = rels.slice(1).filter(r => !r.distant);
+                    const distant = rels.slice(1).filter(r => r.distant).slice(0, 6);
+                    const renderHow = (r: KinRelation, i: number) => (
+                      <div className="mt-2">
+                        <button
+                          onClick={() => setOpenHow(openHow === i ? null : i)}
+                          className="inline-flex items-center gap-1 min-h-[44px] px-3 text-sm font-bold text-emerald-800 hover:text-emerald-950 cursor-pointer"
+                        >
+                          {openHow === i ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+                          <span>كيف؟</span>
+                        </button>
+                        {openHow === i && (
+                          <ul className="space-y-1.5 bg-slate-50 border border-slate-200 rounded-2xl p-3 text-sm sm:text-base text-slate-700 leading-loose break-words">
+                            {r.how.map((h, j) => (
+                              <li key={j}>{renderHighlightedText(h)}</li>
+                            ))}
+                          </ul>
+                        )}
+                      </div>
+                    );
+                    return (
+                      <div className="space-y-4">
+                        <div className="bg-emerald-50/70 border border-emerald-200 rounded-2xl p-4">
+                          <p className="font-naskh text-xl sm:text-3xl font-bold text-slate-900 leading-relaxed break-words">
+                            {renderHighlightedText(main.sentence)}
+                          </p>
+                          {main.reverse && (
+                            <p className="mt-2 text-base sm:text-lg text-slate-600 leading-relaxed break-words">
+                              وبالعكس: {renderHighlightedText(main.reverse)}
+                            </p>
+                          )}
+                          {main.meet && main.distant && (
+                            <p className="mt-2 text-sm sm:text-base text-emerald-900 leading-relaxed break-words">{renderHighlightedText(main.meet)}</p>
+                          )}
+                          {renderHow(main, 0)}
+                        </div>
+
+                        {others.length > 0 && (
+                          <div className="space-y-2">
+                            <p className="font-bold text-slate-800 text-sm sm:text-base">وتربطهما أيضاً:</p>
+                            {others.map((r, i) => (
+                              <div
+                                key={i}
+                                className={`rounded-2xl p-3 border ${r.kind === 'marriage' ? 'bg-rose-50/60 border-rose-200' : 'bg-amber-50/60 border-amber-200'}`}
+                              >
+                                <span className="text-xs font-bold text-slate-500">{r.kind === 'marriage' ? 'مصاهرة' : 'قرابة دم'}</span>
+                                <p className="font-naskh text-lg sm:text-xl font-semibold text-slate-900 leading-relaxed break-words">
+                                  {renderHighlightedText(r.sentence)}
+                                </p>
+                                {renderHow(r, i + 1)}
+                              </div>
+                            ))}
+                          </div>
+                        )}
+
+                        {distant.length > 0 && (
+                          <div>
+                            <button
+                              onClick={() => setShowDistant(v => !v)}
+                              className="w-full flex items-center justify-between gap-2 min-h-[44px] px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm cursor-pointer"
+                            >
+                              <span>قرابات أبعد عبر الآباء والأجداد ({distant.length})</span>
+                              {showDistant ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+                            </button>
+                            {showDistant && (
+                              <ul className="mt-2 space-y-2">
+                                {distant.map((r, i) => (
+                                  <li key={i} className="rounded-2xl p-3 bg-slate-50 border border-slate-200 text-sm sm:text-base text-slate-800 leading-relaxed break-words">
+                                    <p className="font-semibold">{renderHighlightedText(r.sentence)}</p>
+                                    {r.meet && <p className="text-slate-600 mt-1">{renderHighlightedText(r.meet)}</p>}
+                                  </li>
+                                ))}
+                              </ul>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })()
+                )}
+
+                {kinAnswer.notes.map((n, i) => (
+                  <p key={i} className="text-sm text-amber-900 bg-amber-50 border border-amber-200 rounded-xl p-3 leading-relaxed">
+                    ملاحظة: {renderHighlightedText(n)}
+                  </p>
+                ))}
+              </div>
+            )}
+
+            {/* ========================================================================= */}
             {/* 1. DEFAULT PRIMARY CARD (البطاقة الأساسية العلوية مع العناوين البارزة وخط النسخ) */}
             {/* ========================================================================= */}
             <div className="bg-gradient-to-br from-emerald-50/90 via-white to-amber-50/50 border-2 border-emerald-700/40 rounded-3xl p-5 sm:p-7 shadow-md space-y-6">
@@ -790,11 +914,12 @@ export const KinshipFinder: React.FC<KinshipFinderProps> = ({
 
               {/* Main Paternal Kinship Headline & Explanation in Clear Naskh Font */}
               <div className="space-y-3">
-                <h3 className="font-naskh text-2xl sm:text-4xl font-bold text-slate-900">
+                <h3 className="font-naskh text-xl sm:text-2xl font-bold text-slate-900 leading-relaxed">
+                  <span className="text-slate-600 font-normal text-base sm:text-lg ml-2">من جهة الأب فقط:</span>
                   <span className="inline-block px-3 py-0.5 rounded-xl bg-emerald-100/90 text-emerald-900 border border-emerald-300 font-bold">
                     {kinshipResult.personADisplayName}
                   </span>
-                  <span className="text-slate-600 font-normal text-xl sm:text-2xl mx-2.5">هو</span>
+                  <span className="text-slate-600 font-normal text-lg sm:text-xl mx-2.5">{kinshipResult.personA.gender === 'f' ? 'هي' : 'هو'}</span>
                   <span className="text-amber-800 underline decoration-amber-400 decoration-2 underline-offset-8 font-extrabold">
                     {kinshipResult.relationshipTitle}
                   </span>

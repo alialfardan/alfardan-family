@@ -1688,11 +1688,12 @@ function buildPaternalDetailedAnalysis(
   const fatherA = personA.parentKey ? people.get(personA.parentKey) : null;
   const fatherB = personB.parentKey ? people.get(personB.parentKey) : null;
 
+  // إذا كان الشخص مسجلاً تحت والدته (من أبناء بنات العائلة) نكتب «أم» بدل «أب»
   const partyABadge = fatherA
-    ? `أب ${nameA} (${formatPersonDisplayName(fatherA, people, isPrivacyRestricted)})`
+    ? `${fatherA.gender === 'f' ? 'أم' : 'أب'} ${nameA} (${formatPersonDisplayName(fatherA, people, isPrivacyRestricted)})`
     : `نسب ${nameA}`;
   const partyBBadge = fatherB
-    ? `أب ${nameB} (${formatPersonDisplayName(fatherB, people, isPrivacyRestricted)})`
+    ? `${fatherB.gender === 'f' ? 'أم' : 'أب'} ${nameB} (${formatPersonDisplayName(fatherB, people, isPrivacyRestricted)})`
     : `نسب ${nameB}`;
 
   if (!commonAncestor || distanceA < 0 || distanceB < 0) {
@@ -1717,16 +1718,26 @@ function buildPaternalDetailedAnalysis(
   }
 
   const ancDisp = formatPersonDisplayName(commonAncestor, people, isPrivacyRestricted);
+  const ancIsF = commonAncestor.gender === 'f';
+  // الوالد/الجد/جد أعلى حسب عدد الأجيال وجنس الشخص
+  const elderWord = (elder: ProcessedPerson, dist: number) => {
+    const f = elder.gender === 'f';
+    if (dist === 1) return f ? 'هي الوالدة المباشرة' : 'هو الوالد المباشر';
+    if (dist === 2) return f ? 'هي الجدة المباشرة' : 'هو الجد المباشر';
+    return f ? 'هي جدة عليا' : 'هو جد أعلى';
+  };
 
   let commonAncestorConciseLine = '';
   if (distanceA === 0 && distanceB === 0) {
     commonAncestorConciseLine = `الاسم المختار في الخانتين يمثل نفس الفرد: «${nameA}» (الجيل ${personA.generation}).`;
   } else if (distanceA === 0) {
-    commonAncestorConciseLine = `«${nameA}» (الجيل ${personA.generation}) هو الجد المباشر لـ «${nameB}» بفارق ${formatGenerationsCount(distanceB)}.`;
+    commonAncestorConciseLine = `«${nameA}» (الجيل ${personA.generation}) ${elderWord(personA, distanceB)} لـ «${nameB}» بفارق ${formatGenerationsCount(distanceB)}.`;
   } else if (distanceB === 0) {
-    commonAncestorConciseLine = `«${nameB}» (الجيل ${personB.generation}) هو الجد المباشر لـ «${nameA}» بفارق ${formatGenerationsCount(distanceA)}.`;
+    commonAncestorConciseLine = `«${nameB}» (الجيل ${personB.generation}) ${elderWord(personB, distanceA)} لـ «${nameA}» بفارق ${formatGenerationsCount(distanceA)}.`;
+  } else if (distanceA === 1 && distanceB === 1) {
+    commonAncestorConciseLine = `${ancIsF ? 'الأم' : 'الأب'} «${ancDisp}» (الجيل ${commonAncestor.generation}) — ${ancIsF ? 'والدتهما المباشرة' : 'والدهما المباشر'}.`;
   } else {
-    commonAncestorConciseLine = `الجد «${ancDisp}» (الجيل ${commonAncestor.generation}) — يبعد ${formatGenerationsCount(distanceA)} عن «${nameA}»، ويبعد ${formatGenerationsCount(distanceB)} عن «${nameB}».`;
+    commonAncestorConciseLine = `${ancIsF ? 'الجدة' : 'الجد'} «${ancDisp}» (الجيل ${commonAncestor.generation}) — ${ancIsF ? 'تبعد' : 'يبعد'} ${formatGenerationsCount(distanceA)} عن «${nameA}»، و${ancIsF ? 'تبعد' : 'يبعد'} ${formatGenerationsCount(distanceB)} عن «${nameB}».`;
   }
 
   let branchingPoint: PaternalDetailedAnalysis['branchingPoint'] = null;
@@ -1746,10 +1757,17 @@ function buildPaternalDetailedAnalysis(
       sonBDisplayName: sonBDisp
     };
 
+    const sibOf = (of: ProcessedPerson, sib: ProcessedPerson) =>
+      `${sib.gender === 'f' ? 'أخت' : 'أخي'}${of.gender === 'f' ? 'ها' : 'ه'}`;
+    const ancTail = `${ancIsF ? 'الجدة' : 'الجد'} «${ancDisp}»`;
     if (distanceA === 1 && distanceB === 1) {
-      branchingPointConciseLine = `«${nameA}» و«${nameB}» أخوان شقيقان/لأب يتفرعان مباشرة من أبيهما «${ancDisp}».`;
+      branchingPointConciseLine = `«${nameA}» و«${nameB}» إخوة يتفرعان مباشرة من ${ancIsF ? 'أمهما' : 'أبيهما'} «${ancDisp}».`;
+    } else if (distanceA === 1) {
+      branchingPointConciseLine = `«${nameA}» ${personA.gender === 'f' ? 'أخت' : 'أخ'} «${sonBDisp}»، و«${nameB}» من ذرية «${sonBDisp}»، وكلاهما من ذرية ${ancTail}.`;
+    } else if (distanceB === 1) {
+      branchingPointConciseLine = `«${nameA}» من ذرية «${sonADisp}»، و«${sonADisp}» ${sonA.gender === 'f' ? 'أخت' : 'أخ'} «${nameB}»، وكلاهما من ذرية ${ancTail}.`;
     } else {
-      branchingPointConciseLine = `يتفرع «${nameA}» من «${sonADisp}» بينما يتفرع «${nameB}» من أخيه «${sonBDisp}»، وهما أبناء الجد «${ancDisp}».`;
+      branchingPointConciseLine = `${personA.gender === 'f' ? 'تتفرع' : 'يتفرع'} «${nameA}» من «${sonADisp}» بينما ${personB.gender === 'f' ? 'تتفرع' : 'يتفرع'} «${nameB}» من ${sibOf(sonA, sonB)} «${sonBDisp}»، وهما من أبناء ${ancTail}.`;
     }
   }
 
@@ -1928,125 +1946,193 @@ export function analyzeKinship(
   let relationshipType: KinshipResult['relationshipType'] = 'cousin';
   let narrativeExplanation = '';
 
-  if (distanceA === 0 && distanceB > 0) {
+  // ── صياغة تراعي الجنس، وتراعي القرابة التي تمر عن طريق امرأة (أبناء بنات العائلة) ──
+  const A = personADisplayName;
+  const B = personBDisplayName;
+  const dn = (p: ProcessedPerson) => formatPersonDisplayName(p, people, isPrivacyRestricted);
+  const isF = (p?: ProcessedPerson | null) => p?.gender === 'f';
+  const vb = (m: string, f: string) => (isMaleA ? m : f);
+  const huwa = vb('هو', 'هي');
+  const sonWord = vb('ابن', 'ابنة');
+  const relWord = vb('قريب', 'قريبة');
+  const ancF = isF(commonAncestor);
+  const ancWord = ancF ? 'الجدة' : 'الجد';
+  const ancCommon = ancF ? 'الجدة المشتركة' : 'الجد المشترك';
+  const ancJami = ancF ? 'الجدة الجامعة' : 'الجد الجامع';
+  const ancPron = ancF ? 'هي' : 'هو';
+  const parentWord = (p: ProcessedPerson) => (isF(p) ? 'الوالدة' : 'الوالد');
+  const grandWord = (p: ProcessedPerson) => (isF(p) ? 'الجدة' : 'الجد');
+  const childOf = (p: ProcessedPerson) => (isF(p) ? 'ابنة' : 'ابن');
+  // «relative» أخ/أخت لـ «via»: عم/عمة إن كان via رجلاً، وخال/خالة إن كانت via امرأة
+  const uncleWord = (relative: ProcessedPerson, via: ProcessedPerson) =>
+    relative.gender === 'f' ? (isF(via) ? 'خالة' : 'عمة') : isF(via) ? 'خال' : 'عم';
+  const interior = [...pathFromAToAncestor, ...pathFromBToAncestor].filter(
+    p => p.key !== personA.key && p.key !== personB.key
+  );
+  const viaFemale = interior.some(p => isF(p));
+  const a = distanceA;
+  const b = distanceB;
+  const pA = pathFromAToAncestor;
+  const pB = pathFromBToAncestor;
+
+  if (a === 0 && b > 0) {
     relationshipType = 'ancestor';
-    if (distanceB === 1) {
-      relationshipTitle = isMaleA ? 'والد مباشر (أب)' : 'والدة مباشرة (أم)';
-      narrativeExplanation = `«${personADisplayName}» هو الوالد المباشر لـ «${personBDisplayName}».`;
-    } else if (distanceB === 2) {
-      relationshipTitle = isMaleA ? 'جد مباشر' : 'جدة مباشرة';
-      const mid = pathFromBToAncestor[1];
-      narrativeExplanation = `«${personADisplayName}» هو الجد المباشر لـ «${personBDisplayName}» (والد «${formatPersonDisplayName(mid, people, isPrivacyRestricted)}»).`;
-    } else if (distanceB === 3) {
-      relationshipTitle = isMaleA ? 'والد الجد (الجد الثاني)' : 'والدة الجد';
-      narrativeExplanation = `«${personADisplayName}» هو والد جد «${personBDisplayName}» بفارق ثلاثة أجيال.`;
+    if (b === 1) {
+      relationshipTitle = vb('والد مباشر (أب)', 'والدة مباشرة (أم)');
+      narrativeExplanation = `«${A}» ${huwa} ${vb('الوالد المباشر', 'الوالدة المباشرة')} لـ «${B}».`;
+    } else if (b === 2) {
+      const mid = pB[1];
+      relationshipTitle = vb('جد مباشر', 'جدة مباشرة') + (isF(mid) ? ' (من جهة الأم)' : '');
+      narrativeExplanation = `«${A}» ${huwa} ${vb('الجد المباشر', 'الجدة المباشرة')} لـ «${B}» (${vb('والد', 'والدة')} «${dn(mid)}»).`;
+    } else if (b === 3) {
+      const g = pB[2];
+      relationshipTitle = isMaleA && !isF(g) ? 'والد الجد (الجد الثاني)' : `${vb('والد', 'والدة')} ${grandWord(g)}`;
+      narrativeExplanation = `«${A}» ${huwa} ${vb('والد', 'والدة')} ${isF(g) ? 'جدة' : 'جد'} «${B}» بفارق ثلاثة أجيال.`;
     } else {
-      relationshipTitle = `جد أعلى من الجيل (${distanceB})`;
-      narrativeExplanation = `«${personADisplayName}» هو جد أعلى لـ «${personBDisplayName}» يفصل بينهما ${distanceB} أجيال.`;
+      relationshipTitle = vb(`جد أعلى من الجيل (${b})`, `جدة عليا من الجيل (${b})`);
+      narrativeExplanation = `«${A}» ${huwa} ${vb('جد أعلى', 'جدة عليا')} لـ «${B}» يفصل بينهما ${b} أجيال.`;
     }
-  } else if (distanceB === 0 && distanceA > 0) {
+  } else if (b === 0 && a > 0) {
     relationshipType = 'descendant';
-    if (distanceA === 1) {
-      relationshipTitle = isMaleA ? 'ابن مباشر' : 'ابنة مباشرة';
-      narrativeExplanation = `«${personADisplayName}» هو ${isMaleA ? 'ابن مباشر' : 'ابنة مباشرة'} لـ «${personBDisplayName}».`;
-    } else if (distanceA === 2) {
-      relationshipTitle = isMaleA ? 'حفيد مباشر' : 'حفيدة مباشرة';
-      const mid = pathFromAToAncestor[1];
-      narrativeExplanation = `«${personADisplayName}» هو ${isMaleA ? 'حفيد' : 'حفيدة'} لـ «${personBDisplayName}» (${isMaleA ? 'ابن' : 'ابنة'} «${formatPersonDisplayName(mid, people, isPrivacyRestricted)}»).`;
-    } else if (distanceA === 3) {
-      relationshipTitle = isMaleA ? 'ابن حفيد (الجيل الثالث)' : 'ابنة حفيد';
-      narrativeExplanation = `«${personADisplayName}» هو ${isMaleA ? 'ابن حفيد' : 'ابنة حفيد'} لـ «${personBDisplayName}».`;
+    if (a === 1) {
+      relationshipTitle = vb('ابن مباشر', 'ابنة مباشرة');
+      narrativeExplanation = `«${A}» ${huwa} ${relationshipTitle} لـ «${B}».`;
+    } else if (a === 2) {
+      const mid = pA[1];
+      relationshipTitle = vb('حفيد مباشر', 'حفيدة مباشرة');
+      narrativeExplanation = `«${A}» ${huwa} ${vb('حفيد', 'حفيدة')} «${B}» (${sonWord} «${dn(mid)}»).`;
+    } else if (a === 3) {
+      relationshipTitle = vb('ابن حفيد (الجيل الثالث)', 'ابنة حفيد');
+      narrativeExplanation = `«${A}» ${huwa} ${vb('ابن حفيد', 'ابنة حفيد')} لـ «${B}».`;
     } else {
-      relationshipTitle = `من أحفاد وذرية الجيل (${distanceA})`;
-      narrativeExplanation = `«${personADisplayName}» من سلالة وذرية «${personBDisplayName}» بفارق ${distanceA} أجيال.`;
+      relationshipTitle = `من أحفاد وذرية الجيل (${a})`;
+      narrativeExplanation = `«${A}» من سلالة وذرية «${B}» بفارق ${a} أجيال.`;
     }
-  } else if (distanceA === 1 && distanceB === 1) {
+  } else if (a === 1 && b === 1) {
     relationshipType = 'sibling';
-    relationshipTitle = isMaleA ? 'أخ' : 'أخت';
-    narrativeExplanation = `«${personADisplayName}» و«${personBDisplayName}» إخوة من أب واحد هو «${ancDisp}».`;
-  } else if (distanceA === 1 && distanceB > 1) {
+    relationshipTitle = vb('أخ', 'أخت');
+    narrativeExplanation = ancF
+      ? `«${A}» و«${B}» إخوة من أم واحدة هي «${ancDisp}».`
+      : `«${A}» و«${B}» إخوة من أب واحد هو «${ancDisp}».`;
+  } else if (a === 1 && b > 1) {
     relationshipType = 'uncle_aunt';
-    if (distanceB === 2) {
-      relationshipTitle = isMaleA ? 'عم مباشر (شقيق والده)' : 'عمة مباشرة (شقيقة والده)';
-      const fatherB = pathFromBToAncestor[1];
-      narrativeExplanation = `«${personADisplayName}» هو ${isMaleA ? 'عم' : 'عمة'} «${personBDisplayName}» (${isMaleA ? 'شقيق' : 'شقيقة'} والده «${formatPersonDisplayName(fatherB, people, isPrivacyRestricted)}»)، ويلتقيان في الجد «${ancDisp}».`;
-    } else if (distanceB === 3) {
-      relationshipTitle = isMaleA ? 'عم الوالد (شقيق الجد)' : 'عمة الوالد (شقيقة الجد)';
-      const grandFatherB = pathFromBToAncestor[2];
-      narrativeExplanation = `«${personADisplayName}» هو ${isMaleA ? 'شقيق' : 'شقيقة'} جد «${personBDisplayName}» («${formatPersonDisplayName(grandFatherB, people, isPrivacyRestricted)}»)، ويلتقيان في والد الجد «${ancDisp}».`;
-    } else if (distanceB === 4) {
-      relationshipTitle = isMaleA ? 'عم الجد (شقيق والد الجد)' : 'عمة الجد (شقيقة والد الجد)';
-      narrativeExplanation = `«${personADisplayName}» هو ${isMaleA ? 'شقيق' : 'شقيقة'} والد جد «${personBDisplayName}»، ويلتقيان في الجد الجامع «${ancDisp}».`;
+    const sib = vb('شقيق', 'شقيقة');
+    if (b === 2) {
+      const p = pB[1];
+      const w = uncleWord(personA, p);
+      relationshipTitle = `${w} ${vb('مباشر', 'مباشرة')} (${sib} ${parentWord(p)})`;
+      narrativeExplanation = `«${A}» ${huwa} ${w} «${B}» (${sib} ${parentWord(p)} «${dn(p)}»)، ويلتقيان في ${ancWord} «${ancDisp}».`;
+    } else if (b === 3) {
+      const p = pB[1];
+      const g = pB[2];
+      relationshipTitle = `${uncleWord(personA, g)} ${parentWord(p)} (${sib} ${grandWord(g)})`;
+      narrativeExplanation = `«${A}» ${huwa} ${sib} ${isF(g) ? 'جدة' : 'جد'} «${B}» («${dn(g)}»)، ويلتقيان في «${ancDisp}».`;
+    } else if (b === 4) {
+      const g = pB[2];
+      const gg = pB[3];
+      relationshipTitle = `${uncleWord(personA, gg)} ${grandWord(g)} (${sib} ${isF(gg) ? 'والدة' : 'والد'} ${grandWord(g)})`;
+      narrativeExplanation = `«${A}» ${huwa} ${sib} ${isF(gg) ? 'والدة' : 'والد'} ${isF(g) ? 'جدة' : 'جد'} «${B}»، ويلتقيان في ${ancJami} «${ancDisp}».`;
     } else {
-      relationshipTitle = isMaleA ? `عم أجداد (من الجيل ${distanceB - 1})` : `عمة أجداد (من الجيل ${distanceB - 1})`;
-      narrativeExplanation = `«${personADisplayName}» هو ${isMaleA ? 'عم' : 'عمة'} أحد أجداد «${personBDisplayName}»، ويلتقيان في الجد الجامع «${ancDisp}».`;
+      const w = uncleWord(personA, pB[b - 1]);
+      relationshipTitle = `${w} أجداد (من الجيل ${b - 1})`;
+      narrativeExplanation = `«${A}» ${huwa} ${w} أحد أجداد «${B}»، ويلتقيان في ${ancJami} «${ancDisp}».`;
     }
-  } else if (distanceB === 1 && distanceA > 1) {
+  } else if (b === 1 && a > 1) {
     relationshipType = 'nephew_niece';
-    if (distanceA === 2) {
-      relationshipTitle = isMaleA ? 'ابن أخ مباشر' : 'ابنة أخ مباشرة';
-      const fatherA = pathFromAToAncestor[1];
-      narrativeExplanation = `«${personADisplayName}» هو ${isMaleA ? 'ابن' : 'ابنة'} أخ لـ «${personBDisplayName}» (والده «${formatPersonDisplayName(fatherA, people, isPrivacyRestricted)}» هو شقيق «${personBDisplayName}»)، ويلتقيان في الجد «${ancDisp}».`;
-    } else if (distanceA === 3) {
-      relationshipTitle = isMaleA ? 'حفيد أخ (ابن ابن أخ)' : 'حفيدة أخ (ابنة ابن أخ)';
-      narrativeExplanation = `«${personADisplayName}» هو ${isMaleA ? 'حفيد' : 'حفيدة'} أخ لـ «${personBDisplayName}»، ويلتقيان في الجد «${ancDisp}».`;
+    const s = pA[a - 1]; // أخ/أخت «B» الذي ينحدر منه «A»
+    const sib = isF(s) ? 'أخت' : 'أخ';
+    if (a === 2) {
+      relationshipTitle = `${sonWord} ${sib} ${vb('مباشر', 'مباشرة')}`;
+      const parentOfA = `${isF(s) ? 'والدت' : 'والد'}${vb('ه', 'ها')}`;
+      narrativeExplanation = `«${A}» ${huwa} ${sonWord} ${sib} «${B}» (${parentOfA} «${dn(s)}» ${isF(s) ? 'شقيقة' : 'شقيق'} «${B}»)، ويلتقيان في ${ancWord} «${ancDisp}».`;
+    } else if (a === 3) {
+      relationshipTitle = `${vb('حفيد', 'حفيدة')} ${sib} (${sonWord} ${childOf(pA[1])} ${sib})`;
+      narrativeExplanation = `«${A}» ${huwa} ${vb('حفيد', 'حفيدة')} ${sib} «${B}»، ويلتقيان في ${ancWord} «${ancDisp}».`;
     } else {
-      relationshipTitle = `من ذرية وأحفاد أخ «${personBDisplayName}»`;
-      narrativeExplanation = `«${personADisplayName}» ينحدر من ذرية أخ «${personBDisplayName}» بفارق ${distanceA} أجيال.`;
+      relationshipTitle = `من ذرية وأحفاد ${sib} «${B}»`;
+      narrativeExplanation = `«${A}» ${vb('ينحدر', 'تنحدر')} من ذرية ${sib} «${B}» بفارق ${a} أجيال.`;
     }
   } else {
     relationshipType = 'cousin';
-    if (distanceA === distanceB) {
-      if (distanceA === 2) {
-        relationshipTitle = isMaleA ? 'ابن عم مباشر' : 'ابنة عم مباشرة';
-        narrativeExplanation = `«${personADisplayName}» و«${personBDisplayName}» أبناء عمومة مباشرون في نفس الجيل، والجد المشترك لهما هو: «${ancDisp}».`;
-      } else if (distanceA === 3) {
-        relationshipTitle = isMaleA ? 'ابن عم من الدرجة الثانية' : 'ابنة عم من الدرجة الثانية';
-        narrativeExplanation = `«${personADisplayName}» و«${personBDisplayName}» أولاد عمومة من الدرجة الثانية، ويلتقيان في الجد المشترك: «${ancDisp}».`;
-      } else if (distanceA === 4) {
-        relationshipTitle = isMaleA ? 'ابن عم من الدرجة الثالثة' : 'ابنة عم من الدرجة الثالثة';
-        narrativeExplanation = `«${personADisplayName}» و«${personBDisplayName}» يلتقيان في الجد الثالث المشترك: «${ancDisp}».`;
+    // أبناء العمومة/الخؤولة: الطرفان من الجيل نفسه تحت الجد المشترك
+    const cousinOf = (left: ProcessedPerson, right: ProcessedPerson) => uncleWord(left, right);
+    if (a === b) {
+      if (a === 2) {
+        const w = cousinOf(pA[1], pB[1]);
+        relationshipTitle = `${sonWord} ${w} ${vb('مباشر', 'مباشرة')}`;
+        narrativeExplanation = viaFemale
+          ? `«${A}» ${huwa} ${sonWord} ${w} «${B}» في نفس الجيل، و${ancCommon} لهما ${ancPron}: «${ancDisp}».`
+          : `«${A}» و«${B}» أبناء عمومة مباشرون في نفس الجيل، والجد المشترك لهما هو: «${ancDisp}».`;
+      } else if (!viaFemale && a === 3) {
+        relationshipTitle = vb('ابن عم من الدرجة الثانية', 'ابنة عم من الدرجة الثانية');
+        narrativeExplanation = `«${A}» و«${B}» أولاد عمومة من الدرجة الثانية، ويلتقيان في الجد المشترك: «${ancDisp}».`;
+      } else if (!viaFemale && a === 4) {
+        relationshipTitle = vb('ابن عم من الدرجة الثالثة', 'ابنة عم من الدرجة الثالثة');
+        narrativeExplanation = `«${A}» و«${B}» يلتقيان في الجد الثالث المشترك: «${ancDisp}».`;
       } else {
-        const degree = distanceA - 1;
-        relationshipTitle = isMaleA ? `ابن عم من الدرجة (${degree})` : `ابنة عم من الدرجة (${degree})`;
-        narrativeExplanation = `«${personADisplayName}» و«${personBDisplayName}» في نفس الجيل ويلتقيان في الجد المشترك: «${ancDisp}» بعد ${distanceA} أجيال صعوداً.`;
+        const degree = a - 1;
+        relationshipTitle = viaFemale
+          ? `${relWord} من نفس الجيل (الدرجة ${degree})`
+          : vb(`ابن عم من الدرجة (${degree})`, `ابنة عم من الدرجة (${degree})`);
+        narrativeExplanation = `«${A}» و«${B}» في نفس الجيل ويلتقيان في ${ancCommon}: «${ancDisp}» بعد ${a} أجيال صعوداً.`;
       }
-    } else if (distanceA < distanceB) {
-      if (distanceA === 2 && distanceB === 3) {
-        relationshipTitle = isMaleA ? 'ابن عم الوالد (في مقام العم)' : 'ابنة عم الوالد (في مقام العمة)';
-        const fatherB = pathFromBToAncestor[1];
-        narrativeExplanation = `«${personADisplayName}» هو ${isMaleA ? 'ابن' : 'ابنة'} عم مباشر لوالد «${personBDisplayName}» («${formatPersonDisplayName(fatherB, people, isPrivacyRestricted)}»)، والجد المشترك هو: «${ancDisp}».`;
-      } else if (distanceA === 2 && distanceB === 4) {
-        relationshipTitle = isMaleA ? 'ابن عم الجد' : 'ابنة عم الجد';
-        narrativeExplanation = `«${personADisplayName}» هو ${isMaleA ? 'ابن' : 'ابنة'} عم لجد «${personBDisplayName}»، ويلتقيان في الجد «${ancDisp}».`;
-      } else if (distanceA === 3 && distanceB === 4) {
-        relationshipTitle = isMaleA ? 'ابن عم الوالد من الدرجة الثانية' : 'ابنة عم الوالد من الدرجة الثانية';
-        narrativeExplanation = `«${personADisplayName}» هو ${isMaleA ? 'ابن' : 'ابنة'} عم من الدرجة الثانية لوالد «${personBDisplayName}»، ويلتقيان في الجد «${ancDisp}».`;
+    } else if (a < b) {
+      const gap = b - a;
+      if (a === 2 && b === 3) {
+        const p = pB[1];
+        const w = cousinOf(pA[1], pB[2]);
+        relationshipTitle = viaFemale
+          ? `${sonWord} ${w} ${parentWord(p)}`
+          : vb('ابن عم الوالد (في مقام العم)', 'ابنة عم الوالد (في مقام العمة)');
+        narrativeExplanation = `«${A}» ${huwa} ${sonWord} ${w} ${isF(p) ? 'والدة' : 'والد'} «${B}» («${dn(p)}»)، و${ancCommon} ${ancPron}: «${ancDisp}».`;
+      } else if (a === 2 && b === 4) {
+        const g = pB[2];
+        const w = cousinOf(pA[1], pB[3]);
+        relationshipTitle = `${sonWord} ${w} ${grandWord(g)}`;
+        narrativeExplanation = `«${A}» ${huwa} ${sonWord} ${w} ${isF(g) ? 'جدة' : 'جد'} «${B}»، ويلتقيان في ${ancWord} «${ancDisp}».`;
+      } else if (!viaFemale && a === 3 && b === 4) {
+        relationshipTitle = vb('ابن عم الوالد من الدرجة الثانية', 'ابنة عم الوالد من الدرجة الثانية');
+        narrativeExplanation = `«${A}» ${huwa} ${sonWord} عم من الدرجة الثانية لوالد «${B}»، ويلتقيان في الجد «${ancDisp}».`;
       } else {
-        const genGap = distanceB - distanceA;
-        relationshipTitle = isMaleA
-          ? `ابن عم من جيل الأجداد (أعلى بـ ${formatGenerationsCount(genGap)})`
-          : `ابنة عم من جيل الأجداد (أعلى بـ ${formatGenerationsCount(genGap)})`;
-        narrativeExplanation = `«${personADisplayName}» يلتقي مع «${personBDisplayName}» في الجد المشترك «${ancDisp}»، ويسبق «${personBDisplayName}» بـ ${formatGenerationsCount(genGap)}.`;
+        relationshipTitle = viaFemale
+          ? `${relWord} من جيل أعلى (بـ ${formatGenerationsCount(gap)})`
+          : vb(
+              `ابن عم من جيل الأجداد (أعلى بـ ${formatGenerationsCount(gap)})`,
+              `ابنة عم من جيل الأجداد (أعلى بـ ${formatGenerationsCount(gap)})`
+            );
+        narrativeExplanation = `«${A}» ${vb('يلتقي', 'تلتقي')} مع «${B}» في ${ancCommon} «${ancDisp}»، و${vb('يسبق', 'تسبق')} «${B}» بـ ${formatGenerationsCount(gap)}.`;
       }
     } else {
-      if (distanceA === 3 && distanceB === 2) {
-        relationshipTitle = isMaleA ? 'ابن ابن عم مباشر' : 'ابنة ابن عم مباشر';
-        const fatherA = pathFromAToAncestor[1];
-        narrativeExplanation = `«${personADisplayName}» هو ${isMaleA ? 'ابن' : 'ابنة'} لـ («${formatPersonDisplayName(fatherA, people, isPrivacyRestricted)}») ابن عم «${personBDisplayName}»، ويلتقيان في الجد: «${ancDisp}».`;
-      } else if (distanceA === 4 && distanceB === 2) {
-        relationshipTitle = isMaleA ? 'حفيد ابن عم مباشر' : 'حفيدة ابن عم مباشر';
-        narrativeExplanation = `«${personADisplayName}» هو ${isMaleA ? 'حفيد' : 'حفيدة'} لابن عم «${personBDisplayName}»، ويلتقيان في الجد «${ancDisp}».`;
-      } else if (distanceA === 4 && distanceB === 3) {
-        relationshipTitle = isMaleA ? 'ابن ابن عم من الدرجة الثانية' : 'ابنة ابن عم من الدرجة الثانية';
-        narrativeExplanation = `«${personADisplayName}» هو ${isMaleA ? 'ابن' : 'ابنة'} لأحد أبناء عمومة «${personBDisplayName}» من الدرجة الثانية، ويلتقيان في الجد «${ancDisp}».`;
+      const gap = a - b;
+      if (a === 3 && b === 2) {
+        const c = pA[1];
+        const w = cousinOf(pA[2], pB[1]);
+        relationshipTitle = viaFemale ? `${sonWord} ${childOf(c)} ${w}` : vb('ابن ابن عم مباشر', 'ابنة ابن عم مباشر');
+        narrativeExplanation = `«${A}» ${huwa} ${sonWord} «${dn(c)}» ${childOf(c)} ${w} «${B}»، ويلتقيان في ${ancWord}: «${ancDisp}».`;
+      } else if (a === 4 && b === 2) {
+        const w = cousinOf(pA[3], pB[1]);
+        relationshipTitle = viaFemale ? `${vb('حفيد', 'حفيدة')} ${childOf(pA[2])} ${w}` : vb('حفيد ابن عم مباشر', 'حفيدة ابن عم مباشر');
+        narrativeExplanation = `«${A}» ${huwa} ${vb('حفيد', 'حفيدة')} ${childOf(pA[2])} ${w} «${B}»، ويلتقيان في ${ancWord} «${ancDisp}».`;
+      } else if (!viaFemale && a === 4 && b === 3) {
+        relationshipTitle = vb('ابن ابن عم من الدرجة الثانية', 'ابنة ابن عم من الدرجة الثانية');
+        narrativeExplanation = `«${A}» ${huwa} ${sonWord} لأحد أبناء عمومة «${B}» من الدرجة الثانية، ويلتقيان في الجد «${ancDisp}».`;
       } else {
-        const genGap = distanceA - distanceB;
-        relationshipTitle = isMaleA
-          ? `ابن عم من ذرية الأحفاد (أصغر بـ ${formatGenerationsCount(genGap)})`
-          : `ابنة عم من ذرية الأحفاد (أصغر بـ ${formatGenerationsCount(genGap)})`;
-        narrativeExplanation = `«${personADisplayName}» يلتقي مع «${personBDisplayName}» في الجد المشترك «${ancDisp}»، ويأتي بعد «${personBDisplayName}» بـ ${formatGenerationsCount(genGap)}.`;
+        relationshipTitle = viaFemale
+          ? `${relWord} من جيل أصغر (بـ ${formatGenerationsCount(gap)})`
+          : vb(
+              `ابن عم من ذرية الأحفاد (أصغر بـ ${formatGenerationsCount(gap)})`,
+              `ابنة عم من ذرية الأحفاد (أصغر بـ ${formatGenerationsCount(gap)})`
+            );
+        narrativeExplanation = `«${A}» ${vb('يلتقي', 'تلتقي')} مع «${B}» في ${ancCommon} «${ancDisp}»، و${vb('يأتي', 'تأتي')} بعد «${B}» بـ ${formatGenerationsCount(gap)}.`;
       }
+    }
+  }
+
+  // توضيح القرابة التي تمر عن طريق امرأة
+  if (viaFemale && a > 0 && b > 0) {
+    const women = interior.filter(p => isF(p) && p.key !== commonAncestor.key);
+    if (women.length) {
+      narrativeExplanation += ` (القرابة عن طريق ${women.map(w => `«${dn(w)}»`).join(' و')})`;
     }
   }
 
