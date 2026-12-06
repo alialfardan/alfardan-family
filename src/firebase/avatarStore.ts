@@ -44,19 +44,31 @@ export function compressAvatarDataUrl(dataUrl: string): Promise<string> {
   });
 }
 
-export async function saveAvatarToCloud(key: string, rawDataUrl: string): Promise<string> {
+const AVATAR_SAVE_WAIT_MS = 20_000;
+
+/**
+ * 'ok': وصلت الصورة للخادم. 'queued': الاتصال بطيء، والصورة محفوظة على الجهاز
+ * (ذاكرة Firestore المحلية) ويكتمل رفعها في الخلفية تلقائياً.
+ * لا ينتظر بلا نهاية حتى لا يبدو زر الحفظ معطّلاً.
+ */
+export async function saveAvatarToCloud(key: string, rawDataUrl: string): Promise<'ok' | 'queued'> {
   const dataUrl = await compressAvatarDataUrl(rawDataUrl);
   if (dataUrl.length > 250000) {
     const err: any = new Error('Avatar dataUrl exceeds 250000 characters');
     err.code = 'image-too-large';
     throw err;
   }
-  await setDoc(doc(db, 'member_avatars', key), {
+  const write = setDoc(doc(db, 'member_avatars', key), {
     key,
     dataUrl,
     updatedAt: Date.now()
   });
-  return dataUrl;
+  // إذا فشلت الكتابة بعد انتهاء المهلة، لا نترك خطأ غير معالج
+  write.catch((bgErr) => console.warn('member_avatars background write failed:', bgErr));
+  return Promise.race([
+    write.then(() => 'ok' as const),
+    new Promise<'queued'>((r) => setTimeout(() => r('queued'), AVATAR_SAVE_WAIT_MS))
+  ]);
 }
 
 export async function deleteAvatarFromCloud(key: string): Promise<void> {

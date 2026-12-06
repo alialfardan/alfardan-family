@@ -1555,11 +1555,17 @@ export default function App() {
     const vNow = getMonotonicTimestamp(familyState);
 
     if (isStaticProductionHost()) {
+      let saveResult: 'ok' | 'queued';
       try {
-        await saveAvatarToCloud(key, croppedDataUrl);
+        saveResult = await saveAvatarToCloud(key, croppedDataUrl);
       } catch (err: any) {
         const errCode = err?.code || err?.message || 'unknown';
-        showToast(`فشل رفع الصورة: ${errCode}`, 'warning');
+        const reason =
+          errCode === 'permission-denied' ? 'لا توجد صلاحية — سجّل دخولك كمشرف من جديد' :
+          errCode === 'resource-exhausted' ? 'انتهت حصة Firebase اليومية، تتجدد الساعة 11 صباحاً' :
+          errCode === 'image-too-large' ? 'الصورة كبيرة جداً، اختر صورة أصغر' :
+          errCode;
+        showToast(`فشل رفع الصورة: ${reason}`, 'warning');
         return;
       }
 
@@ -1582,7 +1588,12 @@ export default function App() {
       });
 
       setFaceCropModal({ isOpen: false, imageSrc: '', targetKey: '', memberName: '' });
-      showToast('تم حفظ الصورة في مجلد public/avatars/ وتحديث ملفات المشروع و Firebase فوراً 🌿', 'success');
+      showToast(
+        saveResult === 'queued'
+          ? '⏳ الاتصال بطيء — حُفظت الصورة على الجهاز ويكتمل رفعها في الخلفية، أبقِ الموقع مفتوحاً'
+          : 'تم حفظ الصورة ويراها الجميع الآن 🌿',
+        saveResult === 'queued' ? 'info' : 'success'
+      );
       return;
     }
 

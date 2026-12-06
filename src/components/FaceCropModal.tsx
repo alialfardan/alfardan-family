@@ -1,12 +1,12 @@
 import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
-import { X, ZoomIn, ZoomOut, RotateCw, Check, Move, Sparkles, User, RefreshCw } from 'lucide-react';
+import { X, ZoomIn, ZoomOut, RotateCw, Check, Move, Sparkles, User, RefreshCw, Loader2 } from 'lucide-react';
 
 interface FaceCropModalProps {
   isOpen: boolean;
   imageSrc: string;
   memberName?: string;
   onClose: () => void;
-  onCropComplete: (croppedDataUrl: string) => void;
+  onCropComplete: (croppedDataUrl: string) => void | Promise<void>;
 }
 
 export const FaceCropModal: React.FC<FaceCropModalProps> = ({
@@ -25,6 +25,7 @@ export const FaceCropModal: React.FC<FaceCropModalProps> = ({
   const containerRef = useRef<HTMLDivElement>(null);
   const imageRef = useRef<HTMLImageElement>(null);
   const [imageLoaded, setImageLoaded] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
   const [naturalSize, setNaturalSize] = useState<{ width: number; height: number }>({ width: 0, height: 0 });
 
   // Viewport box size in modal (px)
@@ -154,10 +155,22 @@ export const FaceCropModal: React.FC<FaceCropModalProps> = ({
   };
 
   // Generate cropped output
+  // ينتظر انتهاء الحفظ ويعرض «جارٍ الرفع» حتى لا يبدو الزر معطّلاً
+  const finishCrop = async (dataUrl: string) => {
+    if (isSaving) return;
+    setIsSaving(true);
+    try {
+      await onCropComplete(dataUrl);
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
   const handleConfirmCrop = () => {
+    if (isSaving) return;
     if (!imageRef.current || !naturalSize.width) {
       if (imageSrc) {
-        onCropComplete(imageSrc);
+        finishCrop(imageSrc);
       }
       return;
     }
@@ -169,7 +182,7 @@ export const FaceCropModal: React.FC<FaceCropModalProps> = ({
     const ctx = canvas.getContext('2d');
     if (!ctx) {
       if (imageSrc) {
-        onCropComplete(imageSrc);
+        finishCrop(imageSrc);
       }
       return;
     }
@@ -216,7 +229,7 @@ export const FaceCropModal: React.FC<FaceCropModalProps> = ({
     if (!dataUrl || !dataUrl.startsWith('data:image/')) {
       dataUrl = canvas.toDataURL('image/webp', 0.8);
     }
-    onCropComplete(dataUrl);
+    finishCrop(dataUrl);
   };
 
   if (!isOpen) return null;
@@ -428,7 +441,8 @@ export const FaceCropModal: React.FC<FaceCropModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2.5 border border-slate-300 hover:bg-slate-100 text-slate-700 rounded-xl text-xs font-bold transition-colors cursor-pointer"
+            disabled={isSaving}
+            className="min-h-[44px] px-4 py-2.5 border border-slate-300 hover:bg-slate-100 text-slate-700 rounded-xl text-xs font-bold transition-colors cursor-pointer"
           >
             إلغاء
           </button>
@@ -436,10 +450,11 @@ export const FaceCropModal: React.FC<FaceCropModalProps> = ({
           <button
             type="button"
             onClick={handleConfirmCrop}
-            className="flex-1 flex items-center justify-center gap-2 px-5 py-2.5 bg-emerald-800 hover:bg-emerald-900 text-white rounded-xl text-xs font-bold shadow-md transition-all cursor-pointer"
+            disabled={isSaving}
+            className="flex-1 min-h-[44px] flex items-center justify-center gap-2 px-5 py-2.5 bg-emerald-800 hover:bg-emerald-900 disabled:opacity-70 disabled:cursor-wait text-white rounded-xl text-xs font-bold shadow-md transition-all cursor-pointer"
           >
-            <Check className="w-4 h-4" />
-            <span>اعتماد وحفظ صورة الوجه</span>
+            {isSaving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
+            <span>{isSaving ? 'جارٍ رفع الصورة...' : 'اعتماد وحفظ صورة الوجه'}</span>
           </button>
         </div>
       </div>
