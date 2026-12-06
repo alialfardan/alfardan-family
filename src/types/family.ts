@@ -14,6 +14,15 @@ export interface SpouseInfo {
   familyOrigin?: string;
   notes?: string;
   year?: number | null;
+  // بيانات الوفاة والقبر (للزوج/الزوجة من خارج العائلة فقط)
+  isDeceased?: boolean;
+  deathYear?: number | null;
+  deathDate?: string | null;
+  deathPlace?: string | null;
+  burialPlace?: string | null;
+  ageAtDeath?: number | null;
+  graveMapUrl?: string | null;
+  graveImageUrl?: string | null;
 }
 
 export interface MotherInfo {

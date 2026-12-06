@@ -397,10 +397,29 @@ const STATE_PAYLOAD_KEYS = [
   'deletedPhotos', 'deletedArchivalIds'
 ];
 const MIN_CLOUD_WRITE_INTERVAL_MS = 2000;
-const MAX_CLOUD_WRITES_PER_HOUR = 200;
+const MAX_CLOUD_WRITES_PER_HOUR = 120;
 let lastStateSignature: string | null = null;
 let lastCloudWriteAt = 0;
-let cloudWriteTimestamps: number[] = [];
+
+// عدّاد الكتابات محفوظ في المتصفح (لا يُصفَّر عند إعادة تحميل الصفحة)،
+// ومشترك بين كل نوافذ الموقع المفتوحة على نفس الجهاز: حماية من استنزاف حصة Firebase اليومية.
+const WRITE_LOG_KEY = 'alfardan-cloud-writes-v1';
+function readWriteLog(now: number): number[] {
+  try {
+    const raw = localStorage.getItem(WRITE_LOG_KEY);
+    const arr = raw ? JSON.parse(raw) : [];
+    return Array.isArray(arr) ? arr.filter((t: any) => typeof t === 'number' && now - t < 3600000) : [];
+  } catch {
+    return [];
+  }
+}
+function writeWriteLog(list: number[]) {
+  try {
+    localStorage.setItem(WRITE_LOG_KEY, JSON.stringify(list.slice(-MAX_CLOUD_WRITES_PER_HOUR - 5)));
+  } catch {
+    /* التخزين غير متاح */
+  }
+}
 
 function stableStringify(value: any): string {
   if (value === null || typeof value !== 'object') return JSON.stringify(value) ?? 'null';
@@ -533,7 +552,7 @@ export async function syncFamilyStateToCloud(state: FamilyState): Promise<void |
           return;
         }
         const nowTs = Date.now();
-        cloudWriteTimestamps = cloudWriteTimestamps.filter(t => nowTs - t < 3600000);
+        const cloudWriteTimestamps = readWriteLog(nowTs);
         if (cloudWriteTimestamps.length >= MAX_CLOUD_WRITES_PER_HOUR) {
           const capErr: any = new Error('Local Firestore write cap reached');
           capErr.code = 'local-write-cap';
@@ -542,6 +561,7 @@ export async function syncFamilyStateToCloud(state: FamilyState): Promise<void |
           return;
         }
         cloudWriteTimestamps.push(nowTs);
+        writeWriteLog(cloudWriteTimestamps);
         lastCloudWriteAt = nowTs;
         lastStateSignature = signature;
         console.info(`☁️ Firestore write #${cloudWriteTimestamps.length} (last hour)`);

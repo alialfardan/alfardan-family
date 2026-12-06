@@ -1238,6 +1238,27 @@ export default function App() {
       }
     }
 
+    // زوج/زوجة من خارج العائلة متوفى: المفتاح بالشكل xs~<مفتاح الفرد>~<معرّف الزوج>
+    if (personKey.startsWith('xs~')) {
+      const [, ownerKey, spouseId] = personKey.split('~');
+      setFamilyState(prev => {
+        const nextTs = getMonotonicTimestamp(prev);
+        const base: SpouseInfo[] =
+          prev.spouses?.[ownerKey] ?? registry.people.get(ownerKey)?.spouses ?? [];
+        if (!base.some(s => s.id === spouseId)) return prev;
+        const { isDeceased: _ignored, ...rest } = patch;
+        const nextList = base.map(s => (s.id === spouseId ? { ...s, ...rest, isDeceased: true } : s));
+        const nextState: FamilyState = {
+          ...prev,
+          spouses: { ...(prev.spouses || {}), [ownerKey]: nextList },
+          updatedAt: nextTs
+        };
+        persistAndSyncImmediately(nextState);
+        return nextState;
+      });
+      return;
+    }
+
     setFamilyState(prev => {
       const nextTs = getMonotonicTimestamp(prev);
       let nextState: FamilyState;
@@ -1267,7 +1288,7 @@ export default function App() {
       persistAndSyncImmediately(nextState);
       return nextState;
     });
-  }, [isAuthorized, persistAndSyncImmediately, showToast]);
+  }, [isAuthorized, persistAndSyncImmediately, registry, showToast]);
 
   // Update Death Status directly from Person Drawer
   const handleUpdateDeathStatus = useCallback((
@@ -1873,8 +1894,13 @@ export default function App() {
       updatedAt: now
     };
     try {
-      await saveFamilyVideo(payload);
-      showToast('✓ تم حفظ الفيديو');
+      const res = await saveFamilyVideo(payload);
+      showToast(
+        res === 'queued'
+          ? '⏳ الاتصال بطيء — حُفظ الفيديو على الجهاز ويكتمل رفعه في الخلفية، أبقِ الموقع مفتوحاً'
+          : '✓ تم حفظ الفيديو',
+        res === 'queued' ? 'info' : 'success'
+      );
     } catch (err: any) {
       showToast(`فشل حفظ الفيديو: ${err?.code || err?.message}`, 'warning');
     }

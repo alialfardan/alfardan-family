@@ -1369,6 +1369,12 @@ function getSpouseOrdinal(index: number, isFemaleUser: boolean): string {
                                 {spouse.familyOrigin || 'من خارج العائلة'}
                               </span>
                             )}
+                            {!spouse.isFromFamily && spouse.isDeceased && (
+                              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-200 text-slate-800 border border-slate-300">
+                                {person.gender === 'f' ? 'رحمه الله' : 'رحمها الله'}
+                                {spouse.deathYear ? ` · ${spouse.deathYear}` : ''}
+                              </span>
+                            )}
                           </div>
 
                           {spouse.isFromFamily && spousePerson && (

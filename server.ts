@@ -333,7 +333,23 @@ async function startServer() {
         fs.mkdirSync(parentDir, { recursive: true });
       }
     }
-    fs.writeFileSync(fullPath, newBuf);
+    // حماية: لا نكتب أبداً ملف JSON فارغاً أو تالفاً فوق بيانات الشجرة
+    if (relPath.endsWith('.json')) {
+      if (newBuf.length === 0) {
+        console.error('⛔ Refused to write empty JSON:', relPath);
+        return false;
+      }
+      try {
+        JSON.parse(newBuf.toString('utf-8'));
+      } catch {
+        console.error('⛔ Refused to write invalid JSON:', relPath);
+        return false;
+      }
+    }
+    // كتابة آمنة: نكتب في ملف مؤقت ثم نستبدل دفعة واحدة (لا يبقى الملف نصف مكتوب أو فارغاً إذا انقطعت الكتابة)
+    const tmpPath = `${fullPath}.tmp-${process.pid}-${Date.now()}`;
+    fs.writeFileSync(tmpPath, newBuf);
+    fs.renameSync(tmpPath, fullPath);
     sessionFilesWritten.add(relPath);
     deletedAvatarRelPaths.delete(relPath);
     return true;
@@ -543,6 +559,21 @@ async function startServer() {
       const fullPath = path.resolve(__dirname, relPath);
       if (!fs.existsSync(fullPath)) continue;
       const buf = fs.readFileSync(fullPath);
+      // حماية: لا نرفع إلى GitHub ملف JSON فارغاً أو تالفاً (يُبقي النسخة السليمة الموجودة هناك)
+      if (relPath.endsWith('.json')) {
+        let validJson = buf.length > 0;
+        if (validJson) {
+          try {
+            JSON.parse(buf.toString('utf-8'));
+          } catch {
+            validJson = false;
+          }
+        }
+        if (!validJson) {
+          console.error('⛔ Skipped pushing empty/invalid JSON to GitHub:', relPath);
+          continue;
+        }
+      }
       const localSha = computeGitBlobSha(buf);
       const remoteSha = remoteBlobShas.get(relPath);
       if (localSha !== remoteSha) {

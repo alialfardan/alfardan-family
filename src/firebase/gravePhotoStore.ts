@@ -77,6 +77,33 @@ const inflight = new Map<string, Promise<string | null>>();
 
 const SAVE_WAIT_MS = 25_000;
 
+// صورة واحدة فقط في الطريق: لا تبدأ صورة جديدة قبل أن يؤكد الخادم استلام السابقة.
+// (تراكم صور كبيرة في طابور الرفع على اتصال بطيء يجعل Firebase يعيد إرسالها مرات كثيرة فتُستنزف الحصة)
+let pendingGraveWrite: Promise<unknown> | null = null;
+
+// حد أقصى لعدد صور القبور في الساعة على هذا الجهاز (لا يُصفَّر بإعادة تحميل الصفحة)
+const GRAVE_LOG_KEY = 'alfardan-grave-writes-v1';
+const MAX_GRAVE_WRITES_PER_HOUR = 60;
+function takeGraveWriteSlot(): boolean {
+  const now = Date.now();
+  try {
+    const raw = localStorage.getItem(GRAVE_LOG_KEY);
+    const list: number[] = (raw ? JSON.parse(raw) : []).filter(
+      (t: any) => typeof t === 'number' && now - t < 3600000
+    );
+    if (list.length >= MAX_GRAVE_WRITES_PER_HOUR) return false;
+    list.push(now);
+    localStorage.setItem(GRAVE_LOG_KEY, JSON.stringify(list));
+  } catch {
+    /* التخزين غير متاح: نسمح */
+  }
+  return true;
+}
+
+export function isGraveUploadPending(): boolean {
+  return pendingGraveWrite !== null;
+}
+
 /**
  * يحفظ الصورة ويعيد رابطها.
  * queued = true: الصورة محفوظة على الجهاز وما زالت تُرفع في الخلفية (الاتصال بطيء)،
@@ -84,10 +111,20 @@ const SAVE_WAIT_MS = 25_000;
  */
 export async function saveGravePhoto(personKey: string, rawDataUrl: string): Promise<{ url: string; queued: boolean }> {
   if (isFirestoreQuotaExhausted()) throw new Error('تم تجاوز الحصة اليومية، حاول لاحقاً');
+  if (pendingGraveWrite) {
+    const err: any = new Error('الصورة السابقة ما زالت تُرفع (الاتصال بطيء). انتظر قليلاً ثم حاول مرة أخرى.');
+    err.code = 'previous-upload-pending';
+    throw err;
+  }
   const dataUrl = await compressGravePhoto(rawDataUrl);
   if (dataUrl.length > HARD_LIMIT_CHARS) {
     const err: any = new Error('الصورة كبيرة جداً بعد الضغط');
     err.code = 'image-too-large';
+    throw err;
+  }
+  if (!takeGraveWriteSlot()) {
+    const err: any = new Error('وصلت إلى الحد الأقصى (60 صورة في الساعة) حمايةً لحصة قاعدة البيانات. أكمل بعد ساعة.');
+    err.code = 'grave-hourly-cap';
     throw err;
   }
   const v = Date.now();
@@ -95,6 +132,10 @@ export async function saveGravePhoto(personKey: string, rawDataUrl: string): Pro
   write.catch((err: any) => {
     if (isQuotaError(err)) tripFirestoreCircuitBreaker();
   });
+  const tracked = write.catch(() => {}).finally(() => {
+    if (pendingGraveWrite === tracked) pendingGraveWrite = null;
+  });
+  pendingGraveWrite = tracked;
   let queued = false;
   try {
     const res = await Promise.race([

@@ -94,6 +94,12 @@ interface FamilyGravesViewProps {
   onFocusHandled?: () => void;
 }
 
+/** راحل من خارج العائلة (زوج/زوجة أحد أفراد العائلة) يُعرض في السجل */
+type GravePerson = ProcessedPerson & { spouseOwnerKey?: string; spouseOrigin?: string };
+
+/** مفتاح الزوج/الزوجة من خارج العائلة: xs~<مفتاح الفرد>~<معرّف الزوج> */
+export const EXTERNAL_SPOUSE_PREFIX = 'xs~';
+
 const ARABIC_MONTHS = [
   'يناير',
   'فبراير',
@@ -239,25 +245,65 @@ export const FamilyGravesView: React.FC<FamilyGravesViewProps> = ({
     };
   }, []);
 
-  // All deceased members
-  const deceasedMembers = useMemo(() => {
-    const list: ProcessedPerson[] = [];
+  // All deceased members (+ الأزواج والزوجات من خارج العائلة المسجلون كمتوفين)
+  const { deceasedMembers, gravePeople } = useMemo(() => {
+    const list: GravePerson[] = [];
+    const map = new Map<string, GravePerson>();
     registry.people.forEach((p) => {
       if (p.deleted) return;
       if (p.isDeceased) {
         list.push(p);
       }
+      (p.spouses || []).forEach((sp) => {
+        if (sp.isFromFamily || !sp.isDeceased || !sp.id || !sp.name?.trim()) return;
+        const key = `${EXTERNAL_SPOUSE_PREFIX}${p.key}~${sp.id}`;
+        if (map.has(key)) return;
+        const ext = {
+          key,
+          name: sp.name.trim(),
+          gender: p.gender === 'f' ? 'm' : 'f',
+          parentKey: undefined,
+          childrenKeys: [],
+          generation: p.generation,
+          branch: p.branch,
+          branchName: p.branchName,
+          deleted: false,
+          photo: undefined,
+          isDeceased: true,
+          deathYear: sp.deathYear ?? null,
+          deathDate: sp.deathDate ?? null,
+          deathPlace: sp.deathPlace ?? null,
+          burialPlace: sp.burialPlace ?? null,
+          ageAtDeath: sp.ageAtDeath ?? null,
+          graveMapUrl: sp.graveMapUrl ?? null,
+          graveImageUrl: sp.graveImageUrl ?? null,
+          spouseOwnerKey: p.key,
+          spouseOrigin: sp.familyOrigin
+        } as unknown as GravePerson;
+        map.set(key, ext);
+        list.push(ext);
+      });
     });
-    return list;
+    return { deceasedMembers: list, gravePeople: map };
   }, [registry]);
+
+  /** سطر النسب: لأفراد العائلة «بن/بنت ...»، وللزوج/الزوجة من الخارج «زوجة فلان» */
+  const lineageOf = (p: GravePerson): string => {
+    if (p.spouseOwnerKey) {
+      const owner = registry.people.get(p.spouseOwnerKey);
+      const ownerLine = owner ? formatLineageString(owner.key, registry.people) : '';
+      return `${p.gender === 'f' ? 'زوجة' : 'زوج'} ${ownerLine}`.trim();
+    }
+    return formatLineageString(p.key, registry.people);
+  };
 
   // Search autocomplete suggestions (from deceasedMembers only, max 10)
   const suggestions = useMemo(() => {
     const normQ = normalizeArabic(query).trim();
     if (!normQ) return [];
 
-    const startsWithList: ProcessedPerson[] = [];
-    const containsList: ProcessedPerson[] = [];
+    const startsWithList: GravePerson[] = [];
+    const containsList: GravePerson[] = [];
     const seen = new Set<string>();
 
     for (const p of deceasedMembers) {
@@ -271,7 +317,7 @@ export const FamilyGravesView: React.FC<FamilyGravesViewProps> = ({
     for (const p of deceasedMembers) {
       if (seen.has(p.key)) continue;
       const normName = normalizeArabic(p.name).trim();
-      const normLineage = normalizeArabic(formatLineageString(p.key, registry.people)).trim();
+      const normLineage = normalizeArabic(lineageOf(p)).trim();
       if (normName.includes(normQ) || normLineage.includes(normQ)) {
         containsList.push(p);
         seen.add(p.key);
@@ -362,7 +408,7 @@ export const FamilyGravesView: React.FC<FamilyGravesViewProps> = ({
       // Text query: name, lineage, burialPlace, deathPlace
       if (normQ) {
         const normName = normalizeArabic(p.name);
-        const normLineage = normalizeArabic(formatLineageString(p.key, registry.people));
+        const normLineage = normalizeArabic(lineageOf(p));
         const normBurial = normalizeArabic(p.burialPlace || '');
         const normDeathPlace = normalizeArabic(p.deathPlace || '');
         if (
@@ -511,7 +557,9 @@ export const FamilyGravesView: React.FC<FamilyGravesViewProps> = ({
     return () => window.clearTimeout(timer);
   }, [highlightedKey]);
 
-  const editingPerson = editingPersonKey ? registry.people.get(editingPersonKey) || null : null;
+  const editingPerson: GravePerson | null = editingPersonKey
+    ? gravePeople.get(editingPersonKey) || registry.people.get(editingPersonKey) || null
+    : null;
 
   const handleOpenEditModal = (person: ProcessedPerson) => {
     setEditingPersonKey(person.key);
@@ -563,12 +611,16 @@ export const FamilyGravesView: React.FC<FamilyGravesViewProps> = ({
         setGraveUploadMsg({
           ok: true,
           text: queued
-            ? '✓ حُفظت الصورة، والرفع يكتمل في الخلفية (الاتصال بطيء). لا تحذفها وأبقِ الموقع مفتوحاً قليلاً.'
+            ? '✓ حُفظت الصورة، والرفع يكتمل في الخلفية (الاتصال بطيء). انتظر حتى يكتمل قبل رفع صورة أخرى، وأبقِ الموقع مفتوحاً.'
             : '✓ تم رفع صورة القبر'
         });
       }
     } catch (err: any) {
-      setGraveUploadMsg({ ok: false, text: `تعذّر رفع الصورة: ${err?.code || err?.message || 'خطأ غير معروف'}` });
+      const friendly = err?.code === 'previous-upload-pending' || err?.code === 'grave-hourly-cap';
+      setGraveUploadMsg({
+        ok: false,
+        text: friendly ? err.message : `تعذّر رفع الصورة: ${err?.code || err?.message || 'خطأ غير معروف'}`
+      });
     } finally {
       setIsUploadingPhoto(false);
       if (fileInputRef.current) {
@@ -716,7 +768,9 @@ export const FamilyGravesView: React.FC<FamilyGravesViewProps> = ({
                     const branchInfo = BRANCH_COLORS[person.branch] || BRANCH_COLORS.b0;
                     const isRestrictedFemale = isPrivacyRestricted && person.gender === 'f';
                     const honorific = person.gender === 'f' ? 'المرحومة' : 'المرحوم';
-                    const parentLineage = person.parentKey
+                    const parentLineage = person.spouseOwnerKey
+                      ? lineageOf(person)
+                      : person.parentKey
                       ? `${person.gender === 'f' ? 'بنت ' : 'بن '}${formatLineageString(
                           person.parentKey,
                           registry.people
@@ -989,6 +1043,14 @@ export const FamilyGravesView: React.FC<FamilyGravesViewProps> = ({
                     {honorific} {person.title ? `${person.title} ` : ''}
                     {person.name}
                   </h3>
+                  {person.spouseOwnerKey && (
+                    <p className="text-xs font-semibold text-rose-800 leading-relaxed break-words">
+                      {lineageOf(person)}
+                      {person.spouseOrigin ? (
+                        <span className="block text-slate-500 font-medium">{person.spouseOrigin}</span>
+                      ) : null}
+                    </p>
+                  )}
                   {person.parentKey && (
                     <p className="text-xs font-semibold text-emerald-800 leading-relaxed break-words">
                       {person.gender === 'f' ? 'بنت ' : 'بن '}
@@ -1065,10 +1127,10 @@ export const FamilyGravesView: React.FC<FamilyGravesViewProps> = ({
                 {!isRestrictedFemale && (
                   <button
                     type="button"
-                    onClick={() => onSelectPerson(person.key, { reveal: true, center: true })}
+                    onClick={() => onSelectPerson(person.spouseOwnerKey || person.key, { reveal: true, center: true })}
                     className="w-full min-h-[44px] px-4 py-2 bg-white hover:bg-emerald-50 text-emerald-900 border border-emerald-200 rounded-2xl text-xs sm:text-sm font-bold transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
                   >
-                    <span>🌳 عرض في الشجرة</span>
+                    <span>{person.spouseOwnerKey ? `🌳 عرض ${person.gender === 'f' ? 'الزوج' : 'الزوجة'} في الشجرة` : '🌳 عرض في الشجرة'}</span>
                   </button>
                 )}
 

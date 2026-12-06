@@ -39,6 +39,8 @@ export const AddEditSpouseModal: React.FC<AddEditSpouseModalProps> = ({
   const [name, setName] = useState<string>('');
   const [familyOrigin, setFamilyOrigin] = useState<string>('');
   const [notes, setNotes] = useState<string>('');
+  const [isDeceased, setIsDeceased] = useState<boolean>(false);
+  const [deathYear, setDeathYear] = useState<string>('');
   const [candidateSearchQuery, setCandidateSearchQuery] = useState<string>('');
   const [isDropdownOpen, setIsDropdownOpen] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
@@ -64,12 +66,16 @@ export const AddEditSpouseModal: React.FC<AddEditSpouseModalProps> = ({
       setName(spouseToEdit.name || '');
       setFamilyOrigin(spouseToEdit.familyOrigin || '');
       setNotes(spouseToEdit.notes || '');
+      setIsDeceased(!!spouseToEdit.isDeceased);
+      setDeathYear(spouseToEdit.deathYear ? String(spouseToEdit.deathYear) : '');
     } else {
       setIsFromFamily(true);
       setSelectedPersonKey('');
       setName('');
       setFamilyOrigin('');
       setNotes('');
+      setIsDeceased(false);
+      setDeathYear('');
     }
     setCandidateSearchQuery('');
     setError(null);
@@ -145,7 +151,27 @@ export const AddEditSpouseModal: React.FC<AddEditSpouseModalProps> = ({
       }
     }
 
+    // بيانات الوفاة والقبر: تُحفظ للزوج/الزوجة من خارج العائلة فقط، ولا تضيع عند تعديل الاسم
+    const parsedDeathYear = deathYear.trim() ? parseInt(deathYear.trim(), 10) : null;
+    const deathFields: Partial<SpouseInfo> =
+      !isFromFamily && isDeceased
+        ? {
+            isDeceased: true,
+            deathYear:
+              parsedDeathYear !== null && !isNaN(parsedDeathYear)
+                ? parsedDeathYear
+                : spouseToEdit?.deathYear ?? null,
+            deathDate: spouseToEdit?.deathDate ?? null,
+            deathPlace: spouseToEdit?.deathPlace ?? null,
+            burialPlace: spouseToEdit?.burialPlace ?? null,
+            ageAtDeath: spouseToEdit?.ageAtDeath ?? null,
+            graveMapUrl: spouseToEdit?.graveMapUrl ?? null,
+            graveImageUrl: spouseToEdit?.graveImageUrl ?? null
+          }
+        : {};
+
     const finalSpouse: SpouseInfo = {
+      ...deathFields,
       id: spouseToEdit?.id || 'sp_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
       name: isFromFamily && selectedCandidatePerson ? selectedCandidatePerson.name : name.trim(),
       isFromFamily,
@@ -430,6 +456,39 @@ export const AddEditSpouseModal: React.FC<AddEditSpouseModalProps> = ({
                   placeholder="مثال: عائلة آل فلان - كرزكان"
                   className="w-full px-3.5 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-500 transition-all"
                 />
+              </div>
+
+              {/* متوفى / متوفاة: تظهر في سجل الراحلين ويمكن رفع صورة قبرها */}
+              <div className="p-3 rounded-2xl border border-slate-200 bg-slate-50 space-y-2.5">
+                <label className="min-h-[44px] flex items-center gap-2.5 text-xs font-bold text-slate-800 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={isDeceased}
+                    onChange={e => setIsDeceased(e.target.checked)}
+                    className="w-5 h-5 accent-emerald-800 rounded cursor-pointer"
+                  />
+                  <span>{isTargetFemale ? 'متوفى (رحمه الله)' : 'متوفاة (رحمها الله)'}</span>
+                </label>
+                {isDeceased && (
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                      سنة الوفاة (اختياري):
+                    </label>
+                    <input
+                      type="number"
+                      inputMode="numeric"
+                      value={deathYear}
+                      onChange={e => setDeathYear(e.target.value)}
+                      placeholder="مثال: 2015"
+                      min="1600"
+                      max={new Date().getFullYear()}
+                      className="w-full min-h-[44px] px-3.5 py-2 bg-white border border-slate-300 rounded-xl text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                    />
+                    <p className="text-[11px] text-slate-500 mt-1">
+                      {isTargetFemale ? 'سيظهر' : 'ستظهر'} في «سجل الراحلين»، ومن هناك تُضاف صورة القبر والمقبرة وموقعها.
+                    </p>
+                  </div>
+                )}
               </div>
             </div>
           )}

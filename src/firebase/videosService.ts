@@ -177,7 +177,12 @@ export function subscribeToFamilyVideos(
   };
 }
 
-export async function saveFamilyVideo(video: FamilyVideo): Promise<void> {
+const VIDEO_SAVE_WAIT_MS = 20_000;
+
+/**
+ * 'ok': وصل الحفظ للخادم. 'queued': الاتصال بطيء، والحفظ مسجَّل على الجهاز ويكتمل في الخلفية تلقائياً.
+ */
+export async function saveFamilyVideo(video: FamilyVideo): Promise<'ok' | 'queued'> {
   if (!video?.id) {
     throw new Error('Missing video id');
   }
@@ -188,7 +193,14 @@ export async function saveFamilyVideo(video: FamilyVideo): Promise<void> {
   }
   try {
     const payload = sanitizeVideoPayload(video);
-    await setDoc(doc(db, 'family_videos', video.id), payload, { merge: true });
+    const write = setDoc(doc(db, 'family_videos', video.id), payload, { merge: true });
+    write.catch((bgErr: any) => {
+      if (isQuotaError(bgErr)) tripFirestoreCircuitBreaker();
+    });
+    return await Promise.race([
+      write.then(() => 'ok' as const),
+      new Promise<'queued'>(r => setTimeout(() => r('queued'), VIDEO_SAVE_WAIT_MS))
+    ]);
   } catch (err: any) {
     if (isQuotaError(err)) {
       tripFirestoreCircuitBreaker();
