@@ -2417,7 +2417,7 @@ export default function App() {
         isAuthorized={isAuthorized}
         onOpenAuthModal={() => setIsAuthModalOpen(true)}
         onOpenSearchResults={(q) => setSearchResultsModal({ isOpen: true, query: q })}
-        onSaveForPublish={handleSaveForPublish}
+        onSaveForPublish={isStaticProductionHost() ? undefined : handleSaveForPublish}
         isSavingForPublish={isSavingForPublish}
         isNotificationsGranted={notificationPermission === 'granted'}
         onEnableNotifications={handleEnableNotifications}

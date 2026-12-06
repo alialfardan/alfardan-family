@@ -182,7 +182,7 @@ export const BackupModal: React.FC<BackupModalProps> = ({
           <div className="flex items-center gap-2">
             <ShieldCheck className="w-5 h-5 text-emerald-600" />
             <h3 className="text-base font-bold font-['Alexandria'] text-slate-900">
-              النسخ الاحتياطي والنشر للموقع الرسمي
+              {onStaticHost ? 'النسخة الاحتياطية' : 'النسخ الاحتياطي والنشر للموقع الرسمي'}
             </h3>
           </div>
           <button
@@ -195,7 +195,14 @@ export const BackupModal: React.FC<BackupModalProps> = ({
 
         {/* Scrollable Content */}
         <div className="p-5 sm:p-6 space-y-4 text-xs text-slate-600 leading-relaxed overflow-y-auto">
-          {/* GitHub & Official Domain Sync Card */}
+          {onStaticHost && (
+            <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-2xl text-[11px] text-emerald-900 leading-relaxed">
+              <span className="font-bold block">✓ كل تعديل يُحفظ مباشرة ويراه الجميع فوراً</span>
+              <span className="block">وتُؤخذ نسخة احتياطية من الشجرة إلى GitHub تلقائياً كل يوم. ويمكنك أيضاً تنزيل نسخة لحفظها عندك.</span>
+            </div>
+          )}
+
+          {!onStaticHost && (
           <div className="p-4 bg-gradient-to-br from-slate-900 via-slate-800 to-emerald-950 text-white rounded-2xl border border-emerald-500/30 shadow-lg space-y-3">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2 font-bold font-['Alexandria'] text-sm text-emerald-300">
@@ -352,9 +359,10 @@ export const BackupModal: React.FC<BackupModalProps> = ({
             </div>
             )}
           </div>
+          )}
 
           <div className="space-y-2.5 pt-1">
-            <h4 className="font-bold text-slate-800 text-xs">خيارات حفظ البيانات المحلية:</h4>
+            {!onStaticHost && <h4 className="font-bold text-slate-800 text-xs">خيارات حفظ البيانات المحلية:</h4>}
 
             {/* Export */}
             <button
@@ -370,6 +378,8 @@ export const BackupModal: React.FC<BackupModalProps> = ({
               </div>
             </button>
 
+            {!onStaticHost && (
+              <>
             {/* Import */}
             <label className="w-full flex items-center justify-between p-3 bg-blue-50 hover:bg-blue-100 text-blue-900 border border-blue-200 rounded-2xl font-bold cursor-pointer transition-all">
               <div className="flex items-center gap-2.5">
@@ -405,6 +415,8 @@ export const BackupModal: React.FC<BackupModalProps> = ({
                 </div>
               </div>
             </button>
+              </>
+            )}
           </div>
         </div>
       </div>

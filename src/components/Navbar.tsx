@@ -1,5 +1,6 @@
 import React, { useRef, useState, useEffect } from 'react';
 import { ActiveTab, FamilyTreeProcessed } from '../types/family';
+import { isStaticProductionHost } from '../utils/apiClient';
 import {
   Plus,
   GitBranch,
@@ -185,10 +186,10 @@ export const Navbar: React.FC<NavbarProps> = ({
                   <button
                     onClick={onOpenBackupModal}
                     className="flex items-center gap-1 px-2 sm:px-2.5 py-1.5 sm:py-2 text-slate-700 hover:text-slate-900 bg-slate-50 hover:bg-slate-100 rounded-xl border border-slate-200 transition-colors flex-shrink-0 cursor-pointer text-[11px] sm:text-xs font-bold"
-                    title="إعدادات GitHub والنسخ الاحتياطي وإدارة البيانات"
+                    title={isStaticProductionHost() ? 'تنزيل نسخة احتياطية من الشجرة' : 'إعدادات GitHub والنسخ الاحتياطي وإدارة البيانات'}
                   >
                     <Download className="w-3.5 h-3.5 sm:w-4 sm:h-4 flex-shrink-0" />
-                    <span className="hidden lg:inline">GitHub والنسخ</span>
+                    <span className="hidden lg:inline">{isStaticProductionHost() ? 'نسخة احتياطية' : 'GitHub والنسخ'}</span>
                   </button>
 
                   {/* Admin Badge / Logout Trigger */}
