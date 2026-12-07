@@ -69,6 +69,7 @@ import { FaceCropModal } from './components/FaceCropModal';
 import { AvatarGalleryModal } from './components/AvatarGalleryModal';
 import { ContactCreditsModal } from './components/ContactCreditsModal';
 import { apiFetch, isStaticProductionHost, getAuthHeaders } from './utils/apiClient';
+import { parsePersonPath } from './utils/personLink';
 import { fastCompressAvatar } from './utils/imageDownload';
 import {
   getNotificationPermission,
@@ -704,6 +705,43 @@ export default function App() {
       });
     }
   }, [registry]);
+
+  // رابط خاص لكل شخص: /p/<المفتاح> يفتح بطاقته مباشرة
+  const pendingPersonLinkRef = useRef<string | null>(
+    typeof window !== 'undefined' ? parsePersonPath(window.location.pathname) : null
+  );
+  useEffect(() => {
+    const key = pendingPersonLinkRef.current;
+    if (!key) return;
+    const person = registry.people.get(key);
+    if (!person) return; // ننتظر اكتمال تحميل الشجرة
+    pendingPersonLinkRef.current = null;
+    try {
+      window.history.replaceState(null, '', '/');
+    } catch {
+      /* تجاهل */
+    }
+    if (person.gender === 'f' && isPrivacyRestricted) {
+      showToast('هذه البطاقة متاحة لأفراد العائلة فقط. اضغط «أنا من العائلة» في الصفحة الرئيسية', 'info');
+      return;
+    }
+    setCurrentTab('tree');
+    handleSelectPerson(key, { reveal: true, center: true });
+  }, [registry, isPrivacyRestricted, handleSelectPerson, showToast]);
+  useEffect(() => {
+    if (!pendingPersonLinkRef.current) return;
+    const t = setTimeout(() => {
+      if (!pendingPersonLinkRef.current) return;
+      pendingPersonLinkRef.current = null;
+      try {
+        window.history.replaceState(null, '', '/');
+      } catch {
+        /* تجاهل */
+      }
+      showToast('لم نعثر على صاحب هذا الرابط في الشجرة', 'warning');
+    }, 15000);
+    return () => clearTimeout(t);
+  }, [showToast]);
 
   // Clear active tree selection
   const handleClearSelection = useCallback(() => {

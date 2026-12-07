@@ -1,5 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { formatHijriAr, formatGregorianAr, hijriYearRangeAr } from '../utils/hijri';
+import { buildPersonUrl, sharePersonLink } from '../utils/personLink';
 import { ProcessedPerson, FamilyTreeProcessed, SpouseInfo, MotherInfo, ArchivalPhoto } from '../types/family';
 import {
   BRANCH_COLORS,
@@ -91,6 +92,7 @@ export const PersonDetailDrawer: React.FC<PersonDetailDrawerProps> = ({
 }) => {
   const person = registry.people.get(personKey);
   const [copied, setCopied] = useState(false);
+  const [linkCopied, setLinkCopied] = useState(false);
   const [isEditingNote, setIsEditingNote] = useState(false);
   const [noteDraft, setNoteDraft] = useState('');
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -336,6 +338,7 @@ function getSpouseOrdinal(index: number, isFemaleUser: boolean): string {
     );
   }, [archivalPhotos, person]);
 
+
   if (!person) return null;
 
   return (
@@ -370,11 +373,11 @@ function getSpouseOrdinal(index: number, isFemaleUser: boolean): string {
         <div className="relative">
           <div className="flex items-start justify-between gap-3">
             <div className="flex flex-wrap items-center gap-1.5">
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-white/10 border border-white/20 text-emerald-50">
+              <span className="inline-flex whitespace-nowrap items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-white/10 border border-white/20 text-emerald-50">
                 <span className="w-2 h-2 rounded-full" style={{ backgroundColor: branchInfo.accent }} />
                 {person.branchName || 'سلسلة الأجداد'}
               </span>
-              <span className="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-white/10 border border-white/20 text-emerald-50">
+              <span className="whitespace-nowrap px-2.5 py-1 rounded-full text-[11px] font-semibold bg-white/10 border border-white/20 text-emerald-50">
                 الجيل {person.generation}
               </span>
               {person.isNew && (
@@ -383,6 +386,31 @@ function getSpouseOrdinal(index: number, isFemaleUser: boolean): string {
                 </span>
               )}
             </div>
+            <div className="flex items-center gap-2 flex-shrink-0">
+            {!(person.gender === 'f' && isPrivacyRestricted) && (
+              <button
+                type="button"
+                onClick={async () => {
+                  const chain = getLineageChain(person.key, registry.people).slice(1, 4).map((p) => p.name);
+                  const lineage = chain.length ? ` ${person.gender === 'f' ? 'بنت' : 'بن'} ${chain.join(' بن ')}` : '';
+                  const res = await sharePersonLink(
+                    `${person.name} | شجرة عائلة الفردان`,
+                    `بطاقة ${person.name}${lineage} في شجرة عائلة الفردان`,
+                    buildPersonUrl(person.key)
+                  );
+                  if (res === 'copied') {
+                    setLinkCopied(true);
+                    setTimeout(() => setLinkCopied(false), 2500);
+                  }
+                }}
+                aria-label="مشاركة رابط البطاقة"
+                title={linkCopied ? 'تم نسخ الرابط' : 'مشاركة رابط البطاقة'}
+                className="h-11 px-3 flex-shrink-0 rounded-2xl bg-white/10 hover:bg-white/20 active:bg-white/25 border border-white/20 text-white flex items-center justify-center gap-1.5 text-xs font-bold transition-colors cursor-pointer"
+              >
+                {linkCopied ? <Check className="w-4 h-4 text-amber-300" /> : <Share2 className="w-4 h-4" />}
+                <span>{linkCopied ? 'نُسخ الرابط' : 'مشاركة'}</span>
+              </button>
+            )}
             {!isModalView && (
               <button
                 type="button"
@@ -394,6 +422,7 @@ function getSpouseOrdinal(index: number, isFemaleUser: boolean): string {
                 <X className="w-5 h-5" />
               </button>
             )}
+            </div>
           </div>
 
           <div className="flex items-center gap-4 mt-4">

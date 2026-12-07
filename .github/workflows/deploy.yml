@@ -36,6 +36,7 @@ jobs:
         run: |
           bun install || npm install --legacy-peer-deps
           npx vite build --base=/
+          node scripts/build-person-pages.mjs
 
       - name: Copy CNAME and 404
         run: |
