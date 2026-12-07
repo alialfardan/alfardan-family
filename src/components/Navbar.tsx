@@ -18,7 +18,8 @@ import {
   UploadCloud,
   Phone,
   Eye,
-  EyeOff
+  EyeOff,
+  ClipboardCheck
 } from 'lucide-react';
 
 interface NavbarProps {
@@ -42,6 +43,9 @@ interface NavbarProps {
   isFamilyMember?: boolean;
   onUnlockFamilyMode?: () => void;
   onLockFamilyMode?: () => void;
+  adminRole?: 'owner' | 'moderator' | null;
+  reviewBadge?: number;
+  onOpenModeration?: () => void;
 }
 
 export const Navbar: React.FC<NavbarProps> = ({
@@ -56,7 +60,11 @@ export const Navbar: React.FC<NavbarProps> = ({
   isSavingForPublish = false,
   privacyModeEnabled = true,
   onTogglePrivacyMode,
+  adminRole = null,
+  reviewBadge = 0,
+  onOpenModeration,
 }) => {
+  const isModerator = adminRole === 'moderator';
   const headerRef = useRef<HTMLElement>(null);
   const [isDark, setIsDark] = useState<boolean>(() => {
     try {
@@ -166,6 +174,29 @@ export const Navbar: React.FC<NavbarProps> = ({
     </button>
   );
 
+  // زر المراجعات (المشرف العام) أو «تعديلاتي» (المشرف)
+  const moderationButton = onOpenModeration && adminRole ? (
+    <button
+      type="button"
+      onClick={onOpenModeration}
+      className={`relative min-h-[44px] min-w-[44px] flex items-center justify-center gap-1.5 px-2.5 rounded-xl border transition-colors flex-shrink-0 cursor-pointer text-xs font-bold ${
+        reviewBadge > 0
+          ? 'bg-amber-50 hover:bg-amber-100 text-amber-900 border-amber-300'
+          : 'bg-white hover:bg-slate-100 text-slate-700 border-slate-200'
+      }`}
+      title={isModerator ? 'تعديلاتي وتقريري' : 'مراجعة تعديلات المشرفين'}
+      aria-label={isModerator ? `تعديلاتي${reviewBadge ? ` (${reviewBadge} بانتظار المراجعة)` : ''}` : `المراجعات${reviewBadge ? ` (${reviewBadge})` : ''}`}
+    >
+      <ClipboardCheck className="w-4 h-4 flex-shrink-0" />
+      <span className={isModerator ? '' : 'hidden xl:inline'}>{isModerator ? 'تعديلاتي' : 'المراجعات'}</span>
+      {reviewBadge > 0 && (
+        <span className="absolute -top-1.5 -left-1.5 min-w-[20px] h-5 px-1 rounded-full bg-amber-500 text-white text-[11px] font-bold flex items-center justify-center ring-2 ring-white">
+          {reviewBadge}
+        </span>
+      )}
+    </button>
+  ) : null;
+
   // زر النسخة الاحتياطية (للمشرف)
   const backupButton = (
     <button
@@ -188,7 +219,11 @@ export const Navbar: React.FC<NavbarProps> = ({
         // نترك مسافة بقدره حتى لا يختفي الرأس تحته (تساوي صفراً في بقية الأجهزة)
         style={{ paddingTop: 'env(safe-area-inset-top, 0px)' }}
         className={`sticky top-0 w-full right-0 left-0 z-40 backdrop-blur-md border-b font-['Readex_Pro',sans-serif] transition-colors ${
-          isAuthorized ? 'bg-emerald-100/95 border-emerald-300' : 'bg-white/95 border-stone-200/80'
+          isAuthorized
+            ? isModerator
+              ? 'bg-amber-50/95 border-amber-300'
+              : 'bg-emerald-100/95 border-emerald-300'
+            : 'bg-white/95 border-stone-200/80'
         }`}
       >
         <div className="w-full max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
@@ -215,7 +250,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                   </span>
                 </div>
                 <p className="text-[11px] text-slate-500 font-medium truncate mt-0.5">
-                  ذرية الفردان الكرزكاني · {registry.stats.totalCount} اسماً
+                  {isModerator ? 'وضع المشرف · التعديلات تنتظر الموافقة' : `ذرية الفردان الكرزكاني · ${registry.stats.totalCount} اسماً`}
                 </p>
               </div>
             </div>
@@ -224,12 +259,17 @@ export const Navbar: React.FC<NavbarProps> = ({
             <div className="flex items-center gap-2 flex-shrink-0">
               {isAuthorized ? (
                 /* المشرف على الكمبيوتر: كل الأدوات في صف واحد */
-                <div className="hidden xl:flex items-center gap-2">
-                  {privacyButton}
-                  {themeSwitch}
-                  {addMemberButton}
-                  {backupButton}
-                </div>
+                <>
+                  {/* الهاتف والتابلت: زر المراجعات بجانب الشعار */}
+                  <div className="xl:hidden">{moderationButton}</div>
+                  <div className="hidden xl:flex items-center gap-2">
+                    {!isModerator && privacyButton}
+                    {themeSwitch}
+                    {moderationButton}
+                    {addMemberButton}
+                    {backupButton}
+                  </div>
+                </>
               ) : (
                 <>
                   {themeSwitch}
@@ -250,7 +290,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           {isAuthorized && (
             <div className="xl:hidden flex items-center justify-between gap-2 pb-2.5">
               <div className="flex items-center gap-1.5">
-                {privacyButton}
+                {!isModerator && privacyButton}
                 {themeSwitch}
               </div>
               <div className="flex items-center gap-1.5">

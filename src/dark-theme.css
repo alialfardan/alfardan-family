@@ -25,6 +25,7 @@ html.dark input, html.dark textarea, html.dark select { color: #e6efe9; }
 :where(html.dark) .bg-amber-50\/70{background-color:rgba(42,34,16,0.70)}
 :where(html.dark) .bg-amber-50\/80{background-color:rgba(42,34,16,0.80)}
 :where(html.dark) .bg-amber-50\/90{background-color:rgba(42,34,16,0.90)}
+:where(html.dark) .bg-amber-50\/95{background-color:rgba(42,34,16,0.95)}
 :where(html.dark) .bg-blue-100{background-color:#16304f}
 :where(html.dark) .bg-blue-50{background-color:#12233a}
 :where(html.dark) .bg-blue-50\/50{background-color:rgba(18,35,58,0.50)}
@@ -212,6 +213,7 @@ html.dark input, html.dark textarea, html.dark select { color: #e6efe9; }
 :where(html.dark) .ring-amber-200\/60{--tw-ring-color:rgba(107,83,23,0.60)}
 :where(html.dark) .ring-emerald-100{--tw-ring-color:#14533f}
 :where(html.dark) .ring-emerald-200\/60{--tw-ring-color:rgba(29,107,82,0.60)}
+:where(html.dark) .ring-white{--tw-ring-color:#234237}
 :where(html.dark) .ring-white\/25{--tw-ring-color:rgba(35,66,55,0.25)}
 :where(html.dark) .text-\[\#121714\]{color:#e6efe9}
 :where(html.dark) .text-amber-700{color:#fbbf24}

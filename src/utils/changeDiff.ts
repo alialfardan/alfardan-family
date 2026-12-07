@@ -75,7 +75,7 @@ function objectLines(before: Record<string, unknown> | null, after: Record<strin
 
 /** مفتاح الشخص في الشجرة من معرّف المستند: الأفراد المضافون «a» + المعرّف. */
 export function treeKeyFor(id: string, rec: PersonRecord | null): string {
-  return rec?.m ? 'a' + id : rec?.k || id;
+  return rec?.m ? 'a' + rec.k : rec?.k || id;
 }
 
 export function diffPerson(

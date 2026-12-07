@@ -1,0 +1,620 @@
+/**
+ * مركز المراجعة:
+ * - المشرف العام: الطلبات بانتظار الموافقة، تقرير كل مشرف، إدارة المشرفين.
+ * - المشرف: «تعديلاتي» بحالاتها وأسباب الرفض، وتقريره.
+ */
+import React, { useEffect, useMemo, useState } from 'react';
+import {
+  X,
+  Check,
+  XCircle,
+  Clock,
+  Undo2,
+  AlertTriangle,
+  UserPlus,
+  Users,
+  ClipboardList,
+  BarChart3,
+  Loader2,
+  Eye,
+  Trash2
+} from 'lucide-react';
+import type { FamilyTreeProcessed } from '../types/family';
+import type { PendingChange, ModeratorRole } from '../firebase/moderation';
+import { rejectChange, withdrawChange, subscribeModerators, saveModerator } from '../firebase/moderation';
+import { applyPendingChange, findConflicts } from '../firebase/peopleTreeService';
+import { describeChange } from '../utils/changeDiff';
+import { formatGregorianAr, formatHijriAr } from '../utils/hijri';
+
+type Tab = 'pending' | 'mine' | 'reports' | 'moderators';
+
+interface Props {
+  isOpen: boolean;
+  onClose: () => void;
+  role: 'owner' | 'moderator';
+  myName?: string | null;
+  changes: PendingChange[];
+  registry: FamilyTreeProcessed;
+  onSelectPerson: (key: string) => void;
+  onShowToast: (msg: string, type?: 'success' | 'info' | 'warning') => void;
+}
+
+const STATUS: Record<PendingChange['status'], { label: string; cls: string }> = {
+  pending: { label: 'بانتظار المراجعة', cls: 'bg-amber-100 text-amber-800 border-amber-300' },
+  approved: { label: 'مقبول ومنشور', cls: 'bg-emerald-100 text-emerald-800 border-emerald-300' },
+  rejected: { label: 'مرفوض', cls: 'bg-rose-100 text-rose-800 border-rose-300' },
+  withdrawn: { label: 'مسحوب', cls: 'bg-slate-100 text-slate-600 border-slate-300' }
+};
+
+function isoOf(ts: number): string {
+  const d = new Date(ts);
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
+
+function when(ts?: number): string {
+  if (!ts) return '';
+  const iso = isoOf(ts);
+  const t = new Date(ts).toLocaleTimeString('ar', { hour: 'numeric', minute: '2-digit' });
+  return `${formatGregorianAr(iso)} · ${formatHijriAr(iso) || ''} · ${t}`;
+}
+
+function monthKey(ts: number): string {
+  const d = new Date(ts);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+}
+
+const MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+function monthLabel(key: string): string {
+  const [y, m] = key.split('-').map(Number);
+  return `${MONTHS[m - 1]} ${y}`;
+}
+
+// ===== بطاقة طلب واحد =====
+const ChangeCard: React.FC<{
+  change: PendingChange;
+  role: 'owner' | 'moderator';
+  registry: FamilyTreeProcessed;
+  onSelectPerson: (key: string) => void;
+  onShowToast: Props['onShowToast'];
+  showAuthor?: boolean;
+}> = ({ change, role, registry, onSelectPerson, onShowToast, showAuthor }) => {
+  const [busy, setBusy] = useState(false);
+  const [rejecting, setRejecting] = useState(false);
+  const [note, setNote] = useState('');
+  const [conflicts, setConflicts] = useState<Array<{ id: string; k: string }> | null>(null);
+  const nameOf = (k: string) => registry.people.get(k)?.name || null;
+  const d = useMemo(() => describeChange(change, nameOf), [change, registry]);
+  const st = STATUS[change.status];
+
+  // تحذير مبكر: هل تغيّر أحد هؤلاء في الشجرة بعد إرسال الطلب؟
+  useEffect(() => {
+    if (role === 'owner' && change.status === 'pending') setConflicts(findConflicts(change));
+  }, [change, role]);
+
+  const approve = async (force: boolean) => {
+    setBusy(true);
+    try {
+      const res = await applyPendingChange(change, force);
+      if (!res.applied) {
+        setConflicts(res.conflicts);
+        onShowToast('⚠️ تغيّرت بعض الأسماء منذ إرسال الطلب — راجعها ثم اختر «موافقة رغم ذلك»', 'warning');
+      } else {
+        onShowToast(`✓ تمت الموافقة على تعديل ${change.byName} ونُشر للجميع`);
+      }
+    } catch (e: any) {
+      onShowToast(`تعذّرت الموافقة: ${e?.code || e?.message || 'خطأ'}`, 'warning');
+    } finally {
+      setBusy(false);
+    }
+  };
+  const reject = async () => {
+    setBusy(true);
+    try {
+      await rejectChange(change, note.trim());
+      onShowToast('تم رفض الطلب وإبلاغ المشرف بالسبب', 'info');
+      setRejecting(false);
+    } catch (e: any) {
+      onShowToast(`تعذّر الرفض: ${e?.code || e?.message || 'خطأ'}`, 'warning');
+    } finally {
+      setBusy(false);
+    }
+  };
+  const withdraw = async () => {
+    setBusy(true);
+    try {
+      await withdrawChange(change);
+      onShowToast('تم سحب الطلب. أعد فتح الموقع لتختفي آثاره من شاشتك.', 'info');
+    } catch (e: any) {
+      onShowToast(`تعذّر السحب: ${e?.code || e?.message || 'خطأ'}`, 'warning');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <article
+      className={`bg-white rounded-3xl border shadow-sm p-4 space-y-3 ${d.hasDanger ? 'border-rose-300' : 'border-slate-200'}`}
+    >
+      <header className="flex flex-wrap items-start justify-between gap-2">
+        <div className="min-w-0">
+          {showAuthor && <p className="font-bold text-slate-900 font-['Alexandria'] text-sm">{change.byName}</p>}
+          <p className="text-[11px] text-slate-500 leading-relaxed">{when(change.createdAt)}</p>
+        </div>
+        <span className={`px-2.5 py-1 rounded-full text-[11px] font-bold border ${st.cls}`}>{st.label}</span>
+      </header>
+
+      <div className="space-y-2.5">
+        {d.people.map((p) => (
+          <div key={p.id} className="rounded-2xl bg-slate-50 border border-slate-200 p-3">
+            <div className="flex items-center justify-between gap-2 mb-1.5">
+              <p className="font-bold text-sm text-slate-900 min-w-0 truncate">
+                {p.kind === 'added' && <span className="text-emerald-700">＋ </span>}
+                {p.kind === 'removed' && <Trash2 className="inline w-3.5 h-3.5 text-rose-600 ml-1" />}
+                {p.name}
+              </p>
+              {registry.people.has(p.key) && (
+                <button
+                  type="button"
+                  onClick={() => onSelectPerson(p.key)}
+                  className="min-h-[44px] min-w-[44px] flex items-center justify-center gap-1 px-2 text-[11px] font-bold text-emerald-800 hover:bg-emerald-50 rounded-xl cursor-pointer flex-shrink-0"
+                  title="عرض في الشجرة"
+                >
+                  <Eye className="w-4 h-4" />
+                  <span className="hidden sm:inline">عرض</span>
+                </button>
+              )}
+            </div>
+            <ul className="space-y-1">
+              {p.lines.map((l, i) => {
+                const hasBefore = !!l.before && !['—', '(فارغ)', '(لا صورة)'].includes(l.before);
+                return (
+                <li key={i} className={`text-xs leading-relaxed ${l.danger ? 'text-rose-700 font-bold' : 'text-slate-700'}`}>
+                  <span className="font-bold">{l.label}</span>
+                  {(l.before || l.after) && (
+                    <>
+                      {': '}
+                      {hasBefore && <span className="line-through text-slate-400 break-words">{l.before}</span>}
+                      {hasBefore && ' ← '}
+                      <span className="break-words">{l.after}</span>
+                    </>
+                  )}
+                </li>
+                );
+              })}
+            </ul>
+          </div>
+        ))}
+        {d.metaLines.length > 0 && (
+          <div className="rounded-2xl bg-slate-50 border border-slate-200 p-3 text-xs text-slate-700">
+            <span className="font-bold">إعدادات عامة: </span>
+            {d.metaLines.join('، ')}
+          </div>
+        )}
+        {d.photos.length > 0 && (
+          <div className="flex flex-wrap gap-2">
+            {d.photos.map((ph, i) => (
+              <figure key={i} className="w-24 text-center">
+                {ph.dataUrl ? (
+                  <img src={ph.dataUrl} alt={ph.label} className="w-24 h-24 object-cover rounded-2xl border border-slate-200" />
+                ) : (
+                  <div className="w-24 h-24 rounded-2xl border border-rose-300 bg-rose-50 flex items-center justify-center text-rose-700 text-[11px] font-bold">
+                    حذف صورة
+                  </div>
+                )}
+                <figcaption className="text-[10px] text-slate-500 mt-1">{ph.label}</figcaption>
+              </figure>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {change.status === 'rejected' && change.reviewNote && (
+        <p className="text-xs rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 p-2.5">
+          <span className="font-bold">سبب الرفض: </span>
+          {change.reviewNote}
+        </p>
+      )}
+      {change.reviewedAt && change.status !== 'pending' && (
+        <p className="text-[11px] text-slate-500">روجع في {when(change.reviewedAt)}</p>
+      )}
+
+      {role === 'owner' && change.status === 'pending' && conflicts && conflicts.length > 0 && (
+        <p className="text-xs rounded-2xl bg-amber-50 border border-amber-300 text-amber-900 p-2.5 flex gap-2">
+          <AlertTriangle className="w-4 h-4 flex-shrink-0 text-amber-600" />
+          <span>
+            تغيّر {conflicts.length === 1 ? 'اسم' : `${conflicts.length} أسماء`} في الشجرة بعد إرسال هذا الطلب (
+            {conflicts.map((c) => nameOf(c.k) || c.k).join('، ')}). الموافقة تكتب فوق التغيير الأحدث.
+          </span>
+        </p>
+      )}
+
+      {role === 'owner' && change.status === 'pending' && !rejecting && (
+        <div className="flex flex-wrap gap-2 pt-1">
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => approve(!!conflicts && conflicts.length > 0)}
+            className="min-h-[44px] flex-1 flex items-center justify-center gap-1.5 px-4 rounded-2xl bg-emerald-800 hover:bg-emerald-900 text-white text-sm font-bold cursor-pointer disabled:opacity-60"
+          >
+            {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
+            {conflicts && conflicts.length > 0 ? 'موافقة رغم ذلك' : 'موافقة ونشر'}
+          </button>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => setRejecting(true)}
+            className="min-h-[44px] flex items-center justify-center gap-1.5 px-4 rounded-2xl bg-white border border-rose-300 text-rose-700 hover:bg-rose-50 text-sm font-bold cursor-pointer disabled:opacity-60"
+          >
+            <XCircle className="w-4 h-4" />
+            رفض
+          </button>
+        </div>
+      )}
+      {role === 'owner' && rejecting && (
+        <div className="space-y-2">
+          <textarea
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+            rows={2}
+            placeholder="سبب الرفض (يظهر للمشرف)"
+            className="w-full rounded-2xl border border-slate-300 p-2.5 text-sm bg-white text-slate-900"
+          />
+          <div className="flex gap-2">
+            <button
+              type="button"
+              disabled={busy}
+              onClick={reject}
+              className="min-h-[44px] flex-1 rounded-2xl bg-rose-700 hover:bg-rose-800 text-white text-sm font-bold cursor-pointer disabled:opacity-60"
+            >
+              تأكيد الرفض
+            </button>
+            <button
+              type="button"
+              onClick={() => setRejecting(false)}
+              className="min-h-[44px] px-4 rounded-2xl border border-slate-300 text-slate-700 text-sm font-bold cursor-pointer"
+            >
+              إلغاء
+            </button>
+          </div>
+        </div>
+      )}
+      {role === 'moderator' && change.status === 'pending' && (
+        <button
+          type="button"
+          disabled={busy}
+          onClick={withdraw}
+          className="min-h-[44px] w-full flex items-center justify-center gap-1.5 rounded-2xl border border-slate-300 text-slate-700 hover:bg-slate-50 text-sm font-bold cursor-pointer disabled:opacity-60"
+        >
+          <Undo2 className="w-4 h-4" />
+          سحب الطلب
+        </button>
+      )}
+    </article>
+  );
+};
+
+// ===== تقرير مشرف =====
+const ModeratorReport: React.FC<{ name: string; list: PendingChange[]; inactive?: boolean }> = ({ name, list, inactive }) => {
+  const count = (s: PendingChange['status']) => list.filter((c) => c.status === s).length;
+  const people = new Set(list.filter((c) => c.status === 'approved').flatMap((c) => c.people.map((p) => p.id))).size;
+  const photos = list.filter((c) => c.status === 'approved').reduce((n, c) => n + (c.attachments?.length || 0), 0);
+  const months = useMemo(() => {
+    const m = new Map<string, { total: number; approved: number; rejected: number }>();
+    for (const c of list) {
+      const k = monthKey(c.createdAt);
+      const e = m.get(k) || { total: 0, approved: 0, rejected: 0 };
+      e.total++;
+      if (c.status === 'approved') e.approved++;
+      if (c.status === 'rejected') e.rejected++;
+      m.set(k, e);
+    }
+    return [...m.entries()].sort((a, b) => b[0].localeCompare(a[0]));
+  }, [list]);
+  const last = list[0]?.createdAt;
+
+  return (
+    <section className="bg-white rounded-3xl border border-slate-200 shadow-sm p-4 space-y-3">
+      <div className="flex items-center justify-between gap-2">
+        <h3 className="font-bold font-['Alexandria'] text-slate-900">{name}</h3>
+        {inactive && <span className="text-[11px] px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-300">موقوف</span>}
+      </div>
+      <div className="grid grid-cols-4 gap-1.5 text-center">
+        {(['approved', 'pending', 'rejected', 'withdrawn'] as const).map((s) => (
+          <div key={s} className={`rounded-2xl border py-2 ${STATUS[s].cls}`}>
+            <p className="text-lg font-bold leading-none">{count(s)}</p>
+            <p className="text-[10px] mt-1 leading-tight">{STATUS[s].label}</p>
+          </div>
+        ))}
+      </div>
+      <p className="text-xs text-slate-600">
+        أسماء عُدّلت ونُشرت: <b>{people}</b> · صور مقبولة: <b>{photos}</b>
+        {last ? (
+          <>
+            {' '}
+            · آخر نشاط: <b>{formatGregorianAr(isoOf(last))}</b>
+          </>
+        ) : null}
+      </p>
+      {months.length > 0 && (
+        <table className="w-full text-xs text-slate-700">
+          <thead>
+            <tr className="text-slate-500">
+              <th className="text-right font-bold py-1">الشهر</th>
+              <th className="font-bold">الطلبات</th>
+              <th className="font-bold">المقبول</th>
+              <th className="font-bold">المرفوض</th>
+            </tr>
+          </thead>
+          <tbody>
+            {months.map(([k, e]) => (
+              <tr key={k} className="border-t border-slate-100">
+                <td className="py-1.5">{monthLabel(k)}</td>
+                <td className="text-center">{e.total}</td>
+                <td className="text-center text-emerald-700">{e.approved}</td>
+                <td className="text-center text-rose-700">{e.rejected}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </section>
+  );
+};
+
+// ===== إدارة المشرفين =====
+const ModeratorsAdmin: React.FC<{ onShowToast: Props['onShowToast']; mods: ModeratorRole[] }> = ({ onShowToast, mods }) => {
+  const [uid, setUid] = useState('');
+  const [name, setName] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  const add = async () => {
+    if (!name.trim()) {
+      onShowToast('اكتب اسم المشرف', 'info');
+      return;
+    }
+    setBusy(true);
+    try {
+      await saveModerator(uid, name, true);
+      onShowToast(`✓ أُضيف «${name.trim()}» مشرفاً`);
+      setUid('');
+      setName('');
+    } catch (e: any) {
+      onShowToast(e?.code === 'bad-uid' ? e.message : `تعذّرت الإضافة: ${e?.code || e?.message}`, 'warning');
+    } finally {
+      setBusy(false);
+    }
+  };
+  const toggle = async (m: ModeratorRole) => {
+    try {
+      await saveModerator(m.uid, m.name, !m.active);
+      onShowToast(m.active ? `أُوقف «${m.name}»` : `أُعيد تفعيل «${m.name}»`, 'info');
+    } catch (e: any) {
+      onShowToast(`تعذّر التغيير: ${e?.code || e?.message}`, 'warning');
+    }
+  };
+
+  return (
+    <div className="space-y-3">
+      <section className="bg-white rounded-3xl border border-slate-200 shadow-sm p-4 space-y-2.5">
+        <h3 className="font-bold font-['Alexandria'] text-slate-900 flex items-center gap-1.5">
+          <UserPlus className="w-4 h-4 text-emerald-700" /> إضافة مشرف
+        </h3>
+        <ol className="text-xs text-slate-600 leading-relaxed list-decimal pr-4 space-y-0.5">
+          <li>في Firebase Console ← Authentication ← Add user: أنشئ له بريداً وكلمة سر.</li>
+          <li>انسخ «User UID» من الجدول والصقه هنا مع اسمه.</li>
+          <li>أعطه البريد وكلمة السر ليدخل من «دخول المشرف».</li>
+        </ol>
+        <input
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          placeholder="اسم المشرف"
+          className="w-full min-h-[44px] rounded-2xl border border-slate-300 px-3 text-sm bg-white text-slate-900"
+        />
+        <input
+          value={uid}
+          onChange={(e) => setUid(e.target.value)}
+          placeholder="User UID"
+          dir="ltr"
+          className="w-full min-h-[44px] rounded-2xl border border-slate-300 px-3 text-sm bg-white text-slate-900 font-mono"
+        />
+        <button
+          type="button"
+          disabled={busy}
+          onClick={add}
+          className="min-h-[44px] w-full rounded-2xl bg-emerald-800 hover:bg-emerald-900 text-white text-sm font-bold cursor-pointer disabled:opacity-60"
+        >
+          {busy ? 'جارٍ الحفظ…' : 'إضافة'}
+        </button>
+      </section>
+      {mods.map((m) => (
+        <section key={m.uid} className="bg-white rounded-3xl border border-slate-200 shadow-sm p-4 flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <p className="font-bold text-slate-900 text-sm">{m.name}</p>
+            <p className="text-[11px] text-slate-500 font-mono truncate" dir="ltr">
+              {m.uid}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => toggle(m)}
+            className={`min-h-[44px] px-3 rounded-2xl text-xs font-bold border cursor-pointer flex-shrink-0 ${
+              m.active ? 'border-rose-300 text-rose-700 hover:bg-rose-50' : 'border-emerald-300 text-emerald-800 hover:bg-emerald-50'
+            }`}
+          >
+            {m.active ? 'إيقاف' : 'تفعيل'}
+          </button>
+        </section>
+      ))}
+    </div>
+  );
+};
+
+export const ModerationCenter: React.FC<Props> = ({ isOpen, onClose, role, myName, changes, registry, onSelectPerson, onShowToast }) => {
+  const [tab, setTab] = useState<Tab>(role === 'owner' ? 'pending' : 'mine');
+  const [mods, setMods] = useState<ModeratorRole[]>([]);
+  const [showAll, setShowAll] = useState(false);
+
+  useEffect(() => setTab(role === 'owner' ? 'pending' : 'mine'), [role]);
+  useEffect(() => {
+    if (!isOpen || role !== 'owner') return;
+    return subscribeModerators(setMods, () => {});
+  }, [isOpen, role]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [isOpen, onClose]);
+
+  const pending = useMemo(() => changes.filter((c) => c.status === 'pending').sort((a, b) => a.createdAt - b.createdAt), [changes]);
+  const reports = useMemo(() => {
+    const by = new Map<string, { name: string; list: PendingChange[]; inactive?: boolean }>();
+    for (const m of mods) by.set(m.uid, { name: m.name, list: [], inactive: !m.active });
+    for (const c of changes) {
+      const e = by.get(c.by) || { name: c.byName, list: [] };
+      e.list.push(c);
+      by.set(c.by, e);
+    }
+    return [...by.entries()];
+  }, [changes, mods]);
+
+  if (!isOpen) return null;
+
+  const tabs: Array<{ id: Tab; label: string; icon: React.ReactNode; badge?: number }> =
+    role === 'owner'
+      ? [
+          { id: 'pending', label: 'المراجعة', icon: <ClipboardList className="w-4 h-4" />, badge: pending.length },
+          { id: 'reports', label: 'التقارير', icon: <BarChart3 className="w-4 h-4" /> },
+          { id: 'moderators', label: 'المشرفون', icon: <Users className="w-4 h-4" /> }
+        ]
+      : [
+          { id: 'mine', label: 'تعديلاتي', icon: <ClipboardList className="w-4 h-4" />, badge: pending.length },
+          { id: 'reports', label: 'تقريري', icon: <BarChart3 className="w-4 h-4" /> }
+        ];
+
+  const mineShown = showAll ? changes : changes.slice(0, 30);
+
+  return (
+    <div className="fixed inset-0 z-[60] bg-slate-900/50 backdrop-blur-sm flex items-stretch sm:items-center justify-center" dir="rtl" onClick={onClose}>
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="مركز المراجعة"
+        onClick={(e) => e.stopPropagation()}
+        className="w-full sm:max-w-2xl h-full sm:h-[90vh] bg-slate-50 sm:rounded-3xl overflow-hidden flex flex-col font-['Readex_Pro',sans-serif]"
+        style={{ paddingTop: 'env(safe-area-inset-top, 0px)' }}
+      >
+        <div className="relative bg-gradient-to-l from-emerald-900 via-emerald-800 to-slate-900 text-white p-4 sm:rounded-t-3xl">
+          <div
+            className="absolute inset-0 opacity-10 pointer-events-none"
+            style={{ backgroundImage: 'radial-gradient(circle, #fff 1px, transparent 1px)', backgroundSize: '14px 14px' }}
+          />
+          <div className="relative flex items-center justify-between gap-3">
+            <div className="min-w-0">
+              <h2 className="font-bold font-['Alexandria'] text-lg">{role === 'owner' ? 'مراجعة تعديلات المشرفين' : 'تعديلاتي'}</h2>
+              <p className="text-xs text-emerald-100/90 truncate">
+                {role === 'owner'
+                  ? 'لا يظهر أي تعديل لمشرف للزوار قبل موافقتك'
+                  : `المشرف: ${myName || ''} — تعديلاتك تظهر للجميع بعد موافقة المشرف العام`}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="إغلاق"
+              className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-2xl bg-white/10 hover:bg-white/20 cursor-pointer flex-shrink-0"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
+          <div className="relative flex gap-1.5 mt-3">
+            {tabs.map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => setTab(t.id)}
+                className={`min-h-[44px] flex-1 sm:flex-none flex items-center justify-center gap-1 px-2 sm:px-3 rounded-2xl text-[13px] sm:text-sm font-bold cursor-pointer whitespace-nowrap ${
+                  tab === t.id ? 'bg-white text-emerald-900' : 'bg-white/10 text-white hover:bg-white/20'
+                }`}
+              >
+                {t.icon}
+                {t.label}
+                {!!t.badge && (
+                  <span className="min-w-[20px] h-5 px-1 rounded-full bg-amber-400 text-emerald-950 text-[11px] flex items-center justify-center">
+                    {t.badge}
+                  </span>
+                )}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="flex-1 overflow-y-auto overscroll-contain p-3 sm:p-4 space-y-3" style={{ paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 12px)' }}>
+          {tab === 'pending' &&
+            (pending.length === 0 ? (
+              <Empty text="لا توجد تعديلات بانتظار المراجعة" />
+            ) : (
+              pending.map((c) => (
+                <ChangeCard key={c.id} change={c} role="owner" registry={registry} onSelectPerson={onSelectPerson} onShowToast={onShowToast} showAuthor />
+              ))
+            ))}
+
+          {tab === 'mine' &&
+            (changes.length === 0 ? (
+              <Empty text="لم ترسل أي تعديل بعد. كل ما تعدّله في الشجرة يصل هنا وينتظر الموافقة." />
+            ) : (
+              <>
+                {mineShown.map((c) => (
+                  <ChangeCard key={c.id} change={c} role="moderator" registry={registry} onSelectPerson={onSelectPerson} onShowToast={onShowToast} />
+                ))}
+                {!showAll && changes.length > 30 && <MoreButton onClick={() => setShowAll(true)} />}
+              </>
+            ))}
+
+          {tab === 'reports' &&
+            (role === 'moderator' ? (
+              <ModeratorReport name={myName || 'تقريري'} list={changes} />
+            ) : reports.length === 0 ? (
+              <Empty text="لا يوجد مشرفون بعد. أضفهم من تبويب «المشرفون»." />
+            ) : (
+              <>
+                {reports.map(([uid, r]) => (
+                  <ModeratorReport key={uid} name={r.name} list={r.list} inactive={r.inactive} />
+                ))}
+                <h3 className="font-bold text-slate-700 text-sm pt-2">السجل الكامل</h3>
+                {(showAll ? changes : changes.slice(0, 30))
+                  .filter((c) => c.status !== 'pending')
+                  .map((c) => (
+                    <ChangeCard key={c.id} change={c} role="owner" registry={registry} onSelectPerson={onSelectPerson} onShowToast={onShowToast} showAuthor />
+                  ))}
+                {!showAll && changes.length > 30 && <MoreButton onClick={() => setShowAll(true)} />}
+              </>
+            ))}
+
+          {tab === 'moderators' && <ModeratorsAdmin onShowToast={onShowToast} mods={mods} />}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+const Empty: React.FC<{ text: string }> = ({ text }) => (
+  <div className="bg-white rounded-3xl border border-slate-200 p-8 text-center text-sm text-slate-500 flex flex-col items-center gap-2">
+    <Clock className="w-6 h-6 text-slate-400" />
+    {text}
+  </div>
+);
+
+const MoreButton: React.FC<{ onClick: () => void }> = ({ onClick }) => (
+  <button
+    type="button"
+    onClick={onClick}
+    className="min-h-[44px] w-full rounded-2xl border border-slate-300 bg-white text-slate-700 text-sm font-bold cursor-pointer"
+  >
+    عرض الأقدم
+  </button>
+);
+
+export default ModerationCenter;

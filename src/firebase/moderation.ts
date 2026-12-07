@@ -149,7 +149,21 @@ export async function submitPendingChange(input: {
     throw err;
   }
   const ref = await addDoc(PENDING_COL, stripUndefined(payload));
+  submittedListeners.forEach((fn) => {
+    try {
+      fn(ref.id);
+    } catch {
+      /* تجاهل */
+    }
+  });
   return ref.id;
+}
+
+const submittedListeners = new Set<(id: string) => void>();
+/** يُبلَّغ بعد وصول طلب المشرف إلى السحابة (لإظهار «أُرسل للمراجعة»). */
+export function onChangeSubmitted(fn: (id: string) => void): () => void {
+  submittedListeners.add(fn);
+  return () => submittedListeners.delete(fn);
 }
 
 function stripUndefined<T>(v: T): T {

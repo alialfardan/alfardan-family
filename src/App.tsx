@@ -82,6 +82,19 @@ import { WelcomeDisclaimerModal } from './components/WelcomeDisclaimerModal';
 import { CheckCircle2, AlertTriangle } from 'lucide-react';
 import { onAuthStateChanged, signOut } from 'firebase/auth';
 import { auth } from './firebase/config';
+import { setAdminRole, isModeratorMode } from './firebase/role';
+import {
+  loadRoleFor,
+  subscribeChangesBy,
+  subscribeAllChanges,
+  rebuildPreviewsFrom,
+  getAvatarPreviews,
+  onPreviewsChange,
+  onChangeSubmitted,
+  type PendingChange
+} from './firebase/moderation';
+import { setModeratorPending, clearModeratorOverlay } from './firebase/peopleTreeService';
+const ModerationCenter = React.lazy(() => import('./components/ModerationCenter'));
 
 export default function App() {
   // Family Data State
@@ -100,13 +113,63 @@ export default function App() {
 
   // Authorization State (Default: Visitor Mode / false, determined solely by onAuthStateChanged)
   const [isAuthorized, setIsAuthorized] = useState<boolean>(false);
+  // الدور: المشرف العام (owner) أو مشرف تُراجع تعديلاته (moderator)
+  const [adminRole, setAdminRoleState] = useState<'owner' | 'moderator' | null>(null);
+  const [moderatorName, setModeratorName] = useState<string | null>(null);
+  const [authUid, setAuthUid] = useState<string | null>(null);
+  const [moderationChanges, setModerationChanges] = useState<PendingChange[]>([]);
+  const [isModerationOpen, setIsModerationOpen] = useState(false);
+  const [avatarPreviews, setAvatarPreviews] = useState<Record<string, string>>({});
+  const roleToastRef = useRef<((m: string, t?: 'success' | 'info' | 'warning') => void) | null>(null);
 
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (user) => {
-      setIsAuthorized(!!user);
+    let seq = 0;
+    const unsubscribe = onAuthStateChanged(auth, async (user) => {
+      const mySeq = ++seq;
+      if (!user) {
+        setAdminRole({ role: null, uid: null, name: null });
+        setAdminRoleState(null);
+        setModeratorName(null);
+        setAuthUid(null);
+        setIsAuthorized(false);
+        return;
+      }
+      // نعرف الدور أولاً حتى لا يعدّل المشرف كأنه المشرف العام
+      const r = await loadRoleFor(user.uid);
+      if (mySeq !== seq) return;
+      if (r.role === 'moderator' && !r.name) {
+        roleToastRef.current?.('هذا الحساب موقوف. تواصل مع المشرف العام.', 'warning');
+        signOut(auth).catch(() => {});
+        return;
+      }
+      setAdminRole({ role: r.role, uid: user.uid, name: r.name });
+      setAdminRoleState(r.role);
+      setModeratorName(r.name);
+      setAuthUid(user.uid);
+      setIsAuthorized(true);
     });
     return () => unsubscribe();
   }, []);
+
+  // طلبات المراجعة: المشرف يرى طلباته (وتظهر له فوق الشجرة)، والمشرف العام يرى الكل
+  useEffect(() => {
+    if (!authUid || !adminRole) {
+      setModerationChanges([]);
+      clearModeratorOverlay();
+      rebuildPreviewsFrom([]);
+      return;
+    }
+    if (adminRole === 'moderator') {
+      return subscribeChangesBy(authUid, (list) => {
+        setModerationChanges(list);
+        setModeratorPending(list);
+        rebuildPreviewsFrom(list);
+      });
+    }
+    return subscribeAllChanges(setModerationChanges);
+  }, [authUid, adminRole]);
+
+  useEffect(() => onPreviewsChange(() => setAvatarPreviews({ ...getAvatarPreviews() })), []);
 
   // Family Member Unlocked Mode State (Default: false unless unlocked via password in localStorage)
   const [isFamilyMember, setIsFamilyMember] = useState<boolean>(() => {
@@ -260,11 +323,11 @@ export default function App() {
 
   // Seed Firestore only when isAuthorized is true, and only once per session
   useEffect(() => {
-    if (isAuthorized === true && !hasInitializedCloudRef.current) {
+    if (isAuthorized === true && adminRole === 'owner' && !hasInitializedCloudRef.current) {
       hasInitializedCloudRef.current = true;
       ensureCloudInitialized(familyState);
     }
-  }, [isAuthorized]);
+  }, [isAuthorized, adminRole]);
 
   // 1. Real-time Live Subscription from Cloud Firestore
   useEffect(() => {
@@ -424,10 +487,11 @@ export default function App() {
     if (!url || typeof url !== 'string') return url ?? null;
     if (url.startsWith('cloud:')) {
       const key = url.slice(6).split('?')[0];
+      if (key in avatarPreviews) return avatarPreviews[key] || null;
       return cloudAvatars[key] || null;
     }
     return url;
-  }, [cloudAvatars]);
+  }, [cloudAvatars, avatarPreviews]);
 
   // Compute Processed Registry
   const registry = useMemo(() => {
@@ -435,7 +499,11 @@ export default function App() {
     if (familyState.photos && typeof familyState.photos === 'object') {
       for (const [k, v] of Object.entries(familyState.photos)) {
         if (typeof v === 'string' && v.startsWith('cloud:')) {
-          if (cloudAvatars[k]) {
+          // صورة رفعها المشرف وتنتظر الموافقة تظهر له وحده
+          const preview = avatarPreviews[k];
+          if (preview !== undefined) {
+            if (preview) resolvedPhotos[k] = preview;
+          } else if (cloudAvatars[k]) {
             resolvedPhotos[k] = cloudAvatars[k];
           }
         } else {
@@ -447,7 +515,7 @@ export default function App() {
       ...familyState,
       photos: resolvedPhotos
     });
-  }, [familyState, cloudAvatars]);
+  }, [familyState, cloudAvatars, avatarPreviews]);
 
   // Primary founding Fardan (son of Abdulhussain ot2, father of Mohammad o4 & Hussain o15)
   const mainFardanKey = useMemo(() => {
@@ -589,11 +657,42 @@ export default function App() {
   const [toast, setToast] = useState<{ message: string; type?: 'success' | 'info' | 'warning' } | null>(null);
 
   const showToast = useCallback((message: string, type: 'success' | 'info' | 'warning' = 'success') => {
+    // المشرف: رسائل «تم الحفظ/التحديث» تُستبدل برسالة الإرسال للمراجعة عند وصول الطلب
+    if (isModeratorMode() && type === 'success' && /حفظ|تحديث|توثيق|تعيين|حذف|إضافة|تمت|تم /.test(message)) return;
     setToast({ message, type });
     setTimeout(() => {
       setToast(null);
     }, 4500);
   }, []);
+
+  useEffect(() => {
+    roleToastRef.current = showToast;
+  }, [showToast]);
+  useEffect(
+    () =>
+      onChangeSubmitted(() => {
+        setToast({ message: '📨 أُرسل تعديلك للمراجعة — يظهر للجميع بعد موافقة المشرف العام', type: 'success' });
+        setTimeout(() => setToast(null), 4500);
+      }),
+    []
+  );
+  const prevPendingCountRef = useRef<number | null>(null);
+  useEffect(() => {
+    // إشعار المشرف بنتيجة المراجعة، والمشرف العام بطلب جديد
+    const n = moderationChanges.filter((c) => c.status === 'pending').length;
+    const prev = prevPendingCountRef.current;
+    prevPendingCountRef.current = n;
+    if (prev === null) return;
+    if (adminRole === 'owner' && n > prev) showToast(`📥 طلب تعديل جديد بانتظار مراجعتك (${n})`, 'info');
+    if (adminRole === 'moderator' && n < prev) {
+      const latest = [...moderationChanges].filter((c) => c.reviewedAt).sort((a, b) => (b.reviewedAt || 0) - (a.reviewedAt || 0))[0];
+      if (latest?.status === 'approved') setToast({ message: '✓ وافق المشرف العام على تعديلك ونُشر للجميع', type: 'success' });
+      else if (latest?.status === 'rejected') setToast({ message: `رُفض تعديلك${latest.reviewNote ? `: ${latest.reviewNote}` : ''}`, type: 'warning' });
+    }
+  }, [moderationChanges, adminRole, showToast]);
+  useEffect(() => {
+    if (!adminRole) prevPendingCountRef.current = null;
+  }, [adminRole]);
 
   // Family Mode Unlock / Lock Handlers (Header Button «أنا من آل فردان 🔒»)
   const handleUnlockFamilyMode = useCallback(() => {
@@ -818,6 +917,14 @@ export default function App() {
           showToast('⛔ أُوقف الحفظ: التعديل يغيّر عدداً كبيراً من الأسماء دفعة واحدة. أعد تحميل الصفحة وتحقق', 'warning');
           return;
         }
+        if (errCode === 'pending-too-large') {
+          showToast('⛔ التعديل كبير جداً لطلب واحد — ارفع الصور واحدة تلو الأخرى', 'warning');
+          return;
+        }
+        if (errCode === 'permission-denied' && isModeratorMode()) {
+          showToast('⛔ لم يُرسل التعديل: صلاحية المشرف غير مفعّلة. تواصل مع المشرف العام.', 'warning');
+          return;
+        }
         if (errCode === 'local-write-cap') {
           showToast('⛔ تم إيقاف الحفظ مؤقتاً لحماية حصة قاعدة البيانات — أعد تحميل الصفحة بعد قليل', 'warning');
           return;
@@ -829,7 +936,7 @@ export default function App() {
 
   // Admin Toggle for Women's Privacy Mode (persisted in initialTreeData.json, Firestore, and GitHub)
   const handleTogglePrivacyMode = useCallback((enabled: boolean) => {
-    if (!isAuthorized) {
+    if (!isAuthorized || isModeratorMode()) {
       showToast('هذا الإعداد مخصص للمشرف فقط', 'info');
       return;
     }
@@ -2464,7 +2571,10 @@ export default function App() {
         isNotificationsGranted={notificationPermission === 'granted'}
         onEnableNotifications={handleEnableNotifications}
         privacyModeEnabled={privacyModeEnabled}
-        onTogglePrivacyMode={handleTogglePrivacyMode}
+        onTogglePrivacyMode={adminRole === 'moderator' ? undefined : handleTogglePrivacyMode}
+        adminRole={adminRole}
+        reviewBadge={moderationChanges.filter((c) => c.status === 'pending').length}
+        onOpenModeration={() => setIsModerationOpen(true)}
         isFamilyMember={isFamilyMember}
         onUnlockFamilyMode={handleUnlockFamilyMode}
         onLockFamilyMode={handleLockFamilyMode}
@@ -2922,6 +3032,25 @@ export default function App() {
         registry={registry}
         defaultCategory={archivalPhotoModal.defaultCategory}
       />
+
+      {/* مركز المراجعة: المشرف العام والمشرفون */}
+      {isModerationOpen && adminRole && (
+        <React.Suspense fallback={null}>
+          <ModerationCenter
+            isOpen={isModerationOpen}
+            onClose={() => setIsModerationOpen(false)}
+            role={adminRole}
+            myName={moderatorName}
+            changes={moderationChanges}
+            registry={registry}
+            onSelectPerson={(key) => {
+              setIsModerationOpen(false);
+              handleSelectPerson(key, { reveal: true, center: true, openDrawer: true });
+            }}
+            onShowToast={showToast}
+          />
+        </React.Suspense>
+      )}
 
       {/* Admin Authorization Modal */}
       <AdminAuthModal
