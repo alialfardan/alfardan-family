@@ -128,6 +128,57 @@ export const Navbar: React.FC<NavbarProps> = ({
     </button>
   );
 
+  // زر خصوصية النساء (للمشرف)
+  const privacyButton = onTogglePrivacyMode ? (
+    <button
+      type="button"
+      onClick={() => onTogglePrivacyMode(!privacyModeEnabled)}
+      className={`min-h-[44px] flex items-center gap-1.5 px-3 rounded-xl text-xs font-bold border transition-all cursor-pointer flex-shrink-0 shadow-2xs active:scale-95 ${
+        privacyModeEnabled
+          ? 'bg-rose-50 hover:bg-rose-100 text-rose-900 border-rose-300'
+          : 'bg-slate-100 hover:bg-slate-200 text-slate-700 border-slate-300'
+      }`}
+      title={
+        privacyModeEnabled
+          ? 'نظام خصوصية النساء للزوار: مفعّل حالياً (يخفي أسماء النساء عن الزوار حتى إدخال كلمة مرور العائلة) — اضغط لإيقافه'
+          : 'نظام خصوصية النساء للزوار: متوقف حالياً (تظهر الشجرة كاملة لجميع الزوار بدون كلمة مرور) — اضغط لتفعيله'
+      }
+    >
+      {privacyModeEnabled ? (
+        <EyeOff className="w-4 h-4 text-rose-600 flex-shrink-0" />
+      ) : (
+        <Eye className="w-4 h-4 text-emerald-600 flex-shrink-0" />
+      )}
+      <span className="hidden xl:inline">خصوصية النساء: {privacyModeEnabled ? 'مفعّلة 🔒' : 'متوقفة 🔓'}</span>
+      <span className="xl:hidden">{privacyModeEnabled ? 'الخصوصية 🔒' : 'الخصوصية 🔓'}</span>
+    </button>
+  ) : null;
+
+  // زر إضافة فرد (للمشرف)
+  const addMemberButton = (
+    <button
+      onClick={onOpenAddModal}
+      className="min-h-[44px] flex items-center gap-1 px-3 bg-emerald-800 hover:bg-emerald-900 active:scale-95 text-white rounded-xl text-xs sm:text-sm font-bold shadow-xs transition-all flex-shrink-0 cursor-pointer"
+      title="إضافة فرد جديد"
+    >
+      <Plus className="w-4 h-4 flex-shrink-0" />
+      <span>إضافة فرد</span>
+    </button>
+  );
+
+  // زر النسخة الاحتياطية (للمشرف)
+  const backupButton = (
+    <button
+      onClick={onOpenBackupModal}
+      className="min-h-[44px] min-w-[44px] flex items-center justify-center gap-1.5 px-2.5 text-slate-700 hover:text-slate-900 bg-white hover:bg-slate-100 rounded-xl border border-slate-200 transition-colors flex-shrink-0 cursor-pointer text-xs font-bold"
+      title={isStaticProductionHost() ? 'تنزيل نسخة احتياطية من الشجرة' : 'إعدادات GitHub والنسخ الاحتياطي وإدارة البيانات'}
+      aria-label="نسخة احتياطية"
+    >
+      <Download className="w-4 h-4 flex-shrink-0" />
+      <span className="hidden xl:inline">{isStaticProductionHost() ? 'نسخة احتياطية' : 'GitHub والنسخ'}</span>
+    </button>
+  );
+
   return (
     <>
       {/* Top Navbar */}
@@ -137,139 +188,74 @@ export const Navbar: React.FC<NavbarProps> = ({
           isAuthorized ? 'bg-emerald-100/95 border-emerald-300' : 'bg-white/95 border-stone-200/80'
         }`}
       >
-        <div className="w-full max-w-7xl mx-auto px-2.5 sm:px-6 lg:px-8">
-          <div className="flex flex-wrap items-center justify-between min-h-16 sm:min-h-18 py-2 gap-2 sm:gap-4">
-            {/* Logo & Family Brand (+ مفتاح الوضع الليلي على الهاتف والتابلت) */}
-            <div className="flex items-center justify-between gap-2 flex-1 min-w-0 xl:flex-none">
+        <div className="w-full max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
+          {/* الصف الأول: الشعار واسم الموقع دائماً كاملين */}
+          <div className="flex items-center justify-between gap-3 min-h-16 sm:min-h-18 py-2">
             <div
-              className="flex items-center gap-2 sm:gap-3.5 flex-shrink-0 cursor-pointer min-w-0"
+              className="flex items-center gap-2.5 sm:gap-3.5 cursor-pointer min-w-0"
               onClick={() => onTabChange('home')}
             >
-              <div className="relative w-9 h-9 sm:w-11 sm:h-11 rounded-2xl overflow-hidden ring-2 ring-amber-500/30 shadow-md flex-shrink-0">
-                <img
-                  src="/fardan-logo.jpg"
-                  alt="شعار عائلة الفردان"
-                  className="w-full h-full object-cover"
-                />
+              <div className="relative w-10 h-10 sm:w-11 sm:h-11 rounded-2xl overflow-hidden ring-2 ring-amber-500/30 shadow-md flex-shrink-0">
+                <img src="/fardan-logo.jpg" alt="شعار عائلة الفردان" className="w-full h-full object-cover" />
               </div>
               <div className="min-w-0">
-                <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
-                  <h1 className="text-xs sm:text-lg font-bold font-['Alexandria'] text-slate-900 tracking-tight leading-tight truncate">
+                <div className="flex items-center gap-1.5 sm:gap-2">
+                  <h1 className="text-base sm:text-lg font-bold font-['Alexandria'] text-slate-900 tracking-tight leading-tight whitespace-nowrap">
                     شجرة عائلة الفردان
                   </h1>
-                  <span className="hidden md:inline-flex px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-200">
+                  <span className="hidden md:inline-flex px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-200 whitespace-nowrap">
                     النسخة المعتمدة
                   </span>
-                  <span className="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200" title="متصل بقاعدة البيانات السحابية الحية (Firestore)">
+                  <span className="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200 whitespace-nowrap" title="متصل بقاعدة البيانات السحابية الحية (Firestore)">
                     <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
                     مزامنة لحظية
                   </span>
                 </div>
-                <div className="flex items-center gap-2 flex-wrap mt-0.5">
-                  <p className="text-[10px] sm:text-[11px] text-slate-500 font-medium truncate">
-                    ذرية الفردان الكرزكاني · {registry.stats.totalCount} اسماً
-                  </p>
-                </div>
+                <p className="text-[11px] text-slate-500 font-medium truncate mt-0.5">
+                  ذرية الفردان الكرزكاني · {registry.stats.totalCount} اسماً
+                </p>
               </div>
             </div>
 
-              <span className="xl:hidden flex-shrink-0">{themeSwitch}</span>
-            </div>
-
-            {/* Actions: Admin Controls & Visitor Login */}
-            <div className="flex items-center gap-1.5 sm:gap-2 justify-end flex-wrap">
-              {/* على الكمبيوتر: المفتاح مع أزرار المشرف */}
-              <span className="hidden xl:flex">{themeSwitch}</span>
-
-              {/* Authorized Admin Controls vs Visitor Status */}
+            {/* يسار الصف الأول */}
+            <div className="flex items-center gap-2 flex-shrink-0">
               {isAuthorized ? (
-                <div className="flex items-center gap-1 sm:gap-1.5 flex-wrap justify-end">
-                  {/* Admin Toggle Switch: تفعيل / إيقاف نظام خصوصية النساء للزوار */}
-                  {onTogglePrivacyMode && (
-                    <button
-                      type="button"
-                      onClick={() => onTogglePrivacyMode(!privacyModeEnabled)}
-                      className={`flex items-center gap-1 sm:gap-1.5 px-2 sm:px-3 py-1.5 sm:py-2 rounded-xl text-[11px] sm:text-xs font-bold border transition-all cursor-pointer flex-shrink-0 shadow-2xs active:scale-95 ${
-                        privacyModeEnabled
-                          ? 'bg-rose-50 hover:bg-rose-100 text-rose-900 border-rose-300'
-                          : 'bg-slate-100 hover:bg-slate-200 text-slate-700 border-slate-300'
-                      }`}
-                      title={
-                        privacyModeEnabled
-                          ? 'نظام خصوصية النساء للزوار: مفعّل حالياً (يخفي أسماء النساء عن الزوار حتى إدخال كلمة مرور العائلة) — اضغط لإيقافه'
-                          : 'نظام خصوصية النساء للزوار: متوقف حالياً (تظهر الشجرة كاملة لجميع الزوار بدون كلمة مرور) — اضغط لتفعيله'
-                      }
-                    >
-                      {privacyModeEnabled ? (
-                        <EyeOff className="w-3.5 h-3.5 text-rose-600 flex-shrink-0" />
-                      ) : (
-                        <Eye className="w-3.5 h-3.5 text-emerald-600 flex-shrink-0" />
-                      )}
-                      <span className="hidden md:inline">
-                        خصوصية النساء: {privacyModeEnabled ? 'مفعّلة 🔒' : 'متوقفة 🔓'}
-                      </span>
-                      <span className="md:hidden">
-                        {privacyModeEnabled ? 'الخصوصية 🔒' : 'الخصوصية 🔓'}
-                      </span>
-                    </button>
-                  )}
-
-                  {/* Publish & Sync Button (Authorized Admin Only) */}
-                  {onSaveForPublish && (
-                    <button
-                      onClick={onSaveForPublish}
-                      disabled={isSavingForPublish}
-                      className="flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3.5 py-1.5 sm:py-2 bg-gradient-to-r from-emerald-700 to-emerald-800 hover:from-emerald-800 hover:to-emerald-900 active:scale-95 text-white rounded-xl text-[11px] sm:text-sm font-bold shadow-md hover:shadow-lg transition-all flex-shrink-0 cursor-pointer disabled:opacity-50 border border-emerald-500/50"
-                      title="اعتماد وحفظ كافة التعديلات ورفعها مباشرة إلى GitHub ومزامنتها سحابياً"
-                    >
-                      <UploadCloud className="w-3.5 h-3.5 text-emerald-200 flex-shrink-0" />
-                      <span className="inline font-bold">{isSavingForPublish ? 'جارِ النشر...' : 'نشر التعديلات 🚀'}</span>
-                    </button>
-                  )}
-
-                  {/* Add Member Button - Authorized Only */}
-                  <button
-                    onClick={onOpenAddModal}
-                    className="flex items-center gap-1 px-2 sm:px-3 py-1.5 sm:py-2 bg-emerald-800 hover:bg-emerald-900 active:scale-95 text-white rounded-xl text-[11px] sm:text-sm font-bold shadow-xs transition-all flex-shrink-0 cursor-pointer"
-                    title="إضافة فرد جديد"
-                  >
-                    <Plus className="w-3.5 h-3.5 sm:w-4 sm:h-4 flex-shrink-0" />
-                    <span className="inline">إضافة فرد</span>
-                  </button>
-
-                  {/* Backup & GitHub Token Button - Authorized Only */}
-                  <button
-                    onClick={onOpenBackupModal}
-                    className="flex items-center gap-1 px-2 sm:px-2.5 py-1.5 sm:py-2 text-slate-700 hover:text-slate-900 bg-slate-50 hover:bg-slate-100 rounded-xl border border-slate-200 transition-colors flex-shrink-0 cursor-pointer text-[11px] sm:text-xs font-bold"
-                    title={isStaticProductionHost() ? 'تنزيل نسخة احتياطية من الشجرة' : 'إعدادات GitHub والنسخ الاحتياطي وإدارة البيانات'}
-                  >
-                    <Download className="w-3.5 h-3.5 sm:w-4 sm:h-4 flex-shrink-0" />
-                    <span className="hidden lg:inline">{isStaticProductionHost() ? 'نسخة احتياطية' : 'GitHub والنسخ'}</span>
-                  </button>
-
-                  {/* Admin Badge / Logout Trigger */}
-                  <button
-                    onClick={onOpenAuthModal}
-                    className="flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 py-1.5 bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-emerald-800 rounded-xl text-[11px] sm:text-sm font-bold transition-colors flex-shrink-0 cursor-pointer shadow-2xs"
-                    title="وضع المشرف مفعّل - اضغط للإعدادات أو تسجيل الخروج"
-                  >
-                    <ShieldCheck className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-emerald-600 flex-shrink-0" />
-                    <span className="inline">المشرف</span>
-                  </button>
+                /* المشرف على الكمبيوتر: كل الأدوات في صف واحد */
+                <div className="hidden xl:flex items-center gap-2">
+                  {privacyButton}
+                  {themeSwitch}
+                  {addMemberButton}
+                  {backupButton}
                 </div>
               ) : (
-                /* Visitor Admin Access Lock Button */
-                <button
-                  onClick={onOpenAuthModal}
-                  className="hidden xl:flex items-center gap-1.5 px-3 py-1.5 sm:px-3.5 sm:py-2 bg-slate-50 hover:bg-emerald-50 text-slate-700 hover:text-emerald-900 rounded-xl border border-slate-200 hover:border-emerald-300 transition-all text-xs sm:text-sm font-bold flex-shrink-0 shadow-2xs active:scale-95 cursor-pointer"
-                  title="بوابة المشرفين والمصرح لهم فقط"
-                >
-                  <Lock className="w-3.5 h-3.5 text-slate-500 hover:text-emerald-700" />
-                  <span className="inline">دخول المشرف</span>
-                </button>
+                <>
+                  {themeSwitch}
+                  <button
+                    onClick={onOpenAuthModal}
+                    className="hidden xl:flex items-center gap-1.5 px-3.5 py-2 min-h-[44px] bg-slate-50 hover:bg-emerald-50 text-slate-700 hover:text-emerald-900 rounded-xl border border-slate-200 hover:border-emerald-300 transition-all text-sm font-bold flex-shrink-0 shadow-2xs active:scale-95 cursor-pointer"
+                    title="بوابة المشرفين والمصرح لهم فقط"
+                  >
+                    <Lock className="w-3.5 h-3.5 text-slate-500" />
+                    <span>دخول المشرف</span>
+                  </button>
+                </>
               )}
             </div>
           </div>
+
+          {/* الصف الثاني للمشرف على الهاتف والتابلت: الخصوصية والإضاءة تحت الشعار، والإضافة والنسخة في الطرف الآخر */}
+          {isAuthorized && (
+            <div className="xl:hidden flex items-center justify-between gap-2 pb-2.5">
+              <div className="flex items-center gap-1.5">
+                {privacyButton}
+                {themeSwitch}
+              </div>
+              <div className="flex items-center gap-1.5">
+                {addMemberButton}
+                {backupButton}
+              </div>
+            </div>
+          )}
         </div>
       </header>
 
