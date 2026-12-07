@@ -1,4 +1,16 @@
 import React, { useState, useMemo, useEffect, useRef } from 'react';
+import {
+  formatHijriAr,
+  hijriYearRangeAr,
+  formatGregorianAr,
+  buildHijriLookahead,
+  nextHijriAnniversary,
+  nextGregorianAnniversary,
+  todayYMD,
+  daysUntilLabel,
+  anniversaryOrdinal,
+  AnniversaryInfo
+} from '../utils/hijri';
 import { FamilyTreeProcessed, ProcessedPerson } from '../types/family';
 import {
   formatLineageString,
@@ -360,6 +372,33 @@ export const FamilyGravesView: React.FC<FamilyGravesViewProps> = ({
     return url;
   };
 
+  // ذكرى الوفاة خلال الأيام القادمة (هجري وميلادي) — قراءة فقط
+  const ANNIVERSARY_WINDOW_DAYS = 7;
+  const upcomingAnniversaries = useMemo(() => {
+    const today = todayYMD();
+    let lookahead: ReturnType<typeof buildHijriLookahead> | null = null;
+    try {
+      lookahead = buildHijriLookahead(today, ANNIVERSARY_WINDOW_DAYS);
+    } catch {
+      lookahead = null;
+    }
+    const items: Array<{ person: ProcessedPerson; events: AnniversaryInfo[]; soonest: number }> = [];
+    for (const p of deceasedMembers) {
+      if (!p.deathDate) continue;
+      const events: AnniversaryInfo[] = [];
+      const h = lookahead ? nextHijriAnniversary(p.deathDate, lookahead) : null;
+      const g = nextGregorianAnniversary(p.deathDate, today, ANNIVERSARY_WINDOW_DAYS);
+      if (h) events.push(h);
+      if (g) events.push(g);
+      if (events.length) {
+        events.sort((a, b) => a.daysUntil - b.daysUntil);
+        items.push({ person: p, events, soonest: events[0].daysUntil });
+      }
+    }
+    return items.sort((a, b) => a.soonest - b.soonest || a.person.name.localeCompare(b.person.name, 'ar'));
+  }, [deceasedMembers]);
+  const [showAllAnniversaries, setShowAllAnniversaries] = useState(false);
+
   // Filtered and sorted deceased list
   const filteredDeceased = useMemo(() => {
     const normQ = normalizeArabic(query);
@@ -718,6 +757,87 @@ export const FamilyGravesView: React.FC<FamilyGravesViewProps> = ({
         </p>
       </div>
 
+      {/* 4ب. ذكرى الوفاة القريبة (هجري وميلادي) */}
+      {upcomingAnniversaries.length > 0 && (
+        <div className="bg-white border border-amber-200 rounded-3xl shadow-sm overflow-hidden">
+          <div className="px-4 sm:px-5 py-3 bg-gradient-to-l from-emerald-900 via-emerald-800 to-slate-900 text-white flex items-center justify-between gap-3">
+            <div>
+              <h2 className="text-sm sm:text-base font-bold font-['Alexandria'] text-amber-300">🕯️ ذكرى الوفاة القريبة</h2>
+              <p className="text-[11px] text-emerald-100/90 mt-0.5">خلال الأيام السبعة القادمة، بالتقويمين الهجري والميلادي</p>
+            </div>
+            <span className="flex-shrink-0 px-2.5 py-1 rounded-full bg-amber-400/20 border border-amber-300/40 text-amber-200 text-[11px] font-bold">
+              {upcomingAnniversaries.length}
+            </span>
+          </div>
+          <ul className="divide-y divide-slate-100">
+            {(showAllAnniversaries ? upcomingAnniversaries : upcomingAnniversaries.slice(0, 5)).map(({ person, events }) => {
+              const honorific = person.gender === 'f' ? 'المرحومة' : 'المرحوم';
+              const isToday = events[0].daysUntil === 0;
+              return (
+                <li key={`anniv-${person.key}`}>
+                  <button
+                    type="button"
+                    onClick={() => handleSelectSuggestion(person.key)}
+                    className={`w-full min-h-[56px] px-4 sm:px-5 py-2.5 text-right flex items-center justify-between gap-3 transition-colors cursor-pointer ${
+                      isToday ? 'bg-amber-50 hover:bg-amber-100' : 'hover:bg-emerald-50'
+                    }`}
+                  >
+                    <div className="min-w-0">
+                      <span className="block text-sm font-bold text-slate-900 truncate">
+                        {honorific} {person.name}
+                      </span>
+                      {(() => {
+                        const gp = person as GravePerson;
+                        const lineage = gp.spouseOwnerKey
+                          ? lineageOf(gp)
+                          : person.parentKey
+                          ? `${person.gender === 'f' ? 'بنت ' : 'بن '}${formatLineageString(person.parentKey, registry.people)}`
+                          : '';
+                        return lineage ? (
+                          <span className="block text-[11px] font-semibold text-emerald-800 truncate">{lineage}</span>
+                        ) : null;
+                      })()}
+                      <span className="block text-[11px] text-slate-500 mt-0.5">
+                        توفي{person.gender === 'f' ? 'ت' : ''} {formatGregorianAr(person.deathDate)}
+                      </span>
+                      <span className="block text-[11px] text-slate-500">{formatHijriAr(person.deathDate)}</span>
+                    </div>
+                    <div className="flex flex-col items-end gap-1 flex-shrink-0">
+                      {events.map((ev) => (
+                        <span
+                          key={ev.calendar}
+                          className={`px-2 py-0.5 rounded-full text-[10px] font-bold border whitespace-nowrap ${
+                            ev.daysUntil === 0
+                              ? 'bg-amber-500 text-white border-amber-500'
+                              : ev.calendar === 'hijri'
+                              ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                              : 'bg-slate-50 text-slate-700 border-slate-200'
+                          }`}
+                        >
+                          {daysUntilLabel(ev.daysUntil)} · {ev.calendar === 'hijri' ? 'هجري' : 'ميلادي'} · {anniversaryOrdinal(ev.years)}
+                        </span>
+                      ))}
+                    </div>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+          <div className="px-4 sm:px-5 py-2.5 bg-slate-50 border-t border-slate-100 flex items-center justify-between gap-3">
+            <span className="text-[11px] font-['Amiri'] text-emerald-900">رحمهم الله برحمته الواسعة، ولا تنسوهم من قراءة الفاتحة</span>
+            {upcomingAnniversaries.length > 5 && (
+              <button
+                type="button"
+                onClick={() => setShowAllAnniversaries((v) => !v)}
+                className="min-h-[44px] px-3 text-xs font-bold text-emerald-800 hover:text-emerald-950 cursor-pointer flex-shrink-0"
+              >
+                {showAllAnniversaries ? 'عرض أقل' : `عرض الكل (${upcomingAnniversaries.length})`}
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
       {/* 5. البحث المتقدم والفلاتر */}
       <div className="bg-white border border-slate-200/80 rounded-2xl p-4 shadow-sm space-y-4">
         {/* مربع البحث النصي مع قائمة الاقتراحات المنسدلة */}
@@ -1072,7 +1192,15 @@ export const FamilyGravesView: React.FC<FamilyGravesViewProps> = ({
                           🗓️ تاريخ الوفاة:
                         </span>
                         <span className="font-semibold text-slate-900 break-words">
-                          {formattedDate ? formattedDate : `${effectiveYear}`}
+                          {formattedDate ? formattedDate : `${effectiveYear}م`}
+                          {(() => {
+                            const hijri = formatHijriAr(person.deathDate) || (formattedDate ? null : hijriYearRangeAr(effectiveYear));
+                            return hijri ? (
+                              <span className="block text-[11px] font-semibold text-emerald-800 mt-0.5">
+                                {formattedDate ? hijri : `≈ ${hijri}`}
+                              </span>
+                            ) : null;
+                          })()}
                         </span>
                       </div>
                     )}

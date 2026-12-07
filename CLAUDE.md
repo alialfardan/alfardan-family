@@ -36,3 +36,5 @@
 - الرؤوس: `from-emerald-900 via-emerald-800 to-slate-900` + نقاط خفيفة + `rounded-3xl`.
 - الخطوط: Alexandria للعناوين، Readex Pro للنص، Amiri للآيات والأدعية.
 - البطاقات: بيضاء، `rounded-3xl`، إطار slate-200، ظل ناعم.
+- الوضع الليلي: `src/dark-theme.css` مولَّد من `scripts/gen-dark-theme.mjs`. بعد إضافة فئات ألوان فاتحة جديدة شغّل `node scripts/gen-dark-theme.mjs`، والعناصر الملوّنة بـ `style` تُعالج يدوياً في `src/index.css`. افحص كل صفحة جديدة بالوضعين.
+- التواريخ: الهجري (أم القرى) بجانب الميلادي عبر `src/utils/hijri.ts`.

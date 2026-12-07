@@ -1,6 +1,7 @@
 import React, { useRef, useState, useEffect } from 'react';
 import { ActiveTab, FamilyTreeProcessed } from '../types/family';
 import { isStaticProductionHost } from '../utils/apiClient';
+import { isDarkActive, setThemePref, watchSystemTheme } from '../utils/theme';
 import {
   Plus,
   GitBranch,
@@ -10,6 +11,8 @@ import {
   Download,
   FileText,
   Lock,
+  Moon,
+  Sun,
   ShieldCheck,
   Award,
   UploadCloud,
@@ -55,6 +58,15 @@ export const Navbar: React.FC<NavbarProps> = ({
   onTogglePrivacyMode,
 }) => {
   const headerRef = useRef<HTMLElement>(null);
+  const [isDark, setIsDark] = useState<boolean>(() => {
+    try {
+      return isDarkActive();
+    } catch {
+      return false;
+    }
+  });
+  useEffect(() => watchSystemTheme(setIsDark), []);
+  const toggleTheme = () => setIsDark(setThemePref(isDark ? 'light' : 'dark'));
   const [headerHeight, setHeaderHeight] = useState<number | null>(null);
 
   useEffect(() => {
@@ -391,6 +403,20 @@ export const Navbar: React.FC<NavbarProps> = ({
         {/* زر دخول / حالة المشرف */}
         <div className="w-full flex flex-col items-center gap-2">
         <div className="w-8 border-t border-stone-200" aria-hidden="true" />
+        <button
+          type="button"
+          onClick={toggleTheme}
+          className="w-full min-h-[48px] flex flex-col items-center justify-center py-1 px-1 rounded-2xl transition-all active:scale-95 text-slate-500 hover:text-slate-700"
+          title={isDark ? 'الوضع النهاري' : 'الوضع الليلي'}
+          aria-label={isDark ? 'التحويل إلى الوضع النهاري' : 'التحويل إلى الوضع الليلي'}
+        >
+          <div className={`p-1.5 rounded-xl ${isDark ? 'text-amber-300' : 'text-slate-500'}`}>
+            {isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+          </div>
+          <span className="text-[9px] sm:text-[10px] font-bold tracking-tight text-center leading-tight mt-0.5 truncate max-w-full">
+            {isDark ? 'نهاري' : 'ليلي'}
+          </span>
+        </button>
         <button
           onClick={onOpenAuthModal}
           className={`w-full min-h-[48px] flex flex-col items-center justify-center py-1 px-1 rounded-2xl transition-all active:scale-95 ${

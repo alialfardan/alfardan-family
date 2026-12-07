@@ -1,8 +1,14 @@
 @import "tailwindcss";
 
+/* dark: يتبع الفئة html.dark (وليس إعداد الجهاز مباشرة)، ويُضبط من src/utils/theme.ts */
+@custom-variant dark (&:where(.dark, .dark *));
+
 @layer base {
   * {
     border-color: var(--color-slate-200);
+  }
+  html.dark * {
+    border-color: #234237;
   }
 
   html, body {
@@ -197,3 +203,9 @@
   }
 }
 
+@import "./dark-theme.css";
+
+/* الوضع الليلي: عناصر ألوانها مكتوبة في الكود مباشرة (style) فلا تشملها القواعد المولّدة */
+html.dark .drawer-hero {
+  background: linear-gradient(135deg, #123a2d 0%, #0f1f19 80%) !important;
+}

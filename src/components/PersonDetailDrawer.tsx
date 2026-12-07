@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import { formatHijriAr, formatGregorianAr } from '../utils/hijri';
 import { ProcessedPerson, FamilyTreeProcessed, SpouseInfo, MotherInfo, ArchivalPhoto } from '../types/family';
 import {
   BRANCH_COLORS,
@@ -357,7 +358,7 @@ function getSpouseOrdinal(index: number, isFemaleUser: boolean): string {
         className={`relative flex-shrink-0 px-6 pt-4 pb-5 border-b transition-colors touch-pan-y ${
           isSibtLineage
             ? 'bg-gradient-to-r from-yellow-200 via-yellow-300 to-amber-300 border-amber-400/70'
-            : 'border-slate-100'
+            : 'border-slate-100 drawer-hero'
         }`}
         style={{
           ...(isSibtLineage
@@ -598,8 +599,11 @@ function getSpouseOrdinal(index: number, isFemaleUser: boolean): string {
               )}
             </div>
             <span className="block text-sm font-bold font-['Alexandria'] text-slate-800 mt-1 truncate">
-              {person.birthDate ? person.birthDate : person.year ? `${person.year}م` : 'غير مسجل'}
+              {person.birthDate ? formatGregorianAr(person.birthDate) || person.birthDate : person.year ? `${person.year}م` : 'غير مسجل'}
             </span>
+            {formatHijriAr(person.birthDate) && (
+              <span className="block text-[11px] font-semibold text-emerald-800 mt-0.5 truncate">{formatHijriAr(person.birthDate)}</span>
+            )}
             {isAuthorized && !person.birthDate && !person.year && (
               <span className="block text-[10px] text-emerald-700 font-bold mt-0.5 underline">
                 + إضافة الآن
@@ -757,6 +761,9 @@ function getSpouseOrdinal(index: number, isFemaleUser: boolean): string {
                           ? `${person.deathYear} ميلادي`
                           : 'غير مسجلة'}
                       </strong>
+                      {formatHijriAr(person.deathDate) && (
+                        <span className="block text-amber-300 font-semibold mt-0.5">{formatHijriAr(person.deathDate)}</span>
+                      )}
                     </span>
                   ) : (
                     <span className="text-zinc-500 text-[11px]">

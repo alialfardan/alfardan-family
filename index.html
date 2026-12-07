@@ -68,6 +68,20 @@
     <link rel="apple-touch-icon" href="/logo.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <meta name="theme-color" content="#064e3b" />
+    <script>
+      /* الوضع الليلي قبل ظهور الصفحة (انظر src/utils/theme.ts) */
+      (function () {
+        try {
+          var p = localStorage.getItem('alfardan-theme');
+          var dark = p === 'dark' || (p !== 'light' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+          if (dark) {
+            document.documentElement.classList.add('dark');
+            var m = document.querySelector('meta[name="theme-color"]');
+            if (m) m.setAttribute('content', '#0b1813');
+          }
+        } catch (e) {}
+      })();
+    </script>
     
     <!-- Schema.org Structured Data (JSON-LD) for Search Engines -->
     <script type="application/ld+json">
