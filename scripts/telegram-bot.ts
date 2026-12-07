@@ -105,7 +105,7 @@ async function lastRun(file: string): Promise<{ conclusion: string; status: stri
 const runLine = (label: string, r: Awaited<ReturnType<typeof lastRun>>) => {
   if (!r) return `▫️ ${label}: لا توجد معلومات`;
   const icon = r.status !== 'completed' ? '⏳' : r.conclusion === 'success' ? '✅' : '❌';
-  const when = new Date(r.at).toLocaleString('ar-BH', { timeZone: 'Asia/Bahrain', dateStyle: 'medium', timeStyle: 'short' });
+  const when = new Date(r.at).toLocaleString('ar-BH-u-nu-latn', { timeZone: 'Asia/Bahrain', dateStyle: 'medium', timeStyle: 'short' });
   const state = r.status !== 'completed' ? 'يعمل الآن' : r.conclusion === 'success' ? 'نجح' : `فشل (${r.conclusion})`;
   return `${icon} ${label}: ${state} — ${esc(when)}${r.conclusion && r.conclusion !== 'success' ? `\n   <a href="${r.url}">التفاصيل</a>` : ''}`;
 };
