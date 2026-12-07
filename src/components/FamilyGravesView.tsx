@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect, useRef } from 'react';
+import React, { useState, useMemo, useEffect, useRef, Suspense } from 'react';
 import {
   formatHijriAr,
   hijriYearRangeAr,
@@ -80,6 +80,9 @@ const GraveImage: React.FC<{
   }
   return <div ref={holderRef}>{render(lazySrc, loading || (!near && !lazySrc))}</div>;
 };
+
+// خريطة المقابر تُحمَّل عند فتحها فقط
+const GravesMapView = React.lazy(() => import('./GravesMapView'));
 
 export interface DeathRecordPatch {
   isDeceased?: boolean;
@@ -195,6 +198,7 @@ export const FamilyGravesView: React.FC<FamilyGravesViewProps> = ({
   const [visibleCount, setVisibleCount] = useState<number>(30);
   const [highlightedKey, setHighlightedKey] = useState<string | null>(null);
   const [pendingScrollKey, setPendingScrollKey] = useState<string | null>(null);
+  const [showMap, setShowMap] = useState(false);
 
   // Lightbox state for grave image
   const [lightboxImage, setLightboxImage] = useState<{ url: string; name: string } | null>(null);
@@ -756,6 +760,46 @@ export const FamilyGravesView: React.FC<FamilyGravesViewProps> = ({
           {deceasedMembers.length} من الراحلين
         </p>
       </div>
+
+      {/* 4أ. زر خريطة المقابر والخريطة نفسها */}
+      {!showMap ? (
+        <button
+          type="button"
+          onClick={() => setShowMap(true)}
+          className="w-full min-h-[56px] px-5 rounded-3xl bg-gradient-to-l from-emerald-900 via-emerald-800 to-slate-900 text-white shadow-sm flex items-center justify-between gap-3 cursor-pointer hover:shadow-md transition-shadow"
+        >
+          <span className="flex items-center gap-2.5">
+            <span className="text-xl">🗺️</span>
+            <span className="text-right">
+              <span className="block text-sm font-bold font-['Alexandria'] text-amber-300">خريطة المقابر</span>
+              <span className="block text-[11px] text-emerald-100/90">مواقع القبور على صور الأقمار الصناعية، والقبور القريبة منك</span>
+            </span>
+          </span>
+          <span className="text-amber-300 text-lg">‹</span>
+        </button>
+      ) : (
+        <Suspense
+          fallback={
+            <div className="h-64 rounded-3xl bg-white border border-slate-200 flex items-center justify-center text-sm text-slate-500">
+              جارٍ تحميل الخريطة...
+            </div>
+          }
+        >
+          <GravesMapView
+            people={deceasedMembers}
+            lineageOf={lineageOf}
+            isAuthorized={isAuthorized}
+            onClose={() => setShowMap(false)}
+            onOpenCard={(key) => {
+              setShowMap(false);
+              handleSelectSuggestion(key);
+            }}
+            onSaveLocation={(key, value) => {
+              if (onUpdateDeathRecord) onUpdateDeathRecord(key, { graveMapUrl: value });
+            }}
+          />
+        </Suspense>
+      )}
 
       {/* 4ب. ذكرى الوفاة القريبة (هجري وميلادي) */}
       {upcomingAnniversaries.length > 0 && (
