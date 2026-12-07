@@ -65,6 +65,8 @@ let baselineMeta: MetaDoc | null = null;
 let peopleLoaded = false; // وصل رد الخادم على اشتراك الأشخاص
 let metaLoaded = false;
 const loadedWaiters: Array<() => void> = [];
+let inFlight: Promise<unknown> | null = null;
+let rerunState: { state: FamilyState; deleted: string[] } | null = null;
 
 function isBaselineReady() {
   return peopleLoaded && metaLoaded;
@@ -72,6 +74,12 @@ function isBaselineReady() {
 function markLoaded() {
   if (!isBaselineReady()) return;
   while (loadedWaiters.length) loadedWaiters.shift()!();
+  // حفظ أُجّل لأن نسخة السحابة لم تكن جاهزة: يُرسل الآن تلقائياً
+  if (rerunState && !inFlight) {
+    const next = rerunState;
+    rerunState = null;
+    syncPeopleStateToCloud(next.state, next.deleted).catch((err) => console.warn('deferred tree save failed:', err?.code || err));
+  }
 }
 function waitForBaseline(ms: number): Promise<boolean> {
   if (isBaselineReady()) return Promise.resolve(true);
@@ -244,8 +252,6 @@ export function diffAgainstBaseline(
   return { changed, metaChanged };
 }
 
-let inFlight: Promise<unknown> | null = null;
-let rerunState: { state: FamilyState; deleted: string[] } | null = null;
 
 /**
  * يحفظ التغييرات فقط. يعيد 'TIMEOUT_OR_BACKOFF' إن كان الاتصال بطيئاً (يكتمل في الخلفية).
