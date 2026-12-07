@@ -776,6 +776,10 @@ export default function App() {
           showToast('⏳ الاتصال بطيء — جارٍ إكمال الحفظ في الخلفية', 'info');
           return;
         }
+        if (errCode === 'mass-change-guard') {
+          showToast('⛔ أُوقف الحفظ: التعديل يغيّر عدداً كبيراً من الأسماء دفعة واحدة. أعد تحميل الصفحة وتحقق', 'warning');
+          return;
+        }
         if (errCode === 'local-write-cap') {
           showToast('⛔ تم إيقاف الحفظ مؤقتاً لحماية حصة قاعدة البيانات — أعد تحميل الصفحة بعد قليل', 'warning');
           return;

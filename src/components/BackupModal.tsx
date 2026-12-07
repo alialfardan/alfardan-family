@@ -2,6 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { X, Download, Upload, RotateCcw, ShieldCheck, Github, Globe, CheckCircle2, AlertCircle, Loader2, KeyRound } from 'lucide-react';
 import { FamilyState } from '../types/family';
 import { apiFetch, getAuthHeaders, isStaticProductionHost } from '../utils/apiClient';
+import { MigrationPanel } from './MigrationPanel';
+import { TREE_STORAGE_MODE } from '../firebase/treeStorageMode';
 import { RAW_TREE, deduplicateMembers } from '../data/treeManager';
 
 export const GITHUB_PAT_STORAGE_KEY = 'fardan_github_pat';
@@ -201,6 +203,8 @@ export const BackupModal: React.FC<BackupModalProps> = ({
               <span className="block">وتُؤخذ نسخة احتياطية من الشجرة إلى GitHub تلقائياً كل يوم. ويمكنك أيضاً تنزيل نسخة لحفظها عندك.</span>
             </div>
           )}
+
+          {onStaticHost && TREE_STORAGE_MODE === 'legacy' && <MigrationPanel />}
 
           {!onStaticHost && (
           <div className="p-4 bg-gradient-to-br from-slate-900 via-slate-800 to-emerald-950 text-white rounded-2xl border border-emerald-500/30 shadow-lg space-y-3">

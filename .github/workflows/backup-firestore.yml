@@ -1,8 +1,10 @@
 name: Daily Firestore backup
 
-# نسخة احتياطية يومية لشجرة العائلة من Firestore إلى المستودع.
-# قراءة واحدة فقط من حصة Firebase، ولا يحتاج أي مفتاح سري.
-# يكتب فقط في backups/firestore/ ولا يلمس ملفات بيانات الموقع.
+# نسخة احتياطية يومية لشجرة العائلة من Firestore إلى المستودع، بلا أي مفتاح سري.
+# 1) المستند القديم family_tree/state ← backups/firestore/ (قراءة واحدة).
+# 2) بعد الترحيل: مجموعة tree_people ← public/tree-snapshot.json (حوالي 1,900 قراءة)،
+#    ثم إعادة نشر الموقع حتى يحمّل الزوار الملف الجديد بدل القراءة من Firestore.
+# لا يلمس ملفات بيانات الموقع القديمة.
 
 on:
   schedule:
@@ -12,6 +14,7 @@ on:
 
 permissions:
   contents: write
+  actions: write
 
 concurrency:
   group: firestore-backup
@@ -33,18 +36,36 @@ jobs:
       - name: Read family_tree/state from Firestore
         run: node scripts/backup-firestore.mjs
 
-      - name: Commit backup if changed
+      - name: Build tree-snapshot.json from tree_people
+        run: node scripts/build-tree-snapshot.mjs
+
+      - name: Commit backup and snapshot if changed
+        id: commit
         run: |
-          if git diff --quiet -- backups/ && [ -z "$(git ls-files --others --exclude-standard backups/)" ]; then
+          PATHS="backups/ public/tree-snapshot.json"
+          if [ -z "$(git status --porcelain -- $PATHS)" ]; then
             echo "لا تغيير في النسخة الاحتياطية"
+            echo "snapshot_changed=false" >> "$GITHUB_OUTPUT"
             exit 0
+          fi
+          if [ -n "$(git status --porcelain -- public/tree-snapshot.json)" ]; then
+            echo "snapshot_changed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "snapshot_changed=false" >> "$GITHUB_OUTPUT"
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add backups/
+          git add -A -- $PATHS
           git commit -m "backup: Firestore family tree snapshot $(date -u +%Y-%m-%d)"
           for i in 1 2 3; do
             git pull --rebase origin "${GITHUB_REF_NAME}" && git push origin "HEAD:${GITHUB_REF_NAME}" && exit 0
             sleep $((i * 10))
           done
           exit 1
+
+      # الدفع من GITHUB_TOKEN لا يشغّل النشر تلقائياً، فنطلبه صراحة
+      - name: Redeploy site with the new snapshot
+        if: steps.commit.outputs.snapshot_changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run deploy.yml --ref "${GITHUB_REF_NAME}"

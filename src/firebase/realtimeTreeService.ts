@@ -3,6 +3,8 @@ import { db, isFirestoreQuotaExhausted, tripFirestoreCircuitBreaker } from './co
 import { subscribeCollectionDelta } from './deltaSync';
 import { FamilyState, ContactInfo, ArchivalPhoto, NotableFigure } from '../types/family';
 import { deduplicateMembers, resolveContactInfo, resolveNotableFigures, normalizeTimestamp, LEGACY_REMOVED_NOTABLE_IDS, DEFAULT_FAMILY_DATA } from '../data/treeManager';
+import { TREE_STORAGE_MODE } from './treeStorageMode';
+import { subscribeToPeopleState, syncPeopleStateToCloud } from './peopleTreeService';
 
 const STATE_DOC_REF = doc(db, 'family_tree', 'state');
 const SETTINGS_CONTACT_REF = doc(db, 'settings', 'contactInfo');
@@ -51,6 +53,20 @@ export function subscribeToFamilyState(
   onUpdate: (cloudState: Partial<FamilyState>) => void,
   onError?: (err: any) => void
 ): () => void {
+  if (TREE_STORAGE_MODE === 'people') {
+    return subscribeToPeopleState((data) => {
+      onUpdate({
+        ...data,
+        members: Array.isArray(data.members) ? deduplicateMembers(data.members) : undefined,
+        notableFigures: Array.isArray(data.notableFigures) ? resolveNotableFigures(data.notableFigures) : undefined,
+        contactInfo: data.contactInfo ? resolveContactInfo(data.contactInfo) : undefined,
+        updatedAt: typeof data.updatedAt === 'number' ? normalizeTimestamp(data.updatedAt) : undefined
+      });
+    }, (err) => {
+      if (isQuotaError(err)) tripFirestoreCircuitBreaker();
+      if (onError) onError(err);
+    });
+  }
   let unsub: (() => void) | null = null;
   try {
     unsub = onSnapshot(
@@ -454,6 +470,19 @@ export function clearPhotoDeletedForCloud(key: string): void {
  * Coalesces rapid back-to-back calls within 200ms to prevent duplicate write bursts.
  */
 export async function syncFamilyStateToCloud(state: FamilyState): Promise<void | 'TIMEOUT_OR_BACKOFF'> {
+  if (TREE_STORAGE_MODE === 'people') {
+    if (isFirestoreQuotaExhausted()) {
+      const quotaErr: any = new Error('Firestore quota exhausted');
+      quotaErr.code = 'resource-exhausted';
+      throw quotaErr;
+    }
+    try {
+      return await syncPeopleStateToCloud(state, recentlyDeletedPhotoKeys);
+    } catch (err: any) {
+      if (isQuotaError(err)) tripFirestoreCircuitBreaker();
+      throw err;
+    }
+  }
   latestPendingState = state;
   if (pendingCloudWriteTimer) {
     clearTimeout(pendingCloudWriteTimer);
@@ -613,6 +642,8 @@ export async function syncFamilyStateToCloud(state: FamilyState): Promise<void |
  * Check if initial Firestore state exists or if local state has newer members (e.g. 1307 names).
  */
 export async function ensureCloudInitialized(localState: FamilyState): Promise<void> {
+  // في النظام الجديد لا تهيئة تلقائية أبداً: البيانات تأتي من الترحيل فقط
+  if (TREE_STORAGE_MODE === 'people') return;
   if (isFirestoreQuotaExhausted()) return;
   try {
     const snap = await getDoc(STATE_DOC_REF);

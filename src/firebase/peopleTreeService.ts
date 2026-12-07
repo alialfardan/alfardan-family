@@ -1,0 +1,380 @@
+/**
+ * حفظ الشجرة «مستند لكل شخص» في مجموعة tree_people + مستند عام family_tree/meta.
+ *
+ * القراءة: الزائر يحمّل الملف الجاهز /tree-snapshot.json من الموقع نفسه (مجاناً، بلا قراءات
+ * Firestore)، ثم يشترك في الأشخاص الذين تغيّروا بعد تاريخ الملف فقط.
+ * الكتابة: يُكتب فقط من تغيّر فعلاً (عادةً مستند واحد أقل من 1 كيلوبايت)، مع حمايات:
+ *  - لا كتابة قبل وصول نسخة السحابة (حتى لا تُمسح بيانات بنسخة محلية قديمة).
+ *  - حد أقصى للمستندات في الحفظ الواحد، وحد للكتابات في الساعة.
+ *  - كتابة واحدة في الطريق، وآخر نسخة تُرسل بعد انتهائها.
+ * الترحيل: نسخ المستند القديم family_tree/state إلى المستندات الجديدة مرة واحدة (للمشرف).
+ */
+import {
+  collection,
+  doc,
+  getDocFromServer,
+  getDocsFromServer,
+  limit,
+  onSnapshot,
+  query,
+  where,
+  writeBatch,
+  setDoc,
+  serverTimestamp,
+  Timestamp
+} from 'firebase/firestore';
+import { db } from './config';
+import type { FamilyState } from '../types/family';
+import {
+  PEOPLE_COLLECTION,
+  PersonDoc,
+  PersonRecord,
+  MetaDoc,
+  MetaRecord,
+  encodeState,
+  decodeState,
+  personDocId,
+  recordSignature,
+  metaSignature,
+  isEmptyRecord
+} from './peopleCodec';
+
+const PEOPLE_COL = collection(db, PEOPLE_COLLECTION);
+const META_REF = doc(db, 'family_tree', 'meta');
+const LEGACY_STATE_REF = doc(db, 'family_tree', 'state');
+
+export const SNAPSHOT_URL = '/tree-snapshot.json';
+export const MAX_DOCS_PER_SYNC = 60; // أكثر من هذا في حفظ واحد = خطأ محتمل، يُرفض
+const MAX_DOC_WRITES_PER_HOUR = 600;
+const WRITE_LOG_KEY = 'alfardan-people-writes-v1';
+const WRITE_TIMEOUT_MS = 30000;
+
+export interface TreeSnapshotFile {
+  version: 1;
+  generatedAt: string;
+  maxUpdatedAt: number;
+  /** أحدث وقت خادم (sv) في الملف: يُطلب من Firestore فقط ما بعده */
+  maxServerTime: string | null;
+  people: PersonDoc[];
+  meta: MetaDoc | null;
+}
+
+// ===== نسخة السحابة المعروفة (الأساس للمقارنة) =====
+const baseline = new Map<string, PersonDoc>(); // docId -> آخر نسخة معروفة
+let baselineMeta: MetaDoc | null = null;
+let peopleLoaded = false; // وصل رد الخادم على اشتراك الأشخاص
+let metaLoaded = false;
+const loadedWaiters: Array<() => void> = [];
+
+function isBaselineReady() {
+  return peopleLoaded && metaLoaded;
+}
+function markLoaded() {
+  if (!isBaselineReady()) return;
+  while (loadedWaiters.length) loadedWaiters.shift()!();
+}
+function waitForBaseline(ms: number): Promise<boolean> {
+  if (isBaselineReady()) return Promise.resolve(true);
+  return new Promise((resolve) => {
+    const t = setTimeout(() => resolve(false), ms);
+    loadedWaiters.push(() => {
+      clearTimeout(t);
+      resolve(true);
+    });
+  });
+}
+
+async function fetchSnapshotFile(): Promise<TreeSnapshotFile | null> {
+  try {
+    const res = await fetch(`${SNAPSHOT_URL}?t=${Date.now()}`, { cache: 'no-store' });
+    if (!res.ok) return null;
+    const data = await res.json();
+    if (data?.version !== 1 || !Array.isArray(data.people)) return null;
+    return data as TreeSnapshotFile;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * يشترك في الشجرة بالنظام الجديد. onUpdate يستقبل نفس شكل الاشتراك القديم.
+ */
+export function subscribeToPeopleState(
+  onUpdate: (state: Partial<FamilyState>) => void,
+  onError?: (err: any) => void
+): () => void {
+  let stopped = false;
+  const unsubs: Array<() => void> = [];
+
+  const emit = () => {
+    if (stopped || baseline.size === 0) return;
+    onUpdate(decodeState(baseline.values(), baselineMeta));
+  };
+
+  (async () => {
+    const snap = await fetchSnapshotFile();
+    if (stopped) return;
+    let since = 0;
+    if (snap) {
+      for (const p of snap.people) {
+        if (p && typeof p.k === 'string') baseline.set(personDocId(p.k), p);
+      }
+      if (snap.meta) baselineMeta = snap.meta;
+      const t = snap.maxServerTime ? Date.parse(snap.maxServerTime) : NaN;
+      if (Number.isFinite(t)) since = t;
+      emit();
+    }
+
+    // الأشخاص الذين تغيّروا بعد الملف فقط، بوقت خادم Firebase (sv) لا بساعة الجهاز.
+    // بدون ملف: الكل مرة واحدة.
+    const q = since > 0 ? query(PEOPLE_COL, where('sv', '>', Timestamp.fromMillis(since))) : PEOPLE_COL;
+    unsubs.push(
+      onSnapshot(
+        q,
+        { includeMetadataChanges: true },
+        (qs) => {
+          for (const change of qs.docChanges()) {
+            if (change.type === 'removed') continue; // لا نحذف مستندات؛ الحذف = سجل فارغ
+            const data = change.doc.data() as PersonDoc;
+            if (data && typeof data.k === 'string') baseline.set(change.doc.id, data);
+          }
+          if (!qs.metadata.fromCache && !peopleLoaded) {
+            peopleLoaded = true;
+            markLoaded();
+          }
+          emit();
+        },
+        (err) => onError?.(err)
+      )
+    );
+
+    unsubs.push(
+      onSnapshot(
+        META_REF,
+        { includeMetadataChanges: true },
+        (ds) => {
+          if (ds.exists()) baselineMeta = ds.data() as MetaDoc;
+          if (!ds.metadata.fromCache && !metaLoaded) {
+            metaLoaded = true;
+            markLoaded();
+          }
+          emit();
+        },
+        (err) => onError?.(err)
+      )
+    );
+  })();
+
+  return () => {
+    stopped = true;
+    unsubs.forEach((u) => {
+      try {
+        u();
+      } catch {
+        /* تجاهل */
+      }
+    });
+  };
+}
+
+// ===== الكتابة =====
+function readWriteLog(now: number): number[] {
+  try {
+    const arr = JSON.parse(localStorage.getItem(WRITE_LOG_KEY) || '[]');
+    return Array.isArray(arr) ? arr.filter((t: any) => typeof t === 'number' && now - t < 3600000) : [];
+  } catch {
+    return [];
+  }
+}
+function appendWriteLog(now: number, count: number) {
+  try {
+    const list = readWriteLog(now);
+    for (let i = 0; i < count; i++) list.push(now);
+    localStorage.setItem(WRITE_LOG_KEY, JSON.stringify(list.slice(-MAX_DOC_WRITES_PER_HOUR - 5)));
+  } catch {
+    /* التخزين غير متاح */
+  }
+}
+
+export interface PeopleDiff {
+  changed: Array<{ id: string; record: PersonRecord }>;
+  metaChanged: MetaRecord | null;
+}
+
+/** يحسب ما تغيّر بين الحالة المحلية ونسخة السحابة المعروفة. */
+export function diffAgainstBaseline(
+  state: FamilyState,
+  recentlyDeletedPhotoKeys: Iterable<string>,
+  known: Map<string, PersonRecord> = baseline,
+  knownMeta: MetaRecord | null = baselineMeta
+): PeopleDiff {
+  const { people, meta } = encodeState(state, {
+    previousOrder: (id) => known.get(id)?.mo ?? null,
+    recentlyDeletedPhotoKeys
+  });
+  // نفس سلوك النظام القديم (setDoc مع merge):
+  // - الصورة والتعديلات والأزواج والأم ووقت حذف الصورة: غيابها محلياً لا يحذفها من السحابة
+  //   (الحذف الصريح للصورة يأتي من recentlyDeletedPhotoKeys بقيمة '').
+  // - قائمة الأفراد المضافين وقائمة الإلغاء: كانت تُستبدل كاملة، فغياب الفرد = حذفه.
+  const withCloudFallback = (rec: PersonRecord, prev: PersonRecord | undefined): PersonRecord =>
+    prev
+      ? {
+          ...rec,
+          ph: rec.ph ?? prev.ph,
+          ov: rec.ov ?? prev.ov,
+          sp: rec.sp ?? prev.sp,
+          mt: rec.mt ?? prev.mt,
+          dp: rec.dp ?? prev.dp,
+          mo: rec.m ? rec.mo : null
+        }
+      : rec;
+
+  const changed: PeopleDiff['changed'] = [];
+  for (const [id, raw] of people) {
+    const prev = known.get(id);
+    const rec = withCloudFallback(raw, prev);
+    if (!prev || recordSignature(prev) !== recordSignature(rec)) changed.push({ id, record: rec });
+  }
+  // من اختفى محلياً بالكامل: يُحذف سجل الفرد المضاف وعلامة الإلغاء فقط، ويبقى الباقي
+  for (const [id, prev] of known) {
+    if (people.has(id) || isEmptyRecord(prev) || (!prev.m && !prev.rm)) continue;
+    changed.push({ id, record: { ...prev, m: null, mo: null, rm: false } });
+  }
+  const metaChanged = !knownMeta || metaSignature(knownMeta) !== metaSignature(meta) ? meta : null;
+  return { changed, metaChanged };
+}
+
+let inFlight: Promise<unknown> | null = null;
+let rerunState: { state: FamilyState; deleted: string[] } | null = null;
+
+/**
+ * يحفظ التغييرات فقط. يعيد 'TIMEOUT_OR_BACKOFF' إن كان الاتصال بطيئاً (يكتمل في الخلفية).
+ */
+export async function syncPeopleStateToCloud(
+  state: FamilyState,
+  recentlyDeletedPhotoKeys: Iterable<string>
+): Promise<void | 'TIMEOUT_OR_BACKOFF'> {
+  const deleted = Array.from(recentlyDeletedPhotoKeys);
+  if (!isBaselineReady()) {
+    // لا نكتب قبل معرفة نسخة السحابة: ننتظر قليلاً ثم نؤجل
+    rerunState = { state, deleted };
+    const ready = await waitForBaseline(15000);
+    if (!ready) return 'TIMEOUT_OR_BACKOFF';
+    if (rerunState?.state !== state) return; // جاءت نسخة أحدث، ستُرسل هي
+  }
+  if (inFlight) {
+    rerunState = { state, deleted };
+    return;
+  }
+  rerunState = null;
+
+  const { changed, metaChanged } = diffAgainstBaseline(state, deleted);
+  const total = changed.length + (metaChanged ? 1 : 0);
+  if (total === 0) return;
+
+  if (changed.length > MAX_DOCS_PER_SYNC) {
+    const err: any = new Error(`Refusing to write ${changed.length} people in one save`);
+    err.code = 'mass-change-guard';
+    console.error('⛔ mass-change-guard:', changed.slice(0, 20).map((c) => c.record.k));
+    throw err;
+  }
+  const now = Date.now();
+  if (readWriteLog(now).length + total > MAX_DOC_WRITES_PER_HOUR) {
+    const err: any = new Error('Local Firestore write cap reached');
+    err.code = 'local-write-cap';
+    throw err;
+  }
+  appendWriteLog(now, total);
+
+  const batch = writeBatch(db);
+  const previous = new Map<string, PersonDoc | undefined>();
+  for (const { id, record } of changed) {
+    const docData: PersonDoc = { ...record, updatedAt: now };
+    previous.set(id, baseline.get(id));
+    baseline.set(id, docData); // متفائل؛ يُعاد عند الفشل
+    batch.set(doc(PEOPLE_COL, id), { ...docData, sv: serverTimestamp() });
+  }
+  const prevMeta = baselineMeta;
+  if (metaChanged) {
+    const metaData: MetaDoc = { ...metaChanged, updatedAt: now };
+    baselineMeta = metaData;
+    batch.set(META_REF, { ...metaData, sv: serverTimestamp() });
+  }
+  console.info(`☁️ tree_people write: ${changed.length} people${metaChanged ? ' + meta' : ''}`);
+
+  const write = batch.commit();
+  const flight = write
+    .catch((err) => {
+      // فشل: نرجع الأساس حتى يُعاد الإرسال في الحفظ التالي
+      for (const [id, prev] of previous) {
+        if (prev) baseline.set(id, prev);
+        else baseline.delete(id);
+      }
+      if (metaChanged) baselineMeta = prevMeta;
+      console.warn('tree_people write failed:', err?.code || err);
+    })
+    .finally(() => {
+      if (inFlight === flight) inFlight = null;
+      if (rerunState) {
+        const next = rerunState;
+        rerunState = null;
+        syncPeopleStateToCloud(next.state, next.deleted).catch(() => {});
+      }
+    });
+  inFlight = flight;
+
+  const result = await Promise.race([
+    write.then(() => 'ok' as const),
+    new Promise<'TIMEOUT_OR_BACKOFF'>((r) => setTimeout(() => r('TIMEOUT_OR_BACKOFF'), WRITE_TIMEOUT_MS))
+  ]);
+  if (result === 'TIMEOUT_OR_BACKOFF') return 'TIMEOUT_OR_BACKOFF';
+}
+
+// ===== الترحيل (مرة واحدة، للمشرف) =====
+export interface MigrationResult {
+  people: number;
+  members: number;
+  batches: number;
+  alreadyMigrated: boolean;
+}
+
+/** هل في المجموعة الجديدة بيانات؟ (قراءة واحدة) */
+export async function isPeopleCollectionPopulated(): Promise<boolean> {
+  const qs = await getDocsFromServer(query(PEOPLE_COL, limit(1)));
+  return !qs.empty;
+}
+
+/**
+ * ينسخ المستند القديم family_tree/state كما هو في الخادم (وليس النسخة المحلية) إلى
+ * tree_people + family_tree/meta. لا يحذف ولا يعدّل المستند القديم.
+ */
+export async function migrateLegacyStateToPeople(
+  onProgress?: (done: number, total: number) => void
+): Promise<MigrationResult> {
+  if (await isPeopleCollectionPopulated()) {
+    return { people: 0, members: 0, batches: 0, alreadyMigrated: true };
+  }
+  const snap = await getDocFromServer(LEGACY_STATE_REF);
+  if (!snap.exists()) throw new Error('المستند القديم family_tree/state غير موجود');
+  const legacy = snap.data() as FamilyState;
+  const members = Array.isArray(legacy.members) ? legacy.members : [];
+  if (members.length < 100) throw new Error(`عدد الأفراد في المستند القديم ${members.length} فقط، أُلغي الترحيل`);
+
+  const { people, meta } = encodeState(legacy);
+  const now = Date.now();
+  const entries = Array.from(people.entries());
+  const BATCH = 400;
+  let batches = 0;
+  for (let i = 0; i < entries.length; i += BATCH) {
+    const batch = writeBatch(db);
+    for (const [id, rec] of entries.slice(i, i + BATCH)) {
+      batch.set(doc(PEOPLE_COL, id), { ...rec, updatedAt: now, sv: serverTimestamp() });
+    }
+    await batch.commit();
+    batches++;
+    onProgress?.(Math.min(i + BATCH, entries.length), entries.length);
+  }
+  await setDoc(META_REF, { ...meta, updatedAt: now, sv: serverTimestamp() });
+  // لا يُحسب الترحيل ضمن حد الساعة، وإلا مُنع المشرف من الحفظ ساعة كاملة بعده
+  return { people: entries.length, members: members.length, batches, alreadyMigrated: false };
+}
