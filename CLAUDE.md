@@ -28,6 +28,7 @@
 1. `npx tsc --noEmit`
 2. `npx vite build --base=/`
 3. فحص بـ Playwright على عرض 360 بكسل: لا أخطاء، ولا تمرير أفقي.
+   - **امنع اتصال المعاينة بـ Firebase** (مثلاً `context.route(/firestore\.googleapis\.com|identitytoolkit|securetoken/, r => r.abort())`): كل تحميل للموقع يقرأ مئات المستندات، وعشرات المعاينات استهلكت آلاف القراءات من الحصة اليومية في 7 ديسمبر 2026.
 - التثبيت: `npm install --legacy-peer-deps` (ملف القفل غير متزامن؛ لا تُرفع تغييرات `package-lock.json` دون سبب).
 
 ## التصميم
