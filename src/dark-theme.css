@@ -208,6 +208,7 @@ html.dark input, html.dark textarea, html.dark select { color: #e6efe9; }
 :where(html.dark) .hover\:text-slate-900:hover{color:#eef5f0}
 :where(html.dark) .hover\:to-amber-100:hover{--tw-gradient-to:#3a2e12}
 :where(html.dark) .hover\:to-emerald-100:hover{--tw-gradient-to:#134034}
+:where(html.dark) .ring-amber-200{--tw-ring-color:#6b5317}
 :where(html.dark) .ring-amber-200\/60{--tw-ring-color:rgba(107,83,23,0.60)}
 :where(html.dark) .ring-emerald-100{--tw-ring-color:#14533f}
 :where(html.dark) .ring-emerald-200\/60{--tw-ring-color:rgba(29,107,82,0.60)}
@@ -236,6 +237,7 @@ html.dark input, html.dark textarea, html.dark select { color: #e6efe9; }
 :where(html.dark) .text-rose-900{color:#fecdd3}
 :where(html.dark) .text-rose-950{color:#fecdd3}
 :where(html.dark) .text-slate-400{color:#7a8f83}
+:where(html.dark) .text-slate-400\/60{color:rgba(122,143,131,0.60)}
 :where(html.dark) .text-slate-500{color:#91a69a}
 :where(html.dark) .text-slate-600{color:#adc0b5}
 :where(html.dark) .text-slate-700{color:#c9d8cf}

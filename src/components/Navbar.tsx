@@ -94,6 +94,40 @@ export const Navbar: React.FC<NavbarProps> = ({
     };
   }, [isAuthorized, privacyModeEnabled]);
 
+  // مفتاح الوضع الليلي: شمس خفيفة ↔ قمر خفيف، والدائرة تنزلق بينهما
+  const themeSwitch = (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={isDark}
+      onClick={toggleTheme}
+      aria-label={isDark ? 'التحويل إلى الوضع النهاري' : 'التحويل إلى الوضع الليلي'}
+      title={isDark ? 'الوضع النهاري' : 'الوضع الليلي'}
+      className="min-h-[44px] min-w-[44px] px-1 flex items-center justify-center flex-shrink-0 cursor-pointer rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-500"
+    >
+      <span
+        dir="ltr"
+        className={`relative w-[64px] h-[32px] rounded-full border flex items-center justify-between px-[7px] motion-safe:transition-colors motion-safe:duration-300 ${
+          isDark ? 'bg-emerald-950 border-emerald-700' : 'bg-amber-50 border-amber-200'
+        }`}
+      >
+        <Sun className={`w-[15px] h-[15px] ${isDark ? 'text-amber-300/40' : 'text-amber-500/50'}`} />
+        <Moon className={`w-[14px] h-[14px] ${isDark ? 'text-emerald-200/50' : 'text-slate-400/60'}`} />
+        <span
+          className={`absolute top-[3px] left-[3px] w-[24px] h-[24px] rounded-full shadow-md flex items-center justify-center motion-safe:transition-all motion-safe:duration-300 ease-out ${
+            isDark ? 'translate-x-[32px] bg-emerald-800 ring-1 ring-emerald-600' : 'translate-x-0 bg-white ring-1 ring-amber-200'
+          }`}
+        >
+          {isDark ? (
+            <Moon className="w-[13px] h-[13px] text-amber-300 fill-amber-300/30" />
+          ) : (
+            <Sun className="w-[14px] h-[14px] text-amber-500" />
+          )}
+        </span>
+      </span>
+    </button>
+  );
+
   return (
     <>
       {/* Top Navbar */}
@@ -105,7 +139,8 @@ export const Navbar: React.FC<NavbarProps> = ({
       >
         <div className="w-full max-w-7xl mx-auto px-2.5 sm:px-6 lg:px-8">
           <div className="flex flex-wrap items-center justify-between min-h-16 sm:min-h-18 py-2 gap-2 sm:gap-4">
-            {/* Logo & Family Brand */}
+            {/* Logo & Family Brand (+ مفتاح الوضع الليلي على الهاتف والتابلت) */}
+            <div className="flex items-center justify-between gap-2 flex-1 min-w-0 xl:flex-none">
             <div
               className="flex items-center gap-2 sm:gap-3.5 flex-shrink-0 cursor-pointer min-w-0"
               onClick={() => onTabChange('home')}
@@ -138,8 +173,14 @@ export const Navbar: React.FC<NavbarProps> = ({
               </div>
             </div>
 
+              <span className="xl:hidden flex-shrink-0">{themeSwitch}</span>
+            </div>
+
             {/* Actions: Admin Controls & Visitor Login */}
             <div className="flex items-center gap-1.5 sm:gap-2 justify-end flex-wrap">
+              {/* على الكمبيوتر: المفتاح مع أزرار المشرف */}
+              <span className="hidden xl:flex">{themeSwitch}</span>
+
               {/* Authorized Admin Controls vs Visitor Status */}
               {isAuthorized ? (
                 <div className="flex items-center gap-1 sm:gap-1.5 flex-wrap justify-end">
@@ -403,20 +444,6 @@ export const Navbar: React.FC<NavbarProps> = ({
         {/* زر دخول / حالة المشرف */}
         <div className="w-full flex flex-col items-center gap-2">
         <div className="w-8 border-t border-stone-200" aria-hidden="true" />
-        <button
-          type="button"
-          onClick={toggleTheme}
-          className="w-full min-h-[48px] flex flex-col items-center justify-center py-1 px-1 rounded-2xl transition-all active:scale-95 text-slate-500 hover:text-slate-700"
-          title={isDark ? 'الوضع النهاري' : 'الوضع الليلي'}
-          aria-label={isDark ? 'التحويل إلى الوضع النهاري' : 'التحويل إلى الوضع الليلي'}
-        >
-          <div className={`p-1.5 rounded-xl ${isDark ? 'text-amber-300' : 'text-slate-500'}`}>
-            {isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
-          </div>
-          <span className="text-[9px] sm:text-[10px] font-bold tracking-tight text-center leading-tight mt-0.5 truncate max-w-full">
-            {isDark ? 'نهاري' : 'ليلي'}
-          </span>
-        </button>
         <button
           onClick={onOpenAuthModal}
           className={`w-full min-h-[48px] flex flex-col items-center justify-center py-1 px-1 rounded-2xl transition-all active:scale-95 ${
