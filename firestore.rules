@@ -44,6 +44,35 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
+    // المشرفون: دورهم في admin_roles/{uid}، يضيفه المالك فقط
+    function isModerator() {
+      return request.auth != null
+        && exists(/databases/$(database)/documents/admin_roles/$(request.auth.uid))
+        && get(/databases/$(database)/documents/admin_roles/$(request.auth.uid)).data.role == 'moderator'
+        && get(/databases/$(database)/documents/admin_roles/$(request.auth.uid)).data.active == true;
+    }
+
+    match /admin_roles/{uid} {
+      allow read: if isAdmin() || (request.auth != null && request.auth.uid == uid);
+      allow write: if isAdmin();
+    }
+
+    // تعديلات المشرفين تنتظر موافقة المالك: المشرف ينشئ طلبه ويقرأ طلباته ويسحبها فقط
+    match /pending_changes/{changeId} {
+      allow read: if isAdmin()
+        || (request.auth != null && resource.data.by == request.auth.uid);
+      allow create: if isModerator()
+        && request.resource.data.by == request.auth.uid
+        && request.resource.data.status == 'pending';
+      allow update: if isAdmin()
+        || (isModerator()
+            && resource.data.by == request.auth.uid
+            && resource.data.status == 'pending'
+            && request.resource.data.status == 'withdrawn'
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'withdrawnAt']));
+      allow delete: if isAdmin();
+    }
+
     match /{other=**} {
       allow read, write: if isAdmin();
     }

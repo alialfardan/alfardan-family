@@ -1,6 +1,8 @@
 import { doc, setDoc } from 'firebase/firestore';
 import { db } from './config';
 import { subscribeCollectionDelta } from './deltaSync';
+import { isModeratorMode } from './role';
+import { stashAttachment } from './moderation';
 
 export function compressAvatarDataUrl(dataUrl: string): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -58,6 +60,11 @@ export async function saveAvatarToCloud(key: string, rawDataUrl: string): Promis
     err.code = 'image-too-large';
     throw err;
   }
+  if (isModeratorMode()) {
+    // المشرف: الصورة تُرفق بطلبه المعلّق وتُنشر عند موافقة المالك
+    stashAttachment({ collection: 'member_avatars', key, op: 'set', data: { key, dataUrl, deleted: false } });
+    return 'ok';
+  }
   const write = setDoc(doc(db, 'member_avatars', key), {
     key,
     dataUrl,
@@ -72,6 +79,10 @@ export async function saveAvatarToCloud(key: string, rawDataUrl: string): Promis
 }
 
 export async function deleteAvatarFromCloud(key: string): Promise<void> {
+  if (isModeratorMode()) {
+    stashAttachment({ collection: 'member_avatars', key, op: 'set', data: { key, dataUrl: '', deleted: true } });
+    return;
+  }
   // حذف "ناعم": نترك علامة deleted حتى يعرف كل الزوار بالحذف عبر التحميل بالفروقات
   await setDoc(doc(db, 'member_avatars', key), {
     key,

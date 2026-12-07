@@ -1,4 +1,5 @@
 import initialData from './initialTreeData.json';
+import { isModeratorMode } from '../firebase/role';
 import { RawTreeNode, AddedMember, MemberOverrides, FamilyState, ProcessedPerson, ArchivalPhoto, MotherInfo, SpouseInfo, ContactInfo, NotableFigure } from '../types/family';
 import { getAuthHeaders, isStaticProductionHost } from '../utils/apiClient';
 
@@ -1014,6 +1015,9 @@ export async function saveTreeToDisk(
 export function saveStateToStorage(state: FamilyState): void {
   try {
     if (!state || typeof window === 'undefined') return;
+    // المشرف: لا تُحفظ تعديلاته في المتصفح، فهي تنتظر الموافقة في «الطلبات المعلّقة»
+    // (وإلا بقيت التعديلات المرفوضة ظاهرة عنده بعد إعادة التحميل)
+    if (isModeratorMode()) return;
 
     const compactPhotos: Record<string, string> = {};
     if (state.photos && typeof state.photos === 'object') {

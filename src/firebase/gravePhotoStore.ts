@@ -1,4 +1,6 @@
 import { doc, getDoc, getDocFromCache, setDoc, deleteDoc } from 'firebase/firestore';
+import { isModeratorMode } from './role';
+import { stashAttachment, getGravePreview } from './moderation';
 import { db, isFirestoreQuotaExhausted, tripFirestoreCircuitBreaker } from './config';
 
 /**
@@ -122,6 +124,13 @@ export async function saveGravePhoto(personKey: string, rawDataUrl: string): Pro
     err.code = 'image-too-large';
     throw err;
   }
+  if (isModeratorMode()) {
+    // المشرف: صورة القبر تُرفق بطلبه المعلّق وتُنشر عند موافقة المالك
+    const mv = Date.now();
+    stashAttachment({ collection: 'grave_photos', key: personKey, op: 'set', data: { key: personKey, dataUrl, v: mv } });
+    memCache.set(personKey, { v: mv, dataUrl });
+    return { url: buildGraveUrl(personKey, mv), queued: false };
+  }
   if (!takeGraveWriteSlot()) {
     const err: any = new Error('وصلت إلى الحد الأقصى (60 صورة في الساعة) حمايةً لحصة قاعدة البيانات. أكمل بعد ساعة.');
     err.code = 'grave-hourly-cap';
@@ -152,6 +161,10 @@ export async function saveGravePhoto(personKey: string, rawDataUrl: string): Pro
 
 export async function deleteGravePhoto(personKey: string): Promise<void> {
   memCache.delete(personKey);
+  if (isModeratorMode()) {
+    stashAttachment({ collection: 'grave_photos', key: personKey, op: 'delete' });
+    return;
+  }
   await deleteDoc(doc(db, COL, personKey));
 }
 
@@ -159,6 +172,8 @@ export async function deleteGravePhoto(personKey: string): Promise<void> {
 export function loadGravePhoto(url: string): Promise<string | null> {
   const { key, v } = parseGraveUrl(url);
   if (!key) return Promise.resolve(null);
+  const preview = getGravePreview(key);
+  if (preview) return Promise.resolve(preview);
   const mem = memCache.get(key);
   if (mem && mem.v >= v) return Promise.resolve(mem.dataUrl);
 

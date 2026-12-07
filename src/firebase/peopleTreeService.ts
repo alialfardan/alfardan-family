@@ -38,6 +38,14 @@ import {
   metaSignature,
   isEmptyRecord
 } from './peopleCodec';
+import { isModeratorMode, getAdminRole } from './role';
+import {
+  submitPendingChange,
+  takeAttachments,
+  hasStashedAttachments,
+  PendingChange,
+  PENDING_COLLECTION
+} from './moderation';
 
 const PEOPLE_COL = collection(db, PEOPLE_COLLECTION);
 const META_REF = doc(db, 'family_tree', 'meta');
@@ -62,6 +70,10 @@ export interface TreeSnapshotFile {
 // ===== نسخة السحابة المعروفة (الأساس للمقارنة) =====
 const baseline = new Map<string, PersonDoc>(); // docId -> آخر نسخة معروفة
 let baselineMeta: MetaDoc | null = null;
+// تعديلات المشرف المعلّقة: تُعرض عنده فوق نسخة السحابة، وتُقارن بها تعديلاته التالية
+const overlay = new Map<string, PersonRecord>();
+let overlayMeta: MetaRecord | null = null;
+let reEmit: (() => void) | null = null;
 let peopleLoaded = false; // وصل رد الخادم على اشتراك الأشخاص
 let metaLoaded = false;
 const loadedWaiters: Array<() => void> = [];
@@ -116,8 +128,15 @@ export function subscribeToPeopleState(
 
   const emit = () => {
     if (stopped || baseline.size === 0) return;
-    onUpdate(decodeState(baseline.values(), baselineMeta));
+    if (overlay.size === 0 && !overlayMeta) {
+      onUpdate(decodeState(baseline.values(), baselineMeta));
+      return;
+    }
+    const merged = new Map<string, PersonRecord>(baseline);
+    for (const [id, rec] of overlay) merged.set(id, rec);
+    onUpdate(decodeState(merged.values(), (overlayMeta as MetaDoc | null) || baselineMeta));
   };
+  reEmit = emit;
 
   (async () => {
     const snap = await fetchSnapshotFile();
@@ -274,6 +293,10 @@ export async function syncPeopleStateToCloud(
   }
   rerunState = null;
 
+  if (isModeratorMode()) {
+    return submitModeratorChange(state, deleted);
+  }
+
   const { changed, metaChanged } = diffAgainstBaseline(state, deleted);
   const total = changed.length + (metaChanged ? 1 : 0);
   if (total === 0) return;
@@ -334,6 +357,109 @@ export async function syncPeopleStateToCloud(
     new Promise<'TIMEOUT_OR_BACKOFF'>((r) => setTimeout(() => r('TIMEOUT_OR_BACKOFF'), WRITE_TIMEOUT_MS))
   ]);
   if (result === 'TIMEOUT_OR_BACKOFF') return 'TIMEOUT_OR_BACKOFF';
+}
+
+
+// ===== المشرفون: الحفظ يصير «طلباً معلّقاً» بدل الكتابة في الشجرة =====
+async function submitModeratorChange(state: FamilyState, deleted: string[]): Promise<void> {
+  const known = new Map<string, PersonRecord>(baseline);
+  for (const [id, rec] of overlay) known.set(id, rec);
+  const knownMeta = overlayMeta || baselineMeta;
+  const { changed, metaChanged } = diffAgainstBaseline(state, deleted, known, knownMeta);
+  if (changed.length === 0 && !metaChanged && !hasStashedAttachments()) return;
+  if (changed.length > MAX_DOCS_PER_SYNC) {
+    const err: any = new Error(`Refusing to submit ${changed.length} people in one save`);
+    err.code = 'mass-change-guard';
+    throw err;
+  }
+  const people = changed.map(({ id, record }) => ({ id, before: baseline.get(id) || null, after: record }));
+  const meta = metaChanged ? { before: baselineMeta, after: metaChanged } : null;
+  const attachments = takeAttachments();
+  // نسجّلها فوراً عند المشرف حتى لا تتكرر في الحفظ التالي
+  for (const { id, record } of changed) overlay.set(id, record);
+  if (metaChanged) overlayMeta = metaChanged;
+  await submitPendingChange({ people, meta, attachments });
+}
+
+/** طلبات المشرف المعلّقة (من اشتراكه) تُعرض فوق نسخة السحابة. المقبولة والمرفوضة تُزال. */
+export function setModeratorPending(changes: PendingChange[]): void {
+  overlay.clear();
+  overlayMeta = null;
+  const pending = changes.filter((c) => c.status === 'pending').sort((a, b) => a.createdAt - b.createdAt);
+  for (const ch of pending) {
+    for (const p of ch.people) overlay.set(p.id, p.after);
+    if (ch.meta?.after) overlayMeta = ch.meta.after;
+  }
+  reEmit?.();
+}
+
+export function clearModeratorOverlay(): void {
+  overlay.clear();
+  overlayMeta = null;
+  reEmit?.();
+}
+
+// ===== المالك: الموافقة على طلب =====
+export interface ApplyResult {
+  applied: boolean;
+  conflicts: Array<{ id: string; k: string }>;
+}
+
+const EMPTY_RECORD_SIG = (k: string) =>
+  recordSignature({ k, m: null, mo: null, ph: null, ov: null, sp: null, mt: null, rm: false, dp: null });
+
+/** يكشف التعارض: هل تغيّر الشخص في السحابة بعد أن عدّله المشرف؟ */
+export function findConflicts(change: PendingChange): Array<{ id: string; k: string }> {
+  const out: Array<{ id: string; k: string }> = [];
+  for (const p of change.people) {
+    const now = baseline.get(p.id);
+    const nowSig = now ? recordSignature(now) : EMPTY_RECORD_SIG(p.after.k);
+    const beforeSig = p.before ? recordSignature(p.before) : EMPTY_RECORD_SIG(p.after.k);
+    if (nowSig !== beforeSig) out.push({ id: p.id, k: p.after.k });
+  }
+  return out;
+}
+
+/** ينشر طلب المشرف: الأشخاص والمستند العام والمرفقات وتحديث حالة الطلب، في دفعة واحدة. */
+export async function applyPendingChange(change: PendingChange, force = false): Promise<ApplyResult> {
+  if (!isBaselineReady()) {
+    const ready = await waitForBaseline(15000);
+    if (!ready) throw new Error('لم تكتمل قراءة الشجرة بعد، حاول بعد لحظات');
+  }
+  const conflicts = findConflicts(change);
+  if (conflicts.length && !force) return { applied: false, conflicts };
+  const role = getAdminRole();
+  const now = Date.now();
+  const batch = writeBatch(db);
+  for (const p of change.people) {
+    const docData: PersonDoc = { ...p.after, updatedAt: now };
+    baseline.set(p.id, docData);
+    batch.set(doc(PEOPLE_COL, p.id), { ...docData, sv: serverTimestamp() });
+  }
+  if (change.meta?.after) {
+    const metaData: MetaDoc = { ...change.meta.after, updatedAt: now };
+    baselineMeta = metaData;
+    batch.set(META_REF, { ...metaData, sv: serverTimestamp() });
+  }
+  for (const a of change.attachments || []) {
+    const ref = doc(db, a.collection, a.key);
+    if (a.op === 'delete') batch.delete(ref);
+    else batch.set(ref, { ...(a.data || {}), updatedAt: now });
+  }
+  batch.update(doc(db, PENDING_COLLECTION, change.id), {
+    status: 'approved',
+    reviewedBy: role.uid,
+    reviewedByName: role.name || 'المشرف العام',
+    reviewedAt: now,
+    reviewNote: null
+  });
+  await batch.commit();
+  return { applied: true, conflicts };
+}
+
+/** نسخة السحابة الحالية لشخص (للمراجعة). */
+export function getCloudRecord(id: string): PersonRecord | null {
+  return baseline.get(id) || null;
 }
 
 // ===== الترحيل (مرة واحدة، للمشرف) =====
