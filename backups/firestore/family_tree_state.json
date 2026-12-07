@@ -1,6 +1,6 @@
 {
  "source": "firestore:ai-studio-35d3e429-b04e-4f33-991d-4c056fd16bd9/family_tree/state",
- "firestoreUpdateTime": "2026-12-06T18:16:22.253736Z",
+ "firestoreUpdateTime": "2026-12-07T11:11:11.815388Z",
  "summary": {
   "members": 913,
   "photos": 341,
@@ -16398,7 +16398,7 @@
    },
    "o278": {
     "ageAtDeath": null,
-    "at": 1796572468979,
+    "at": 1796572670598,
     "burialPlace": "مقبرة قرية كرزكان",
     "deathDate": "2016-12-24",
     "deathPlace": "البحرين",
@@ -20381,6 +20381,6 @@
     }
    ]
   },
-  "updatedAt": 1796572468979
+  "updatedAt": 1796573563277
  }
 }
