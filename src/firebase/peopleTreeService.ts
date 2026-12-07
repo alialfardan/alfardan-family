@@ -45,6 +45,7 @@ import {
   submitPendingChange,
   takeAttachments,
   hasStashedAttachments,
+  stripAttachmentImages,
   PendingChange,
   PENDING_COLLECTION
 } from './moderation';
@@ -464,7 +465,8 @@ export async function applyPendingChange(change: PendingChange, force = false): 
     reviewedBy: role.uid,
     reviewedByName: role.name || 'المشرف العام',
     reviewedAt: now,
-    reviewNote: null
+    reviewNote: null,
+    attachments: stripAttachmentImages(change.attachments)
   });
   await batch.commit();
   return { applied: true, conflicts };

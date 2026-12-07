@@ -22,7 +22,18 @@ import {
 import type { FamilyTreeProcessed } from '../types/family';
 import type { PendingChange, ModeratorRole } from '../firebase/moderation';
 import { rejectChange, withdrawChange, subscribeModerators, saveModerator } from '../firebase/moderation';
-import { applyPendingChange, findConflicts } from '../firebase/peopleTreeService';
+import { applyPendingChange, findConflicts, getCloudRecord } from '../firebase/peopleTreeService';
+
+/** توقيع ثابت لسجل شخص (بلا وقت التحديث) لمقارنة النسخ. */
+function stableSig(r: any): string {
+  const norm = (v: any): any =>
+    v && typeof v === 'object'
+      ? Array.isArray(v)
+        ? v.map(norm)
+        : Object.fromEntries(Object.keys(v).sort().filter((k) => k !== 'updatedAt' && k !== 'sv').map((k) => [k, norm(v[k])]))
+      : v ?? null;
+  return JSON.stringify(norm({ k: r.k, m: r.m, mo: r.mo, ph: r.ph, ov: r.ov, sp: r.sp, mt: r.mt, rm: !!r.rm, dp: r.dp }));
+}
 import { describeChange } from '../utils/changeDiff';
 import { formatGregorianAr, formatHijriAr } from '../utils/hijri';
 
@@ -209,6 +220,10 @@ const ChangeCard: React.FC<{
               <figure key={i} className="w-24 text-center">
                 {ph.dataUrl ? (
                   <img src={ph.dataUrl} alt={ph.label} className="w-24 h-24 object-cover rounded-2xl border border-slate-200" />
+                ) : ph.archived ? (
+                  <div className="w-24 h-24 rounded-2xl border border-slate-200 bg-slate-50 flex items-center justify-center text-slate-500 text-[11px] font-bold p-1 leading-snug">
+                    صورة (في مكانها)
+                  </div>
                 ) : (
                   <div className="w-24 h-24 rounded-2xl border border-rose-300 bg-rose-50 flex items-center justify-center text-rose-700 text-[11px] font-bold">
                     حذف صورة
@@ -468,6 +483,7 @@ export const ModerationCenter: React.FC<Props> = ({ isOpen, onClose, role, myNam
   const [tab, setTab] = useState<Tab>(role === 'owner' ? 'pending' : 'mine');
   const [mods, setMods] = useState<ModeratorRole[]>([]);
   const [showAll, setShowAll] = useState(false);
+  const [bulk, setBulk] = useState<{ done: number; total: number } | null>(null);
 
   useEffect(() => setTab(role === 'owner' ? 'pending' : 'mine'), [role]);
   useEffect(() => {
@@ -570,9 +586,65 @@ export const ModerationCenter: React.FC<Props> = ({ isOpen, onClose, role, myNam
             (pending.length === 0 ? (
               <Empty text="لا توجد تعديلات بانتظار المراجعة" />
             ) : (
-              pending.map((c) => (
-                <ChangeCard key={c.id} change={c} role="owner" registry={registry} onSelectPerson={onSelectPerson} onShowToast={onShowToast} showAuthor />
-              ))
+              <>
+                {pending.length > 1 && (
+                  <button
+                    type="button"
+                    disabled={!!bulk}
+                    onClick={async () => {
+                      if (!window.confirm(`الموافقة على كل الطلبات (${pending.length}) ونشرها للجميع؟\nالطلبات التي تغيّرت أسماؤها بعد إرسالها تُترك لتراجعها وحدها.`)) return;
+                      const list = [...pending];
+                      let ok = 0;
+                      let skipped = 0;
+                      let failed = 0;
+                      setBulk({ done: 0, total: list.length });
+                      // ما نشرناه في هذه الدفعة: تعارض سببه طلب سابق للمشرف نفسه فيها ليس تعارضاً حقيقياً
+                      const appliedNow = new Map<string, string>();
+                      for (const c of list) {
+                        try {
+                          let r = await applyPendingChange(c, false);
+                          if (!r.applied && r.conflicts.every((x) => {
+                            const cur = getCloudRecord(x.id);
+                            return cur && appliedNow.get(x.id) === stableSig(cur);
+                          })) {
+                            r = await applyPendingChange(c, true);
+                          }
+                          if (r.applied) {
+                            ok++;
+                            for (const p of c.people) appliedNow.set(p.id, stableSig(p.after));
+                          } else skipped++;
+                        } catch {
+                          failed++;
+                        }
+                        setBulk({ done: ok + skipped + failed, total: list.length });
+                      }
+                      setBulk(null);
+                      onShowToast(
+                        `✓ نُشر ${ok} من ${list.length}` +
+                          (skipped ? ` — ${skipped} تحتاج مراجعتك (تغيّرت بعد إرسالها)` : '') +
+                          (failed ? ` — ${failed} تعذّرت` : ''),
+                        skipped || failed ? 'warning' : 'success'
+                      );
+                    }}
+                    className="min-h-[44px] w-full flex items-center justify-center gap-2 rounded-2xl bg-emerald-800 hover:bg-emerald-900 text-white text-sm font-bold cursor-pointer shadow-sm disabled:opacity-70"
+                  >
+                    {bulk ? (
+                      <>
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                        جارٍ النشر {bulk.done} / {bulk.total}
+                      </>
+                    ) : (
+                      <>
+                        <Check className="w-4 h-4" />
+                        موافقة على الكل ({pending.length})
+                      </>
+                    )}
+                  </button>
+                )}
+                {pending.map((c) => (
+                  <ChangeCard key={c.id} change={c} role="owner" registry={registry} onSelectPerson={onSelectPerson} onShowToast={onShowToast} showAuthor />
+                ))}
+              </>
             ))}
 
           {tab === 'mine' &&

@@ -173,7 +173,7 @@ function sectionItems(change: PendingChange): SectionItem[] {
 export function describeChange(change: PendingChange, nameOf: (key: string) => string | null): {
   people: PersonDiff[];
   metaLines: string[];
-  photos: Array<{ label: string; dataUrl: string | null; key: string }>;
+  photos: Array<{ label: string; dataUrl: string | null; key: string; archived?: boolean }>;
   sections: SectionItem[];
   hasDanger: boolean;
 } {
@@ -203,9 +203,11 @@ export function describeChange(change: PendingChange, nameOf: (key: string) => s
     .map((a) => ({
       key: a.key,
       label: a.collection === 'grave_photos' || a.key.startsWith('grave_') ? 'صورة القبر' : 'الصورة الشخصية',
-      dataUrl: a.op === 'set' && typeof a.data?.dataUrl === 'string' && a.data.dataUrl ? (a.data.dataUrl as string) : null
+      dataUrl: a.op === 'set' && typeof a.data?.dataUrl === 'string' && a.data.dataUrl ? (a.data.dataUrl as string) : null,
+      // نسخة الصورة حُذفت من السجل بعد المراجعة (ليست حذفاً للصورة)
+      archived: !!a.data?.imageStripped
     }));
   const hasDanger =
-    people.some((p) => p.kind === 'removed' || p.lines.some((l) => l.danger)) || photos.some((p) => !p.dataUrl) || sections.some((x) => x.danger);
+    people.some((p) => p.kind === 'removed' || p.lines.some((l) => l.danger)) || photos.some((p) => !p.dataUrl && !p.archived) || sections.some((x) => x.danger);
   return { people, metaLines, photos, sections, hasDanger };
 }

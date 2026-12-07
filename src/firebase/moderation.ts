@@ -259,7 +259,27 @@ export async function rejectChange(change: PendingChange, note: string): Promise
     reviewedBy: role.uid,
     reviewedByName: role.name || 'المشرف العام',
     reviewedAt: Date.now(),
-    reviewNote: note.trim() || null
+    reviewNote: note.trim() || null,
+    attachments: stripAttachmentImages(change.attachments)
+  });
+}
+
+/**
+ * بعد البت في الطلب: تُحذف نسخ الصور الكبيرة من السجل (الصورة المقبولة صارت في مكانها،
+ * والمرفوضة لا حاجة لها)، ويبقى في السجل الاسم والتاريخ والحالة. يخفّف فتح «المراجعات».
+ */
+export function stripAttachmentImages(list: PendingAttachment[] | undefined): PendingAttachment[] {
+  return (list || []).map((a) => {
+    if (!a.data) return a;
+    let stripped = false;
+    const data: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(a.data)) {
+      if (typeof v === 'string' && v.startsWith('data:') && v.length > 2000) {
+        data[k] = '';
+        stripped = true;
+      } else data[k] = v;
+    }
+    return stripped ? { ...a, data: { ...data, imageStripped: true } } : a;
   });
 }
 
