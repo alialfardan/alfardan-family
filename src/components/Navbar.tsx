@@ -87,7 +87,9 @@ export const Navbar: React.FC<NavbarProps> = ({
       {/* Top Navbar */}
       <header
         ref={headerRef}
-        className="sticky top-0 w-full right-0 left-0 z-40 bg-white/95 backdrop-blur-md border-b border-stone-200/80 font-['Readex_Pro',sans-serif]"
+        className={`sticky top-0 w-full right-0 left-0 z-40 backdrop-blur-md border-b font-['Readex_Pro',sans-serif] transition-colors ${
+          isAuthorized ? 'bg-emerald-100/95 border-emerald-300' : 'bg-white/95 border-stone-200/80'
+        }`}
       >
         <div className="w-full max-w-7xl mx-auto px-2.5 sm:px-6 lg:px-8">
           <div className="flex flex-wrap items-center justify-between min-h-16 sm:min-h-18 py-2 gap-2 sm:gap-4">
@@ -206,7 +208,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 /* Visitor Admin Access Lock Button */
                 <button
                   onClick={onOpenAuthModal}
-                  className="flex items-center gap-1.5 px-3 py-1.5 sm:px-3.5 sm:py-2 bg-slate-50 hover:bg-emerald-50 text-slate-700 hover:text-emerald-900 rounded-xl border border-slate-200 hover:border-emerald-300 transition-all text-xs sm:text-sm font-bold flex-shrink-0 shadow-2xs active:scale-95 cursor-pointer"
+                  className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 sm:px-3.5 sm:py-2 bg-slate-50 hover:bg-emerald-50 text-slate-700 hover:text-emerald-900 rounded-xl border border-slate-200 hover:border-emerald-300 transition-all text-xs sm:text-sm font-bold flex-shrink-0 shadow-2xs active:scale-95 cursor-pointer"
                   title="بوابة المشرفين والمصرح لهم فقط"
                 >
                   <Lock className="w-3.5 h-3.5 text-slate-500 hover:text-emerald-700" />
@@ -222,12 +224,12 @@ export const Navbar: React.FC<NavbarProps> = ({
       <aside
         aria-label="التنقل الرئيسي"
         style={headerHeight ? { top: `${headerHeight}px` } : undefined}
-        className="fixed right-0 top-16 sm:top-18 bottom-0 z-30 w-16 sm:w-20 lg:w-22 bg-white/95 backdrop-blur-md border-l border-stone-200/70 shadow-sm flex flex-col justify-between items-center pt-4 pb-2 px-1 select-none overflow-y-auto scrollbar-none"
+        className="fixed right-0 top-16 sm:top-18 bottom-0 z-30 w-16 sm:w-20 lg:w-22 bg-white/95 backdrop-blur-md border-l border-stone-200/70 shadow-sm flex flex-col justify-between gap-2 items-center pt-4 pb-24 sm:pb-6 px-1 select-none overflow-y-auto scrollbar-none"
       >
         {/* 1. الرئيسية وتصفح الذرية */}
         <button
           onClick={() => onTabChange('home')}
-          className={`w-full flex flex-col items-center justify-center py-1 sm:py-1.5 px-1 rounded-2xl transition-all ${
+          className={`w-full min-h-[48px] flex flex-col items-center justify-center py-1 sm:py-1.5 px-1 rounded-2xl transition-all ${
             currentTab === 'home'
               ? 'text-emerald-800 font-bold'
               : 'text-slate-500 hover:text-slate-800 hover:bg-slate-100/60'
@@ -251,7 +253,7 @@ export const Navbar: React.FC<NavbarProps> = ({
         {/* 2. الشجرة التفاعلية */}
         <button
           onClick={() => onTabChange('tree')}
-          className={`w-full flex flex-col items-center justify-center py-1 sm:py-1.5 px-1 rounded-2xl transition-all ${
+          className={`w-full min-h-[48px] flex flex-col items-center justify-center py-1 sm:py-1.5 px-1 rounded-2xl transition-all ${
             currentTab === 'tree'
               ? 'text-emerald-800 font-bold'
               : 'text-slate-500 hover:text-slate-800 hover:bg-slate-100/60'
@@ -275,7 +277,7 @@ export const Navbar: React.FC<NavbarProps> = ({
         {/* 3. سجل العائلة */}
         <button
           onClick={() => onTabChange('record')}
-          className={`w-full flex flex-col items-center justify-center py-1 sm:py-1.5 px-1 rounded-2xl transition-all ${
+          className={`w-full min-h-[48px] flex flex-col items-center justify-center py-1 sm:py-1.5 px-1 rounded-2xl transition-all ${
             currentTab === 'record' || currentTab === 'directory' || currentTab === 'about' || currentTab === 'graves'
               ? 'text-emerald-800 font-bold'
               : 'text-slate-500 hover:text-slate-800 hover:bg-slate-100/60'
@@ -299,7 +301,7 @@ export const Navbar: React.FC<NavbarProps> = ({
         {/* 5. أعلام العائلة */}
         <button
           onClick={() => onTabChange('heritage')}
-          className={`w-full flex flex-col items-center justify-center py-1 sm:py-1.5 px-1 rounded-2xl transition-all ${
+          className={`w-full min-h-[48px] flex flex-col items-center justify-center py-1 sm:py-1.5 px-1 rounded-2xl transition-all ${
             currentTab === 'heritage' || currentTab === 'notables' || currentTab === 'videos'
               ? 'text-emerald-800 font-bold'
               : 'text-slate-500 hover:text-slate-800 hover:bg-slate-100/60'
@@ -323,7 +325,7 @@ export const Navbar: React.FC<NavbarProps> = ({
         {/* 6. الوثائق والمخطوطات */}
         <button
           onClick={() => onTabChange('doc')}
-          className={`w-full flex flex-col items-center justify-center py-1 sm:py-1.5 px-1 rounded-2xl transition-all ${
+          className={`w-full min-h-[48px] flex flex-col items-center justify-center py-1 sm:py-1.5 px-1 rounded-2xl transition-all ${
             currentTab === 'doc' || currentTab === 'photos'
               ? 'text-emerald-800 font-bold'
               : 'text-slate-500 hover:text-slate-800 hover:bg-slate-100/60'
@@ -347,7 +349,7 @@ export const Navbar: React.FC<NavbarProps> = ({
         {/* 7. التواصل وفريق العمل */}
         <button
           onClick={() => onTabChange('contact')}
-          className={`w-full flex flex-col items-center justify-center py-1 sm:py-1.5 px-1 rounded-2xl transition-all ${
+          className={`w-full min-h-[48px] flex flex-col items-center justify-center py-1 sm:py-1.5 px-1 rounded-2xl transition-all ${
             currentTab === 'contact'
               ? 'text-emerald-800 font-bold'
               : 'text-slate-500 hover:text-slate-800 hover:bg-slate-100/60'
@@ -386,25 +388,28 @@ export const Navbar: React.FC<NavbarProps> = ({
           </button>
         )}
 
-        {/* زر دخول / حالة المشرف في الهاتف */}
+        {/* زر دخول / حالة المشرف */}
+        <div className="w-full flex flex-col items-center gap-2">
+        <div className="w-8 border-t border-stone-200" aria-hidden="true" />
         <button
           onClick={onOpenAuthModal}
-          className={`w-full flex flex-col items-center justify-center py-1 px-1 rounded-2xl transition-all active:scale-95 ${
-            isAuthorized ? 'text-emerald-700' : 'text-slate-400 hover:text-slate-600'
+          className={`w-full min-h-[48px] flex flex-col items-center justify-center py-1 px-1 rounded-2xl transition-all active:scale-95 ${
+            isAuthorized ? 'text-emerald-700' : 'text-slate-500 hover:text-slate-700'
           }`}
           title={isAuthorized ? 'وضع المشرف المصرح له' : 'دخول المشرف'}
         >
-          <div className={`p-1.5 rounded-xl ${isAuthorized ? 'bg-emerald-50 text-emerald-700' : 'text-slate-400'}`}>
+          <div className={`p-1.5 rounded-xl ${isAuthorized ? 'bg-emerald-100 text-emerald-700' : 'text-slate-500'}`}>
             {isAuthorized ? (
               <ShieldCheck className="w-4 h-4" />
             ) : (
               <Lock className="w-3.5 h-3.5" />
             )}
           </div>
-          <span className="text-[8px] font-bold tracking-tight text-center leading-tight truncate max-w-full">
+          <span className="text-[9px] sm:text-[10px] font-bold tracking-tight text-center leading-tight mt-0.5 truncate max-w-full">
             {isAuthorized ? 'مشرف' : 'دخول'}
           </span>
         </button>
+        </div>
       </aside>
     </>
   );
