@@ -1,0 +1,74 @@
+name: Telegram bot
+
+# بوت تيليغرام للمراقبة (قراءة فقط): تقرير صباحي، فحص الموقع كل 6 ساعات، وتنبيه عند فشل النشر أو النسخة الاحتياطية.
+# الأسرار تُضاف من GitHub ← Settings ← Secrets and variables ← Actions:
+#   TELEGRAM_BOT_TOKEN و TELEGRAM_CHAT_ID
+# لا يقرأ Firestore ولا يكتب في المستودع.
+
+on:
+  schedule:
+    # 03:43 UTC = 6:43 صباحاً بتوقيت البحرين (بعد بناء ملف الشجرة الليلي)
+    - cron: '43 3 * * *'
+    # فحص الموقع كل 6 ساعات (لا يرسل إلا عند العطل)
+    - cron: '23 */6 * * *'
+  workflow_run:
+    workflows: ['Deploy to GitHub Pages', 'Daily Firestore backup']
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'report = تقرير الآن، uptime = فحص الموقع، chatid = أرسل لي رقم المحادثة'
+        required: true
+        default: report
+        type: choice
+        options: [report, uptime, chatid]
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: telegram-bot-${{ github.event_name }}
+  cancel-in-progress: false
+
+jobs:
+  alert:
+    if: github.event_name == 'workflow_run' && github.event.workflow_run.conclusion != 'success' && github.event.workflow_run.conclusion != 'cancelled' && github.event.workflow_run.conclusion != 'skipped'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install
+        run: npm install --legacy-peer-deps --no-audit --no-fund
+      - name: Send failure alert
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          WORKFLOW_NAME: ${{ github.event.workflow_run.name }}
+          RUN_URL: ${{ github.event.workflow_run.html_url }}
+          CONCLUSION: ${{ github.event.workflow_run.conclusion }}
+          TZ: Asia/Bahrain
+        run: npx tsx scripts/telegram-bot.ts alert
+
+  bot:
+    if: github.event_name != 'workflow_run'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install
+        run: npm install --legacy-peer-deps --no-audit --no-fund
+      - name: Run bot
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          GITHUB_TOKEN: ${{ github.token }}
+          TZ: Asia/Bahrain
+          MODE: ${{ github.event_name == 'workflow_dispatch' && inputs.mode || (github.event.schedule == '43 3 * * *' && 'report' || 'uptime') }}
+        run: npx tsx scripts/telegram-bot.ts "$MODE"
