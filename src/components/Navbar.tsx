@@ -184,6 +184,9 @@ export const Navbar: React.FC<NavbarProps> = ({
       {/* Top Navbar */}
       <header
         ref={headerRef}
+        // في الآيفون (التطبيق المثبّت وملء الشاشة) تمتد الصفحة تحت شريط الساعة والبطارية:
+        // نترك مسافة بقدره حتى لا يختفي الرأس تحته (تساوي صفراً في بقية الأجهزة)
+        style={{ paddingTop: 'env(safe-area-inset-top, 0px)' }}
         className={`sticky top-0 w-full right-0 left-0 z-40 backdrop-blur-md border-b font-['Readex_Pro',sans-serif] transition-colors ${
           isAuthorized ? 'bg-emerald-100/95 border-emerald-300' : 'bg-white/95 border-stone-200/80'
         }`}
