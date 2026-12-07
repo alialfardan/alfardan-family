@@ -7,4 +7,4 @@
  * الرجوع للنظام القديم: إعادة القيمة إلى 'legacy' ونشر الموقع (المستند القديم لا يُحذف).
  */
 export type TreeStorageMode = 'legacy' | 'people';
-export const TREE_STORAGE_MODE: TreeStorageMode = 'legacy';
+export const TREE_STORAGE_MODE: TreeStorageMode = 'people';
