@@ -1,16 +1,18 @@
 import React from 'react';
-import { Award, Clapperboard, ArrowLeft } from 'lucide-react';
+import { Award, Clapperboard, ArrowLeft, Images } from 'lucide-react';
 import { ActiveTab } from '../types/family';
 
 interface FamilyHeritageHubViewProps {
   notablesCount: number;
   videosCount: number;
+  memoriesCount: number;
   onNavigate: (tab: ActiveTab) => void;
 }
 
 export const FamilyHeritageHubView: React.FC<FamilyHeritageHubViewProps> = ({
   notablesCount,
   videosCount,
+  memoriesCount,
   onNavigate,
 }) => {
   const cards = [
@@ -31,6 +33,13 @@ export const FamilyHeritageHubView: React.FC<FamilyHeritageHubViewProps> = ({
           : `${videosCount} من مقاطع مناسبات العائلة ولقاءاتها`,
       tab: 'videos' as ActiveTab,
     },
+    {
+      id: 'memories',
+      icon: Images,
+      title: 'الصور والذكريات',
+      description: memoriesCount === 0 ? 'صور المناسبات والذكريات — قريباً' : `${memoriesCount} من صور المناسبات والذكريات`,
+      tab: 'memories' as ActiveTab,
+    },
   ];
 
   return (
@@ -49,7 +58,7 @@ export const FamilyHeritageHubView: React.FC<FamilyHeritageHubViewProps> = ({
           </h2>
           <div className="w-24 h-1 bg-gradient-to-r from-amber-400 to-amber-600 mx-auto mt-4 rounded-full"></div>
           <p className="mt-4 text-emerald-100/90 text-sm sm:text-base max-w-lg mx-auto font-medium leading-relaxed">
-            سِيَر أعلام العائلة ومكتبة مرئياتها الموثّقة
+            سِيَر أعلام العائلة ومرئياتها وصورها وذكرياتها
           </p>
         </div>
       </div>

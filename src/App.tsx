@@ -96,6 +96,8 @@ import {
 } from './firebase/moderation';
 import { setModeratorPending, clearModeratorOverlay } from './firebase/peopleTreeService';
 const ModerationCenter = React.lazy(() => import('./components/ModerationCenter'));
+const MemoriesView = React.lazy(() => import('./components/MemoriesView'));
+import { isMemoryPhoto } from './utils/memories';
 
 export default function App() {
   // Family Data State
@@ -2850,8 +2852,33 @@ export default function App() {
                   ? familyVideos.length
                   : familyVideos.filter((v) => v.visibility === 'public').length
               }
+              memoriesCount={(familyState.archivalPhotos || []).filter(isMemoryPhoto).length}
               onNavigate={setCurrentTab}
             />
+          </div>
+        )}
+
+        {currentTab === 'memories' && (
+          <div
+            className="w-full h-full overflow-y-auto overscroll-contain touch-pan-y"
+            style={{ overscrollBehavior: 'contain', WebkitOverflowScrolling: 'touch' }}
+          >
+            <React.Suspense fallback={null}>
+              <MemoriesView
+                photos={familyState.archivalPhotos || []}
+                registry={registry}
+                isAuthorized={isAuthorized}
+                isPrivacyRestricted={isPrivacyRestricted}
+                onBack={() => setCurrentTab('heritage')}
+                onAdd={(cat) => setArchivalPhotoModal({ isOpen: true, photoToEdit: null, defaultCategory: cat })}
+                onEdit={(photo) => setArchivalPhotoModal({ isOpen: true, photoToEdit: photo, defaultCategory: photo.category || 'events' })}
+                onDelete={handleDeleteArchivalPhoto}
+                onSelectPerson={(key) => {
+                  handleSelectPerson(key, { reveal: true, center: true });
+                  setCurrentTab('tree');
+                }}
+              />
+            </React.Suspense>
           </div>
         )}
 
