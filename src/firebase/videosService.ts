@@ -1,4 +1,6 @@
 import { doc, setDoc, DocumentData } from 'firebase/firestore';
+import { isModeratorMode } from './role';
+import { stashAttachment } from './moderation';
 import { db, isFirestoreQuotaExhausted, tripFirestoreCircuitBreaker } from './config';
 import { FamilyVideo } from '../types/family';
 import { subscribeCollectionDelta } from './deltaSync';
@@ -193,6 +195,10 @@ export async function saveFamilyVideo(video: FamilyVideo): Promise<'ok' | 'queue
   }
   try {
     const payload = sanitizeVideoPayload(video);
+    if (isModeratorMode()) {
+      stashAttachment({ collection: 'family_videos', key: video.id, op: 'set', merge: true, data: payload as Record<string, unknown> });
+      return 'ok';
+    }
     const write = setDoc(doc(db, 'family_videos', video.id), payload, { merge: true });
     write.catch((bgErr: any) => {
       if (isQuotaError(bgErr)) tripFirestoreCircuitBreaker();
@@ -220,6 +226,10 @@ export async function deleteFamilyVideo(id: string): Promise<void> {
   }
   try {
     // حذف ناعم: يبقى أثر صغير حتى تعرف أجهزة الزوار أن المقطع حُذف (التحميل بالفروقات)
+    if (isModeratorMode()) {
+      stashAttachment({ collection: 'family_videos', key: id, op: 'set', data: { id, deleted: true, updatedAt: Date.now() } });
+      return;
+    }
     await setDoc(doc(db, 'family_videos', id), { id, deleted: true, updatedAt: Date.now() });
   } catch (err: any) {
     if (isQuotaError(err)) {

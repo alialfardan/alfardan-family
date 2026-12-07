@@ -1,4 +1,5 @@
 import { collection, query, orderBy, limit, onSnapshot, addDoc } from 'firebase/firestore';
+import { isModeratorMode } from '../firebase/role';
 import { db, isFirestoreQuotaExhausted, tripFirestoreCircuitBreaker } from '../firebase/config';
 
 export type NotificationPermissionState = NotificationPermission | 'unsupported';
@@ -212,6 +213,9 @@ export async function sendCloudNotification(
   title: string,
   body: string
 ): Promise<{ success: boolean; error?: string }> {
+  if (isModeratorMode()) {
+    return { success: false, error: 'إرسال الإشعارات للجميع خاص بالمشرف العام' };
+  }
   const cleanTitle = title.trim();
   const cleanBody = body.trim();
 

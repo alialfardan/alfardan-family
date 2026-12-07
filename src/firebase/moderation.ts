@@ -30,11 +30,24 @@ const ROLES_COL = collection(db, ROLES_COLLECTION);
 
 export type PendingStatus = 'pending' | 'approved' | 'rejected' | 'withdrawn';
 
+/** أقسام تُكتب عند الموافقة: الصور، والأخبار، والفيديوهات، والأعلام، والوثائق. */
+export type PendingCollection =
+  | 'member_avatars'
+  | 'grave_photos'
+  | 'settings' // settings/familyNews فقط
+  | 'family_videos'
+  | 'notable_figures'
+  | 'archival_photos';
+
 export interface PendingAttachment {
-  collection: 'member_avatars' | 'grave_photos';
+  collection: PendingCollection;
   key: string;
   op: 'set' | 'delete';
   data?: Record<string, unknown>;
+  /** دمج مع المستند الحالي بدل استبداله */
+  merge?: boolean;
+  /** للأخبار: القائمة كما رآها المشرف، لدمج تعديله وحده عند الموافقة */
+  before?: unknown;
 }
 
 export interface PendingPersonChange {
@@ -69,12 +82,34 @@ export interface ModeratorRole {
 // ===== المرفقات: صورة يرفعها المشرف تنتظر الحفظ التالي لتُرسل معه في الطلب نفسه =====
 let stashed: PendingAttachment[] = [];
 
+let flushTimer: ReturnType<typeof setTimeout> | null = null;
+
 export function stashAttachment(att: PendingAttachment): void {
   stashed = stashed.filter((a) => !(a.collection === att.collection && a.key === att.key));
   stashed.push(att);
   // معاينة فورية عند المشرف
-  if (att.op === 'set' && typeof att.data?.dataUrl === 'string') setPreview(att.collection, att.key, att.data.dataUrl as string);
-  if (att.op === 'delete') setPreview(att.collection, att.key, '');
+  if (att.collection === 'member_avatars' || att.collection === 'grave_photos') {
+    if (att.op === 'set' && typeof att.data?.dataUrl === 'string') setPreview(att.collection, att.key, att.data.dataUrl as string);
+    if (att.op === 'delete') setPreview(att.collection, att.key, '');
+  }
+  // إن لم يأتِ حفظ للشجرة يأخذها معه خلال ثانيتين، تُرسل وحدها في طلب
+  if (flushTimer) clearTimeout(flushTimer);
+  flushTimer = setTimeout(() => {
+    flushTimer = null;
+    if (!stashed.length) return;
+    const attachments = takeAttachments();
+    submitPendingChange({ people: [], attachments }).catch((e) => {
+      console.warn('moderator flush failed', e?.code || e?.message);
+      flushErrorListeners.forEach((fn) => fn(e));
+    });
+  }, 2000);
+}
+
+const flushErrorListeners = new Set<(e: any) => void>();
+/** خطأ في إرسال طلب قسم (خبر، فيديو، علم، وثيقة) دون حفظ للشجرة. */
+export function onFlushError(fn: (e: any) => void): () => void {
+  flushErrorListeners.add(fn);
+  return () => flushErrorListeners.delete(fn);
 }
 
 export function takeAttachments(): PendingAttachment[] {
@@ -113,10 +148,12 @@ export function rebuildPreviewsFrom(changes: PendingChange[]): void {
   for (const ch of changes) {
     if (ch.status !== 'pending') continue;
     for (const a of ch.attachments || []) {
+      if (a.collection !== 'member_avatars' && a.collection !== 'grave_photos') continue;
       previews[a.collection][a.key] = a.op === 'set' && typeof a.data?.dataUrl === 'string' ? (a.data.dataUrl as string) : '';
     }
   }
   for (const a of stashed) {
+    if (a.collection !== 'member_avatars' && a.collection !== 'grave_photos') continue;
     previews[a.collection][a.key] = a.op === 'set' && typeof a.data?.dataUrl === 'string' ? (a.data.dataUrl as string) : '';
   }
   previewListeners.forEach((fn) => fn());

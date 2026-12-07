@@ -91,6 +91,7 @@ import {
   getAvatarPreviews,
   onPreviewsChange,
   onChangeSubmitted,
+  onFlushError,
   type PendingChange
 } from './firebase/moderation';
 import { setModeratorPending, clearModeratorOverlay } from './firebase/peopleTreeService';
@@ -673,6 +674,18 @@ export default function App() {
       onChangeSubmitted(() => {
         setToast({ message: '📨 أُرسل تعديلك للمراجعة — يظهر للجميع بعد موافقة المشرف العام', type: 'success' });
         setTimeout(() => setToast(null), 4500);
+      }),
+    []
+  );
+  useEffect(
+    () =>
+      onFlushError((e) => {
+        const code = e?.code || e?.message || 'خطأ';
+        setToast({
+          message: code === 'pending-too-large' ? '⛔ الملف كبير جداً لطلب واحد — صغّر الصورة ثم أعد المحاولة' : `⛔ لم يُرسل التعديل للمراجعة: ${code}`,
+          type: 'warning'
+        });
+        setTimeout(() => setToast(null), 6000);
       }),
     []
   );

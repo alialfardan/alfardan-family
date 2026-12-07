@@ -122,28 +122,90 @@ export function diffPerson(
   return { id, key, name, kind, lines };
 }
 
+export interface SectionItem {
+  section: string; // الأخبار، الفيديوهات، أعلام العائلة، الوثائق والصور
+  action: 'إضافة' | 'تعديل' | 'حذف';
+  title: string;
+  detail?: string;
+  image?: string | null;
+  danger?: boolean;
+}
+
+const SECTION_LABEL: Record<string, string> = {
+  family_videos: 'الفيديوهات',
+  notable_figures: 'أعلام العائلة',
+  archival_photos: 'الوثائق والصور'
+};
+
+function sectionItems(change: PendingChange): SectionItem[] {
+  const out: SectionItem[] = [];
+  for (const a of change.attachments || []) {
+    const d = (a.data || {}) as any;
+    if (a.collection === 'settings' && a.key === 'familyNews') {
+      const before = new Map<string, any>((Array.isArray(a.before) ? a.before : []).map((i: any) => [i.id, i]));
+      const after: any[] = Array.isArray(d.items) ? d.items : [];
+      const afterIds = new Set(after.map((i) => i.id));
+      for (const it of after) {
+        const old = before.get(it.id);
+        if (!old) out.push({ section: 'الأخبار', action: 'إضافة', title: it.title, detail: it.body });
+        else if (!same(old, it)) out.push({ section: 'الأخبار', action: 'تعديل', title: it.title, detail: it.body });
+      }
+      for (const [id, old] of before) if (!afterIds.has(id)) out.push({ section: 'الأخبار', action: 'حذف', title: old.title, danger: true });
+      continue;
+    }
+    const label = SECTION_LABEL[a.collection];
+    if (!label) continue;
+    if (d.deleted === true || a.op === 'delete') {
+      out.push({ section: label, action: 'حذف', title: d.title || d.name || a.key, danger: true });
+      continue;
+    }
+    const title = d.title && d.name ? `${d.name} — ${d.title}` : d.name || d.title || a.key;
+    let image: string | null = null;
+    if (a.collection === 'archival_photos' && typeof d.url === 'string') image = d.url;
+    if (a.collection === 'notable_figures' && typeof d.photo === 'string') image = d.photo;
+    if (a.collection === 'family_videos' && d.youtubeId) image = `https://i.ytimg.com/vi/${d.youtubeId}/mqdefault.jpg`;
+    const detail = d.notes || d.description || d.biography || '';
+    out.push({ section: label, action: 'إضافة', title, detail: String(detail).slice(0, 160), image });
+  }
+  return out;
+}
+
 export function describeChange(change: PendingChange, nameOf: (key: string) => string | null): {
   people: PersonDiff[];
   metaLines: string[];
   photos: Array<{ label: string; dataUrl: string | null; key: string }>;
+  sections: SectionItem[];
   hasDanger: boolean;
 } {
   const people = change.people.map((p) => diffPerson(p.id, p.before, p.after, nameOf));
+  const sections = sectionItems(change);
+  const has = (col: string) => (change.attachments || []).some((a) => a.collection === col);
   const metaLines: string[] = [];
   if (change.meta?.after) {
     const a = change.meta.after as any;
     const b = (change.meta.before || {}) as any;
     if (!same(a.privacyModeEnabled, b.privacyModeEnabled)) metaLines.push(`خصوصية النساء: ${a.privacyModeEnabled ? 'مفعّلة' : 'متوقفة'}`);
     if (!same(a.contactInfo, b.contactInfo)) metaLines.push('بيانات التواصل');
-    if (!same(a.archivalPhotos, b.archivalPhotos)) metaLines.push(`صور الأرشيف (${(a.archivalPhotos || []).length})`);
-    if (!same(a.notableFigures, b.notableFigures)) metaLines.push(`أعلام العائلة (${(a.notableFigures || []).length})`);
-    if (!same(a.deletedArchivalIds, b.deletedArchivalIds)) metaLines.push('حذف من الأرشيف');
+    if (!has('archival_photos') && !same(a.archivalPhotos, b.archivalPhotos)) metaLines.push('الوثائق والصور');
+    if (!has('notable_figures') && !same(a.notableFigures, b.notableFigures)) metaLines.push('أعلام العائلة');
+    if (!has('archival_photos') && !same(a.deletedArchivalIds, b.deletedArchivalIds)) metaLines.push('حذف من الأرشيف');
   }
-  const photos = (change.attachments || []).map((a) => ({
-    key: a.key,
-    label: a.collection === 'grave_photos' ? 'صورة القبر' : 'الصورة الشخصية',
-    dataUrl: a.op === 'set' && typeof a.data?.dataUrl === 'string' && a.data.dataUrl ? (a.data.dataUrl as string) : null
-  }));
-  const hasDanger = people.some((p) => p.kind === 'removed' || p.lines.some((l) => l.danger)) || photos.some((p) => !p.dataUrl);
-  return { people, metaLines, photos, hasDanger };
+  // «تعديل» بدل «إضافة» لعنصر موجود قبل الطلب في المستند العام
+  const before = (change.meta?.before || {}) as any;
+  const existing = new Set<string>([
+    ...((before.archivalPhotos || []) as any[]).map((x) => x.title),
+    ...((before.notableFigures || []) as any[]).map((x) => x.name)
+  ]);
+  for (const it of sections) if (it.action === 'إضافة' && it.section !== 'الأخبار' && existing.has(it.title.split(' — ')[0])) it.action = 'تعديل';
+
+  const photos = (change.attachments || [])
+    .filter((a) => a.collection === 'member_avatars' || a.collection === 'grave_photos')
+    .map((a) => ({
+      key: a.key,
+      label: a.collection === 'grave_photos' || a.key.startsWith('grave_') ? 'صورة القبر' : 'الصورة الشخصية',
+      dataUrl: a.op === 'set' && typeof a.data?.dataUrl === 'string' && a.data.dataUrl ? (a.data.dataUrl as string) : null
+    }));
+  const hasDanger =
+    people.some((p) => p.kind === 'removed' || p.lines.some((l) => l.danger)) || photos.some((p) => !p.dataUrl) || sections.some((x) => x.danger);
+  return { people, metaLines, photos, sections, hasDanger };
 }

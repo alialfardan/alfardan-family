@@ -9,6 +9,7 @@
  *  - كتابة واحدة في الطريق، وآخر نسخة تُرسل بعد انتهائها.
  * الترحيل: نسخ المستند القديم family_tree/state إلى المستندات الجديدة مرة واحدة (للمشرف).
  */
+import { mergeNewsEdit } from './newsService';
 import {
   collection,
   doc,
@@ -20,6 +21,7 @@ import {
   where,
   writeBatch,
   setDoc,
+  getDoc,
   serverTimestamp,
   Timestamp
 } from 'firebase/firestore';
@@ -437,14 +439,25 @@ export async function applyPendingChange(change: PendingChange, force = false): 
     batch.set(doc(PEOPLE_COL, p.id), { ...docData, sv: serverTimestamp() });
   }
   if (change.meta?.after) {
-    const metaData: MetaDoc = { ...change.meta.after, updatedAt: now };
+    // ندمج ما غيّره المشرف وحده فوق المستند الحالي، حتى لا يرجع ما عُدّل بعد طلبه
+    const merged = mergeMetaEdit(baselineMeta, change.meta.before, change.meta.after);
+    const metaData: MetaDoc = { ...merged, updatedAt: now };
     baselineMeta = metaData;
     batch.set(META_REF, { ...metaData, sv: serverTimestamp() });
   }
   for (const a of change.attachments || []) {
     const ref = doc(db, a.collection, a.key);
-    if (a.op === 'delete') batch.delete(ref);
-    else batch.set(ref, { ...(a.data || {}), updatedAt: now });
+    if (a.op === 'delete') {
+      batch.delete(ref);
+    } else if (a.collection === 'settings' && a.key === 'familyNews') {
+      const snap = await getDoc(ref);
+      const current = snap.exists() && Array.isArray(snap.data().items) ? snap.data().items : [];
+      const before = Array.isArray(a.before) ? a.before : [];
+      const after = Array.isArray(a.data?.items) ? (a.data!.items as unknown[]) : [];
+      batch.set(ref, { items: mergeNewsEdit(current, before, after), updatedAt: now });
+    } else {
+      batch.set(ref, { ...(a.data || {}), updatedAt: now }, { merge: !!a.merge });
+    }
   }
   batch.update(doc(db, PENDING_COLLECTION, change.id), {
     status: 'approved',
@@ -455,6 +468,38 @@ export async function applyPendingChange(change: PendingChange, force = false): 
   });
   await batch.commit();
   return { applied: true, conflicts };
+}
+
+/** دمج ثلاثي لعناصر لها id: ما أضافه/عدّله المشرف يُكتب، وما حذفه يُحذف، والباقي من الحالي. */
+function mergeById<T extends { id: string }>(current: T[] | undefined, before: T[] | undefined, after: T[] | undefined): T[] {
+  const cur = Array.isArray(current) ? current : [];
+  const b = new Map((Array.isArray(before) ? before : []).map((i) => [i.id, i]));
+  const a = Array.isArray(after) ? after : [];
+  const aIds = new Set(a.map((i) => i.id));
+  const out = new Map(cur.map((i) => [i.id, i]));
+  for (const item of a) if (JSON.stringify(b.get(item.id)) !== JSON.stringify(item)) out.set(item.id, item);
+  for (const id of b.keys()) if (!aIds.has(id)) out.delete(id);
+  // الترتيب: ترتيب الحالي ثم الجديد
+  const order = [...cur.map((i) => i.id), ...a.map((i) => i.id)];
+  const seen = new Set<string>();
+  const list: T[] = [];
+  for (const id of order) if (!seen.has(id) && out.has(id)) { seen.add(id); list.push(out.get(id)!); }
+  return list;
+}
+
+function mergeMetaEdit(current: MetaRecord | null, before: MetaRecord | null, after: MetaRecord): MetaRecord {
+  if (!current) return after;
+  const same = (x: unknown, y: unknown) => JSON.stringify(x ?? null) === JSON.stringify(y ?? null);
+  const out: MetaRecord = { ...current };
+  if (!same(before?.archivalPhotos, after.archivalPhotos))
+    out.archivalPhotos = mergeById(current.archivalPhotos, before?.archivalPhotos, after.archivalPhotos);
+  if (!same(before?.notableFigures, after.notableFigures))
+    out.notableFigures = mergeById(current.notableFigures, before?.notableFigures, after.notableFigures);
+  if (!same(before?.deletedArchivalIds, after.deletedArchivalIds))
+    out.deletedArchivalIds = { ...(current.deletedArchivalIds || {}), ...(after.deletedArchivalIds || {}) };
+  if (!same(before?.contactInfo, after.contactInfo)) out.contactInfo = after.contactInfo;
+  // خصوصية النساء لا يغيّرها إلا المشرف العام
+  return out;
 }
 
 /** نسخة السحابة الحالية لشخص (للمراجعة). */

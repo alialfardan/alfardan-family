@@ -1,4 +1,6 @@
 import { doc, onSnapshot, setDoc } from 'firebase/firestore';
+import { isModeratorMode } from './role';
+import { stashAttachment } from './moderation';
 import { db, isFirestoreQuotaExhausted, tripFirestoreCircuitBreaker } from './config';
 
 /**
@@ -136,6 +138,14 @@ export async function saveFamilyNews(items: FamilyNewsItem[]): Promise<void> {
     throw new Error('تم تجاوز حصة القراءة/الكتابة اليومية، حاول لاحقاً');
   }
   const clean = sortNews(items.map(sanitizeItem).filter(Boolean) as FamilyNewsItem[]).slice(0, NEWS_MAX_ITEMS);
+  if (isModeratorMode()) {
+    // المشرف: يُرسل للمراجعة ويظهر له وحده حتى الموافقة
+    stashAttachment({ collection: 'settings', key: 'familyNews', op: 'set', data: { items: clean }, before: lastItems });
+    lastItems = clean;
+    loaded = true;
+    emit();
+    return;
+  }
   try {
     await setDoc(NEWS_DOC, { items: clean, updatedAt: Date.now() });
     // تحديث فوري محلي (المستمع سيؤكده لاحقاً)
@@ -146,6 +156,23 @@ export async function saveFamilyNews(items: FamilyNewsItem[]): Promise<void> {
     if (isQuotaError(err)) tripFirestoreCircuitBreaker();
     throw err;
   }
+}
+
+/**
+ * يدمج تعديل مشرف على الأخبار مع الأخبار الحالية خبراً خبراً:
+ * ما أضافه أو عدّله يُكتب، وما حذفه يُحذف، وما لم يلمسه يبقى كما هو الآن.
+ */
+export function mergeNewsEdit(current: unknown[], before: unknown[], after: unknown[]): FamilyNewsItem[] {
+  const norm = (l: unknown[]) => (Array.isArray(l) ? (l.map(sanitizeItem).filter(Boolean) as FamilyNewsItem[]) : []);
+  const cur = norm(current);
+  const b = new Map(norm(before).map((i) => [i.id, i]));
+  const a = new Map(norm(after).map((i) => [i.id, i]));
+  const out = new Map(cur.map((i) => [i.id, i]));
+  for (const [id, item] of a) {
+    if (JSON.stringify(b.get(id)) !== JSON.stringify(item)) out.set(id, item);
+  }
+  for (const id of b.keys()) if (!a.has(id)) out.delete(id);
+  return sortNews([...out.values()]).slice(0, NEWS_MAX_ITEMS);
 }
 
 export function newNewsId(): string {

@@ -185,6 +185,18 @@ const ChangeCard: React.FC<{
             </ul>
           </div>
         ))}
+        {d.sections.map((it, i) => (
+          <div key={'s' + i} className={`rounded-2xl border p-3 flex gap-3 ${it.danger ? 'bg-rose-50 border-rose-200' : 'bg-slate-50 border-slate-200'}`}>
+            {it.image && <img src={it.image} alt="" className="w-16 h-16 object-cover rounded-xl border border-slate-200 flex-shrink-0" />}
+            <div className="min-w-0 text-xs leading-relaxed">
+              <p className="text-[11px] font-bold text-slate-500">
+                {it.section} · <span className={it.danger ? 'text-rose-700' : it.action === 'إضافة' ? 'text-emerald-700' : 'text-amber-700'}>{it.action}</span>
+              </p>
+              <p className={`font-bold text-sm break-words ${it.danger ? 'text-rose-800' : 'text-slate-900'}`}>{it.title}</p>
+              {it.detail && <p className="text-slate-600 break-words line-clamp-3">{it.detail}</p>}
+            </div>
+          </div>
+        ))}
         {d.metaLines.length > 0 && (
           <div className="rounded-2xl bg-slate-50 border border-slate-200 p-3 text-xs text-slate-700">
             <span className="font-bold">إعدادات عامة: </span>
@@ -298,7 +310,9 @@ const ChangeCard: React.FC<{
 const ModeratorReport: React.FC<{ name: string; list: PendingChange[]; inactive?: boolean }> = ({ name, list, inactive }) => {
   const count = (s: PendingChange['status']) => list.filter((c) => c.status === s).length;
   const people = new Set(list.filter((c) => c.status === 'approved').flatMap((c) => c.people.map((p) => p.id))).size;
-  const photos = list.filter((c) => c.status === 'approved').reduce((n, c) => n + (c.attachments?.length || 0), 0);
+  const approvedAtt = list.filter((c) => c.status === 'approved').flatMap((c) => c.attachments || []);
+  const photos = approvedAtt.filter((a) => a.collection === 'member_avatars' || a.collection === 'grave_photos').length;
+  const sectionsCount = approvedAtt.length - photos;
   const months = useMemo(() => {
     const m = new Map<string, { total: number; approved: number; rejected: number }>();
     for (const c of list) {
@@ -328,7 +342,7 @@ const ModeratorReport: React.FC<{ name: string; list: PendingChange[]; inactive?
         ))}
       </div>
       <p className="text-xs text-slate-600">
-        أسماء عُدّلت ونُشرت: <b>{people}</b> · صور مقبولة: <b>{photos}</b>
+        أسماء عُدّلت ونُشرت: <b>{people}</b> · صور مقبولة: <b>{photos}</b> · أخبار وفيديوهات وأعلام ووثائق: <b>{sectionsCount}</b>
         {last ? (
           <>
             {' '}
