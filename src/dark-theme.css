@@ -8,6 +8,7 @@ html.dark input, html.dark textarea, html.dark select { color: #e6efe9; }
 @layer utilities {
 :where(html.dark) .active\:bg-red-100:active{background-color:#3b1a1a}
 :where(html.dark) .active\:bg-slate-200:active{background-color:#1f3a30}
+:where(html.dark) .active\:bg-white\/25:active{background-color:rgba(15,31,25,0.25)}
 :where(html.dark) .bg-\[\#e5e7eb\]{background-color:#1f3a30}
 :where(html.dark) .bg-\[\#f4f6f1\]{background-color:#0b1813}
 :where(html.dark) .bg-\[\#f8f9f6\]{background-color:#0b1813}
@@ -77,8 +78,6 @@ html.dark input, html.dark textarea, html.dark select { color: #e6efe9; }
 :where(html.dark) .bg-white\/85{background-color:rgba(15,31,25,0.85)}
 :where(html.dark) .bg-white\/90{background-color:rgba(15,31,25,0.90)}
 :where(html.dark) .bg-white\/95{background-color:rgba(15,31,25,0.95)}
-:where(html.dark) .bg-zinc-200{background-color:#1f3a30}
-:where(html.dark) .bg-zinc-50{background-color:#132620}
 :where(html.dark) .border-amber-200{border-color:#6b5317}
 :where(html.dark) .border-amber-200\/40{border-color:rgba(107,83,23,0.40)}
 :where(html.dark) .border-amber-200\/50{border-color:rgba(107,83,23,0.50)}
@@ -123,7 +122,6 @@ html.dark input, html.dark textarea, html.dark select { color: #e6efe9; }
 :where(html.dark) .border-white\/15{border-color:rgba(35,66,55,0.15)}
 :where(html.dark) .border-white\/20{border-color:rgba(35,66,55,0.20)}
 :where(html.dark) .border-white\/25{border-color:rgba(35,66,55,0.25)}
-:where(html.dark) .border-zinc-200{border-color:#234237}
 :where(html.dark) .divide-slate-100 > :not(:last-child){border-color:#1a3229}
 :where(html.dark) .focus\:bg-white:focus{background-color:#0f1f19}
 :where(html.dark) .from-\[\#f8f9f6\]{--tw-gradient-from:#0b1813}
@@ -132,7 +130,6 @@ html.dark input, html.dark textarea, html.dark select { color: #e6efe9; }
 :where(html.dark) .from-amber-50{--tw-gradient-from:#2a2210}
 :where(html.dark) .from-amber-50\/0{--tw-gradient-from:rgba(42,34,16,0.00)}
 :where(html.dark) .from-amber-50\/40{--tw-gradient-from:rgba(42,34,16,0.40)}
-:where(html.dark) .from-amber-50\/50{--tw-gradient-from:rgba(42,34,16,0.50)}
 :where(html.dark) .from-amber-50\/60{--tw-gradient-from:rgba(42,34,16,0.60)}
 :where(html.dark) .from-blue-50\/70{--tw-gradient-from:rgba(18,35,58,0.70)}
 :where(html.dark) .from-emerald-100{--tw-gradient-from:#134034}
@@ -248,16 +245,12 @@ html.dark input, html.dark textarea, html.dark select { color: #e6efe9; }
 :where(html.dark) .text-stone-400{color:#7a8f83}
 :where(html.dark) .text-stone-800{color:#e1ebe5}
 :where(html.dark) .text-stone-900{color:#eef5f0}
-:where(html.dark) .text-zinc-500{color:#91a69a}
-:where(html.dark) .text-zinc-700{color:#c9d8cf}
-:where(html.dark) .text-zinc-800{color:#e1ebe5}
 :where(html.dark) .text-zinc-900{color:#eef5f0}
 :where(html.dark) .to-amber-100{--tw-gradient-to:#3a2e12}
 :where(html.dark) .to-amber-50{--tw-gradient-to:#2a2210}
 :where(html.dark) .to-amber-50\/0{--tw-gradient-to:rgba(42,34,16,0.00)}
 :where(html.dark) .to-amber-50\/30{--tw-gradient-to:rgba(42,34,16,0.30)}
 :where(html.dark) .to-amber-50\/50{--tw-gradient-to:rgba(42,34,16,0.50)}
-:where(html.dark) .to-amber-50\/60{--tw-gradient-to:rgba(42,34,16,0.60)}
 :where(html.dark) .to-blue-50\/40{--tw-gradient-to:rgba(18,35,58,0.40)}
 :where(html.dark) .to-emerald-50{--tw-gradient-to:#0f2e22}
 :where(html.dark) .to-emerald-50\/30{--tw-gradient-to:rgba(15,46,34,0.30)}

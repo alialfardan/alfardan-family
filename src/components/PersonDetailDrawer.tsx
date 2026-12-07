@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { formatHijriAr, formatGregorianAr } from '../utils/hijri';
+import { formatHijriAr, formatGregorianAr, hijriYearRangeAr } from '../utils/hijri';
 import { ProcessedPerson, FamilyTreeProcessed, SpouseInfo, MotherInfo, ArchivalPhoto } from '../types/family';
 import {
   BRANCH_COLORS,
@@ -353,313 +353,253 @@ function getSpouseOrdinal(index: number, isFemaleUser: boolean): string {
         ...(isModalView ? {} : { maxHeight: 'calc(100dvh - 80px)' })
       }}
     >
-      {/* Top Banner with Branch Color Accent (or Golden Gradient for sibt lineage descendants) */}
+      {/* 1) الهوية: رأس أخضر بلون الموقع (ذهبي لذرية السبط) وخط رفيع بلون الفرع */}
       <div
-        className={`relative flex-shrink-0 px-6 pt-4 pb-5 border-b transition-colors touch-pan-y ${
+        className={`relative flex-shrink-0 px-5 pt-4 pb-6 text-white touch-pan-y overflow-hidden ${
           isSibtLineage
-            ? 'bg-gradient-to-r from-yellow-200 via-yellow-300 to-amber-300 border-amber-400/70'
-            : 'border-slate-100 drawer-hero'
+            ? 'bg-gradient-to-br from-amber-600 via-amber-700 to-emerald-900'
+            : 'bg-gradient-to-br from-emerald-900 via-emerald-800 to-slate-900'
         }`}
-        style={{
-          ...(isSibtLineage
-            ? {}
-            : { background: `linear-gradient(135deg, ${branchInfo.bg} 0%, #ffffff 80%)` }),
-          touchAction: 'pan-y'
-        }}
+        style={{ touchAction: 'pan-y', borderBottom: `4px solid ${branchInfo.accent}` }}
       >
-        {/* Close Button Top Bar (shown in side drawer mode; modal mode has its own sticky top close bar) */}
-        {!isModalView && (
-          <div className="flex justify-end w-full mb-2">
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label="إغلاق البطاقة"
-              className="min-h-[44px] px-4 py-2 rounded-full bg-stone-100 hover:bg-red-50 active:bg-red-100 text-stone-800 hover:text-red-700 border border-stone-200/90 font-bold text-xs flex items-center gap-1.5 shadow-sm transition-all cursor-pointer"
-              title="إغلاق البطاقة"
-            >
-              <span className="text-base leading-none font-black">✕</span>
-              <span>إغلاق</span>
-            </button>
-          </div>
-        )}
-
-        {/* Branch / Generation Tag */}
-        <div className="flex flex-wrap items-center gap-1.5 mb-3">
-          <span
-            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold"
-            style={{
-              backgroundColor: branchInfo.badge,
-              color: branchInfo.text
-            }}
-          >
-            <span
-              className="w-2 h-2 rounded-full"
-              style={{ backgroundColor: branchInfo.accent }}
-            />
-            {person.branchName || 'سلسلة الأجداد'}
-          </span>
-
-          <span className="px-2.5 py-1 bg-slate-100 text-slate-600 rounded-full text-xs font-medium">
-            الجيل {person.generation}
-          </span>
-
-          {!isPrivacyRestricted && (isChildOfFemale ? parent : person.mother) && (
-            <span
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-rose-50 text-rose-800 border border-rose-200"
-              title={`الوالدة: ${isChildOfFemale ? parent!.name : person.mother!.name}`}
-            >
-              <span>🌸</span>
-              <span>
-                {person.gender === 'f' ? 'أمها' : 'أمه'}:{' '}
-                {isChildOfFemale ? parent!.name : person.mother!.name}
+        <div
+          className="absolute inset-0 opacity-10 pointer-events-none"
+          style={{ backgroundImage: 'radial-gradient(circle, #ffffff 1px, transparent 1px)', backgroundSize: '18px 18px' }}
+          aria-hidden="true"
+        />
+        <div className="relative">
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-white/10 border border-white/20 text-emerald-50">
+                <span className="w-2 h-2 rounded-full" style={{ backgroundColor: branchInfo.accent }} />
+                {person.branchName || 'سلسلة الأجداد'}
               </span>
-            </span>
-          )}
-
-          {person.isNew && (
-            <span className="px-2 py-0.5 border border-dashed border-emerald-600 bg-emerald-50 text-emerald-700 text-xs rounded-full font-medium">
-              مُضاف حديثاً
-            </span>
-          )}
-
-          {person.isDeceased && (
-            <span
-              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-zinc-950 text-white border border-zinc-800 shadow-xs"
-              title={formattedDeathDate ? `تاريخ الوفاة: ${formattedDeathDate}` : (person.deathYear ? `سنة الوفاة: ${person.deathYear}م` : 'متوفى')}
-            >
-              <span className="w-2 h-2 rounded-full bg-zinc-400" />
-              <span>{person.gender === 'f' ? 'متوفاة (رحمها الله)' : 'متوفى (رحمه الله)'}</span>
-              {formattedDeathDate ? (
-                <span className="text-zinc-300 font-normal mr-0.5">· {formattedDeathDate}</span>
-              ) : person.deathYear ? (
-                <span className="text-zinc-300 font-normal mr-0.5">· {person.deathYear}م</span>
-              ) : null}
-            </span>
-          )}
-        </div>
-
-        {/* Avatar and Name */}
-        <div className="flex items-center gap-4">
-          <div className="relative group/avatar flex-shrink-0">
-            <div
-              onClick={() => {
-                if (person.photo) {
-                  setIsPhotoLightboxOpen(true);
-                } else if (isAuthorized) {
-                  onChangePhoto(person.key);
-                }
-              }}
-              className={`w-16 h-16 sm:w-20 sm:h-20 rounded-2xl flex items-center justify-center font-bold text-2xl shadow-md overflow-hidden relative transition-all ${
-                person.photo
-                  ? 'cursor-zoom-in group/photo hover:ring-3 hover:ring-emerald-500 hover:scale-105 active:scale-95'
-                  : ''
-              }`}
-              style={{
-                backgroundColor: branchInfo.bg,
-                color: branchInfo.accent,
-                border: `2px solid ${branchInfo.border}`
-              }}
-              title={person.photo ? 'اضغط لتكبير واستعراض الصورة 🔍' : person.name}
-            >
-              <MemberAvatar
-                src={person.photo}
-                personKey={person.key}
-                name={person.name}
-                gender={person.gender}
-                imgClassName="w-full h-full object-cover"
-              />
-              {person.photo && (
-                /* Subtle zoom icon on hover */
-                <div className="absolute inset-0 bg-slate-950/40 opacity-0 group-hover/photo:opacity-100 transition-opacity flex flex-col items-center justify-center text-white p-1">
-                  <Maximize2 className="w-5 h-5 drop-shadow-md text-white" />
-                  <span className="text-[9px] font-bold text-amber-200 mt-0.5 hidden sm:block">تكبير</span>
-                </div>
+              <span className="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-white/10 border border-white/20 text-emerald-50">
+                الجيل {person.generation}
+              </span>
+              {person.isNew && (
+                <span className="px-2.5 py-1 rounded-full text-[11px] font-semibold border border-dashed border-amber-300/70 text-amber-200">
+                  مُضاف حديثاً
+                </span>
               )}
             </div>
-
-            {/* Change photo overlay button (Authorized Admin only) */}
-            {isAuthorized && (
+            {!isModalView && (
               <button
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onChangePhoto(person.key);
-                }}
-                title={person.photo ? 'تغيير الصورة' : 'إضافة صورة'}
-                className="absolute -bottom-1.5 -left-1.5 p-1.5 bg-slate-900 hover:bg-emerald-800 text-white rounded-full shadow-md hover:scale-110 active:scale-95 transition-all z-10 cursor-pointer"
+                type="button"
+                onClick={onClose}
+                aria-label="إغلاق البطاقة"
+                title="إغلاق البطاقة"
+                className="w-11 h-11 flex-shrink-0 rounded-2xl bg-white/10 hover:bg-white/20 active:bg-white/25 border border-white/20 text-white flex items-center justify-center transition-colors cursor-pointer"
               >
-                <Camera className="w-3.5 h-3.5 text-amber-300" />
+                <X className="w-5 h-5" />
               </button>
             )}
           </div>
 
-          <div className="min-w-0 flex-1">
-            <h2 className="text-2xl font-bold font-['Alexandria'] text-slate-900 leading-tight">
-              {person.title && (
-                <span className="text-emerald-700 text-lg font-semibold ml-1.5">
-                  {person.title}
-                </span>
+          <div className="flex items-center gap-4 mt-4">
+            <div className="relative group/avatar flex-shrink-0">
+              <div
+                onClick={() => {
+                  if (person.photo) {
+                    setIsPhotoLightboxOpen(true);
+                  } else if (isAuthorized) {
+                    onChangePhoto(person.key);
+                  }
+                }}
+                className={`w-20 h-20 sm:w-24 sm:h-24 rounded-3xl flex items-center justify-center font-bold text-2xl shadow-lg overflow-hidden relative transition-all border-[3px] border-amber-300/80 ${
+                  person.photo ? 'cursor-zoom-in group/photo hover:scale-105 active:scale-95' : ''
+                }`}
+                style={{ backgroundColor: branchInfo.bg, color: branchInfo.accent }}
+                title={person.photo ? 'اضغط لتكبير واستعراض الصورة 🔍' : person.name}
+              >
+                <MemberAvatar
+                  src={person.photo}
+                  personKey={person.key}
+                  name={person.name}
+                  gender={person.gender}
+                  imgClassName="w-full h-full object-cover"
+                />
+                {person.photo && (
+                  <div className="absolute inset-0 bg-slate-950/40 opacity-0 group-hover/photo:opacity-100 transition-opacity flex flex-col items-center justify-center text-white p-1">
+                    <Maximize2 className="w-5 h-5 drop-shadow-md text-white" />
+                    <span className="text-[9px] font-bold text-amber-200 mt-0.5 hidden sm:block">تكبير</span>
+                  </div>
+                )}
+              </div>
+              {isAuthorized && (
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onChangePhoto(person.key);
+                  }}
+                  title={person.photo ? 'تغيير الصورة' : 'إضافة صورة'}
+                  className="absolute -bottom-1.5 -left-1.5 p-2 bg-slate-900 hover:bg-emerald-800 text-white rounded-full shadow-md border border-white/20 hover:scale-110 active:scale-95 transition-all z-10 cursor-pointer"
+                >
+                  <Camera className="w-3.5 h-3.5 text-amber-300" />
+                </button>
               )}
-              {person.name}
-            </h2>
+            </div>
 
-            {parent && (
-              <p className="text-sm text-slate-500 mt-1">
-                {person.gender === 'f' ? 'ابنة' : 'ابن'}{' '}
-                {isChildOfFemale ? (
-                  <span className="font-semibold text-slate-700">
-                    {fatherNameFormatted ? fatherNameFormatted : '(من خارج العائلة)'}
-                  </span>
-                ) : (
-                  <button
-                    onClick={() => onSelectPerson(parent.key, { reveal: true, center: true })}
-                    className="font-semibold text-slate-700 hover:text-emerald-700 underline underline-offset-4 decoration-slate-300 hover:decoration-emerald-500 text-right"
-                  >
-                    {(() => {
-                      const fatherChain = getLineageChain(parent.key, registry.people).slice(0, 4);
-                      if (fatherChain.length === 0) return parent.name;
-                      return fatherChain
-                        .map((p, idx) => {
-                          if (idx === fatherChain.length - 1) return p.name;
-                          return `${p.name} ${p.gender === 'f' ? 'بنت' : 'بن'}`;
-                        })
-                        .join(' ');
-                    })()}
-                  </button>
+            <div className="min-w-0 flex-1">
+              <h2 className="text-3xl font-extrabold font-['Alexandria'] text-white leading-tight tracking-tight">
+                {person.title && (
+                  <span className="text-amber-300 text-lg font-semibold ml-1.5">{person.title}</span>
                 )}
-              </p>
-            )}
+                {person.name}
+              </h2>
 
-            {!isPrivacyRestricted && (isChildOfFemale ? parent : person.mother) && (
-              <p className="text-xs text-slate-700 mt-0.5">
-                <span>الوالدة:{' '}</span>
-                {motherKeyForClick && registry.people.has(motherKeyForClick) && !isMomSabt ? (
-                  <button
-                    onClick={() => onSelectPerson(motherKeyForClick, { reveal: true, center: true })}
-                    className="font-semibold text-rose-800 hover:text-rose-950 underline decoration-rose-300"
-                  >
-                    {motherNameFormatted}
-                  </button>
-                ) : (
-                  <span className="font-semibold text-slate-700">
-                    {motherNameFormatted}
-                  </span>
-                )}
-              </p>
-            )}
+              {parent && (
+                <p className="text-sm text-emerald-100 mt-1.5 leading-relaxed">
+                  {person.gender === 'f' ? 'ابنة' : 'ابن'}{' '}
+                  {isChildOfFemale ? (
+                    <span className="font-semibold text-white">
+                      {fatherNameFormatted ? fatherNameFormatted : '(من خارج العائلة)'}
+                    </span>
+                  ) : (
+                    <button
+                      onClick={() => onSelectPerson(parent.key, { reveal: true, center: true })}
+                      className="font-semibold text-white hover:text-amber-200 underline underline-offset-4 decoration-amber-300/70 text-right cursor-pointer"
+                    >
+                      {(() => {
+                        const fatherChain = getLineageChain(parent.key, registry.people).slice(0, 4);
+                        if (fatherChain.length === 0) return parent.name;
+                        return fatherChain
+                          .map((p, idx) => {
+                            if (idx === fatherChain.length - 1) return p.name;
+                            return `${p.name} ${p.gender === 'f' ? 'بنت' : 'بن'}`;
+                          })
+                          .join(' ');
+                      })()}
+                    </button>
+                  )}
+                </p>
+              )}
+
+              {!isPrivacyRestricted && (isChildOfFemale ? parent : person.mother) && (
+                <p className="text-xs text-emerald-100/90 mt-1">
+                  <span>الوالدة:{' '}</span>
+                  {motherKeyForClick && registry.people.has(motherKeyForClick) && !isMomSabt ? (
+                    <button
+                      onClick={() => onSelectPerson(motherKeyForClick, { reveal: true, center: true })}
+                      className="font-semibold text-rose-200 hover:text-white underline decoration-rose-300/60 cursor-pointer"
+                    >
+                      {motherNameFormatted}
+                    </button>
+                  ) : (
+                    <span className="font-semibold text-white">{motherNameFormatted}</span>
+                  )}
+                </p>
+              )}
+
+              {person.isDeceased && (
+                <p className="mt-2 inline-flex items-center gap-1.5 text-xs font-bold text-amber-300">
+                  <span className="w-1.5 h-1.5 rounded-full bg-amber-300" />
+                  {person.gender === 'f' ? 'رحمها الله' : 'رحمه الله'}
+                </p>
+              )}
+            </div>
           </div>
         </div>
       </div>
 
       {/* Main Drawer Body */}
       <div
-        className="member-modal-body flex-shrink-0 p-6 pb-28 space-y-6 touch-pan-y"
+        className="member-modal-body flex-shrink-0 p-4 sm:p-5 pb-28 space-y-4 touch-pan-y bg-slate-50"
         style={{
           paddingBottom: 'calc(120px + env(safe-area-inset-bottom, 0px))',
           touchAction: 'pan-y'
         }}
       >
-        {/* Quick Stats Grid */}
-        <div className="grid grid-cols-3 gap-2.5">
-          <div className="bg-slate-50 border border-slate-200/80 rounded-2xl p-3 text-center">
-            <span className="block text-[11px] font-medium text-slate-500">الأبناء المباشرون</span>
-            <span className="block text-lg font-bold font-['Alexandria'] text-slate-800 mt-0.5">
-              {children.length}
-            </span>
-          </div>
-
-          <div className="bg-slate-50 border border-slate-200/80 rounded-2xl p-3 text-center">
-            <span className="block text-[11px] font-medium text-slate-500">إجمالي الذرية</span>
-            <span className="block text-lg font-bold font-['Alexandria'] text-emerald-700 mt-0.5">
-              {totalDescendants}
-            </span>
-          </div>
-
-          <div
-            onClick={() => {
-              if (isAuthorized) {
-                setIsEditingBirthDate(!isEditingBirthDate);
-                setBirthDateInput(person.birthDate || (person.year ? String(person.year) : ''));
-              }
-            }}
-            className={`border rounded-2xl p-3 text-center transition-all relative ${
-              isAuthorized
-                ? 'cursor-pointer hover:border-emerald-500 hover:shadow-xs group/bdate active:scale-98'
-                : ''
-            } ${
-              person.birthDate || person.year
-                ? 'bg-slate-50 border-slate-200/80'
-                : 'bg-emerald-50/50 border-emerald-200/80'
-            }`}
-            title={isAuthorized ? 'اضغط لتعديل أو إضافة تاريخ الميلاد' : undefined}
-          >
-            <div className="flex items-center justify-center gap-1 text-[11px] font-medium text-slate-500">
-              <span>تاريخ / سنة الميلاد</span>
-              {isAuthorized && (
-                <Edit3 className="w-3 h-3 text-emerald-600 opacity-70 group-hover/bdate:opacity-100 transition-opacity" />
-              )}
-            </div>
-            <span className="block text-sm font-bold font-['Alexandria'] text-slate-800 mt-1 truncate">
-              {person.birthDate ? formatGregorianAr(person.birthDate) || person.birthDate : person.year ? `${person.year}م` : 'غير مسجل'}
-            </span>
-            {formatHijriAr(person.birthDate) && (
-              <span className="block text-[11px] font-semibold text-emerald-800 mt-0.5 truncate">{formatHijriAr(person.birthDate)}</span>
-            )}
-            {isAuthorized && !person.birthDate && !person.year && (
-              <span className="block text-[10px] text-emerald-700 font-bold mt-0.5 underline">
-                + إضافة الآن
-              </span>
-            )}
-          </div>
-        </div>
-
-        {/* Prominent Admin Quick Action Bar at the Top of the Drawer */}
+        {/* أدوات المشرف مجمّعة تحت الهوية */}
         {isAuthorized && (
-          <div className="p-3 bg-gradient-to-r from-emerald-50/90 via-white to-amber-50/60 border border-emerald-200 rounded-2xl shadow-2xs space-y-2">
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] font-bold text-emerald-950 flex items-center gap-1.5">
-                <span className="w-2 h-2 rounded-full bg-emerald-600 animate-pulse" />
-                <span>أدوات وصلاحيات المشرف السريعة (تحديث لحظي على GitHub و Firebase):</span>
-              </span>
-            </div>
-            <div className="grid grid-cols-3 gap-1.5">
+          <div className="p-2.5 bg-emerald-50 border border-dashed border-emerald-300 rounded-3xl">
+            <span className="block text-[11px] font-bold text-emerald-900 mb-2 px-1">أدوات المشرف</span>
+            <div className="grid grid-cols-4 gap-1.5">
               <button
                 type="button"
                 onClick={() => onAddChild(person.key)}
-                className="flex items-center justify-center gap-1 py-2 px-2 bg-emerald-800 hover:bg-emerald-900 text-white rounded-xl text-[11px] font-bold shadow-2xs transition-all cursor-pointer"
+                className="min-h-[56px] flex flex-col items-center justify-center gap-1 px-1 bg-white hover:bg-emerald-100 border border-emerald-200 text-emerald-900 rounded-2xl text-[10px] font-bold transition-colors cursor-pointer"
                 title="إضافة ابن أو ابنة لهذا الفرد"
               >
-                <Plus className="w-3.5 h-3.5" />
+                <Plus className="w-4 h-4" />
                 <span>إضافة ابن/ابنة</span>
               </button>
               <button
                 type="button"
                 onClick={() => onEditPerson(person.key)}
-                className="flex items-center justify-center gap-1 py-2 px-2 bg-slate-900 hover:bg-black text-white rounded-xl text-[11px] font-bold shadow-2xs transition-all cursor-pointer"
+                className="min-h-[56px] flex flex-col items-center justify-center gap-1 px-1 bg-white hover:bg-emerald-100 border border-emerald-200 text-emerald-900 rounded-2xl text-[10px] font-bold transition-colors cursor-pointer"
                 title="تعديل الاسم، الأب، الجنس، الميلاد، الوفاة، والصورة"
               >
-                <Edit3 className="w-3.5 h-3.5" />
-                <span>تعديل الاسم</span>
+                <Edit3 className="w-4 h-4" />
+                <span>تعديل البيانات</span>
               </button>
-              {!['ot0', 'ot1', 'ot2', 'am_mvzm8u6pyafp', 'ot3', 'oF'].includes(person.key) && (
+              <button
+                type="button"
+                onClick={() => {
+                  setIsEditingDeath(!isEditingDeath);
+                  setIsDeceasedDraft(!!person.isDeceased);
+                  setDeathDateInput(person.deathDate || '');
+                  setDeathYearInput(person.deathYear ? String(person.deathYear) : '');
+                }}
+                className="min-h-[56px] flex flex-col items-center justify-center gap-1 px-1 bg-white hover:bg-emerald-100 border border-emerald-200 text-emerald-900 rounded-2xl text-[10px] font-bold transition-colors cursor-pointer"
+                title="توثيق وتعديل حالة الوفاة"
+              >
+                <span className="text-sm leading-none">🕊️</span>
+                <span>{person.isDeceased ? 'بيانات الوفاة' : 'توثيق الوفاة'}</span>
+              </button>
+              {!['ot0', 'ot1', 'ot2', 'am_mvzm8u6pyafp', 'ot3', 'oF'].includes(person.key) ? (
                 <button
                   type="button"
-                  onClick={() => {
-                    onDeletePerson(person.key);
-                  }}
-                  className="flex items-center justify-center gap-1 py-2 px-2 bg-rose-50 hover:bg-rose-600 text-rose-700 hover:text-white border border-rose-200 hover:border-rose-600 rounded-xl text-[11px] font-bold transition-all cursor-pointer"
+                  onClick={() => onDeletePerson(person.key)}
+                  className="min-h-[56px] flex flex-col items-center justify-center gap-1 px-1 bg-white hover:bg-rose-600 border border-rose-200 hover:border-rose-600 text-rose-700 hover:text-white rounded-2xl text-[10px] font-bold transition-colors cursor-pointer"
                   title="إلغاء وحذف هذا الاسم من الشجرة"
                 >
-                  <Trash2 className="w-3.5 h-3.5" />
+                  <Trash2 className="w-4 h-4" />
                   <span>إلغاء الاسم</span>
                 </button>
+              ) : (
+                <div />
               )}
             </div>
           </div>
         )}
 
+        {/* 2) الحقائق: الميلاد، الوفاة، الذرية في سطور مرتبة */}
+        <div className="bg-white border border-slate-200 rounded-3xl px-4 shadow-sm divide-y divide-slate-100">
+          <div className="py-3">
+            <div className="flex items-start justify-between gap-3">
+              <span className="text-[13px] font-medium text-slate-500 pt-0.5 flex-shrink-0">الميلاد</span>
+              <div className="text-left min-w-0">
+                {person.birthDate || person.year ? (
+                  <>
+                    <span className="block text-sm font-bold text-slate-900">
+                      {person.birthDate ? formatGregorianAr(person.birthDate) || person.birthDate : `${person.year}م`}
+                    </span>
+                    {formatHijriAr(person.birthDate) && (
+                      <span className="block text-xs font-semibold text-emerald-700 mt-0.5">{formatHijriAr(person.birthDate)}</span>
+                    )}
+                  </>
+                ) : (
+                  <span className="block text-sm font-medium text-slate-400">غير مسجل</span>
+                )}
+                {isAuthorized && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsEditingBirthDate(!isEditingBirthDate);
+                      setBirthDateInput(person.birthDate || (person.year ? String(person.year) : ''));
+                    }}
+                    className="min-h-[32px] mt-1 text-xs font-bold text-emerald-800 hover:text-emerald-950 underline underline-offset-4 decoration-emerald-200 cursor-pointer"
+                  >
+                    {person.birthDate || person.year ? 'تعديل تاريخ الميلاد' : '+ إضافة تاريخ الميلاد'}
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
         {/* Quick Birth Date Inline Editor for Admin */}
         {isAuthorized && isEditingBirthDate && (
-          <div className="p-3.5 bg-emerald-50/90 border border-emerald-300 rounded-2xl animate-in fade-in duration-200 space-y-2.5 shadow-xs">
+          <div className="mb-3 p-3.5 bg-emerald-50/90 border border-emerald-300 rounded-2xl animate-in fade-in duration-200 space-y-2.5 shadow-xs">
             <div className="flex items-center justify-between">
               <span className="text-xs font-bold text-emerald-950 flex items-center gap-1.5">
                 <Calendar className="w-4 h-4 text-emerald-700" />
@@ -716,92 +656,52 @@ function getSpouseOrdinal(index: number, isFemaleUser: boolean): string {
           </div>
         )}
 
-        {/* Death Status Section (زر الوفاة باللون الأسود وسنة الوفاة) */}
-        <div
-          className={`rounded-2xl p-3.5 border transition-all ${
-            person.isDeceased
-              ? 'bg-gradient-to-r from-zinc-950 via-zinc-900 to-zinc-950 text-white border-zinc-800 shadow-md'
-              : 'bg-zinc-50 border-zinc-200 text-zinc-800'
-          }`}
-        >
-          <div className="flex items-center justify-between gap-3">
-            <div className="flex items-center gap-3">
-              <div
-                className={`w-9 h-9 rounded-xl flex items-center justify-center font-bold text-sm shadow-xs ${
-                  person.isDeceased
-                    ? 'bg-zinc-800 text-zinc-100 border border-zinc-700'
-                    : 'bg-zinc-200 text-zinc-700'
-                }`}
-              >
-                🖤
-              </div>
-              <div>
-                <div className="flex items-center gap-2">
-                  <span className={`text-xs font-bold ${person.isDeceased ? 'text-zinc-100' : 'text-zinc-800'}`}>
-                    حالة الوفاة
+          <div className="py-3">
+            <div className="flex items-start justify-between gap-3">
+              <span className="text-[13px] font-medium text-slate-500 pt-0.5 flex-shrink-0">
+                {person.isDeceased ? 'الوفاة' : 'الحالة'}
+              </span>
+              <div className="text-left min-w-0">
+                {person.isDeceased ? (
+                  <>
+                    <span className="block text-sm font-bold text-slate-900">
+                      {formattedDeathDate
+                        ? formattedDeathDate
+                        : person.deathYear
+                        ? `${person.deathYear}م`
+                        : 'التاريخ غير مسجل'}
+                    </span>
+                    {formatHijriAr(person.deathDate) ? (
+                      <span className="block text-xs font-semibold text-emerald-700 mt-0.5">{formatHijriAr(person.deathDate)}</span>
+                    ) : !formattedDeathDate && person.deathYear && hijriYearRangeAr(person.deathYear) ? (
+                      <span className="block text-xs font-semibold text-emerald-700 mt-0.5">≈ {hijriYearRangeAr(person.deathYear)}</span>
+                    ) : null}
+                    {onOpenGraves && (
+                      <button
+                        type="button"
+                        onClick={() => onOpenGraves(person.key)}
+                        className="min-h-[32px] mt-1 text-xs font-bold text-emerald-800 hover:text-emerald-950 underline underline-offset-4 decoration-amber-300 cursor-pointer"
+                      >
+                        {person.gender === 'f' ? 'بطاقتها في سجل الراحلين' : 'بطاقته في سجل الراحلين'}
+                      </button>
+                    )}
+                  </>
+                ) : (
+                  <>
+                  <span className="inline-block px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200">
+                    على قيد الحياة
                   </span>
-                  {person.isDeceased ? (
-                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-zinc-800 text-amber-200 border border-zinc-700">
-                      {person.gender === 'f' ? 'متوفاة (رحمها الله)' : 'متوفى (رحمه الله)'}
-                    </span>
-                  ) : (
-                    <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-100 text-emerald-800 border border-emerald-200">
-                      على قيد الحياة
-                    </span>
-                  )}
-                </div>
-                <div className="mt-0.5 text-xs">
-                  {person.isDeceased ? (
-                    <span className="text-zinc-300 font-medium">
-                      {formattedDeathDate ? 'تاريخ الوفاة: ' : 'سنة الوفاة: '}
-                      <strong className="text-white font-bold">
-                        {formattedDeathDate
-                          ? formattedDeathDate
-                          : person.deathYear
-                          ? `${person.deathYear} ميلادي`
-                          : 'غير مسجلة'}
-                      </strong>
-                      {formatHijriAr(person.deathDate) && (
-                        <span className="block text-amber-300 font-semibold mt-0.5">{formatHijriAr(person.deathDate)}</span>
-                      )}
-                    </span>
-                  ) : (
-                    <span className="text-zinc-500 text-[11px]">
-                      أطال الله في عمره / عمرها بالصحة والعافية
-                    </span>
-                  )}
-                </div>
+                  <span className="block text-[11px] text-slate-500 mt-1">
+                    {person.gender === 'f' ? 'أطال الله في عمرها بالصحة والعافية' : 'أطال الله في عمره بالصحة والعافية'}
+                  </span>
+                  </>
+                )}
               </div>
             </div>
-
-            {/* Respectful death status action (for authorized admin) */}
-            {isAuthorized ? (
-              <button
-                type="button"
-                onClick={() => {
-                  setIsEditingDeath(!isEditingDeath);
-                  setIsDeceasedDraft(!!person.isDeceased);
-                  setDeathDateInput(person.deathDate || '');
-                  setDeathYearInput(person.deathYear ? String(person.deathYear) : '');
-                }}
-                className="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-zinc-950 hover:bg-black text-white border border-zinc-700 hover:border-zinc-500 transition-all shadow-xs cursor-pointer flex items-center gap-1.5 flex-shrink-0 active:scale-95"
-                title="توثيق وتعديل حالة الوفاة (خاص بالمشرف)"
-              >
-                <span className="w-2 h-2 rounded-full bg-zinc-400" />
-                <span>{person.isDeceased ? 'تعديل بيانات الوفاة' : 'توثيق حالة الوفاة'}</span>
-              </button>
-            ) : (
-              person.isDeceased && (
-                <div className="px-3 py-1 rounded-xl text-xs font-bold bg-zinc-900 text-zinc-200 border border-zinc-800 flex-shrink-0">
-                  {formattedDeathDate ? formattedDeathDate : (person.deathYear ? `${person.deathYear}م` : 'متوفى')}
-                </div>
-              )
-            )}
           </div>
-
           {/* Quick Death Editing Form for Admin */}
           {isAuthorized && isEditingDeath && (
-            <div className="mt-3 pt-3 border-t border-zinc-800/80 bg-zinc-900/90 -mx-3.5 -mb-3.5 p-3.5 rounded-b-2xl text-white animate-in fade-in duration-200 space-y-3">
+            <div className="mb-3 bg-zinc-900 p-3.5 rounded-2xl text-white animate-in fade-in duration-200 space-y-3">
               <span className="text-xs font-bold text-zinc-200 block">
                 تحديث حالة الوفاة وسنة الوفاة (خاص بالمشرف):
               </span>
@@ -886,348 +786,946 @@ function getSpouseOrdinal(index: number, isFemaleUser: boolean): string {
               </div>
             </div>
           )}
+          <div className="py-3 flex items-center justify-between gap-3">
+            <span className="text-[13px] font-medium text-slate-500">الذرية</span>
+            <div className="flex items-end gap-5 text-left">
+              <div>
+                <span className="block text-2xl font-bold font-['Alexandria'] text-slate-900 leading-none">{children.length}</span>
+                <span className="block text-[11px] text-slate-500 mt-1">الأبناء المباشرون</span>
+              </div>
+              <div>
+                <span className="block text-2xl font-bold font-['Alexandria'] text-emerald-700 leading-none">{totalDescendants}</span>
+                <span className="block text-[11px] text-slate-500 mt-1">إجمالي الذرية</span>
+              </div>
+            </div>
+          </div>
         </div>
 
-        {person.isDeceased && onOpenGraves && (
-          <button
-            type="button"
-            onClick={() => onOpenGraves(person.key)}
-            className="w-full min-h-[44px] px-4 py-2.5 bg-white hover:bg-amber-50 border border-amber-300 text-emerald-900 font-bold rounded-2xl text-xs sm:text-sm flex items-center justify-between transition-colors cursor-pointer shadow-2xs"
-          >
-            <span>
-              {person.gender === 'f'
-                ? '🕊️ عرض بطاقتها في سجل الراحلين'
-                : '🕊️ عرض بطاقته في سجل الراحلين'}
-            </span>
-            <span>←</span>
-          </button>
-        )}
-
-        {/* Parents Card (الوالدان ونسب الأبوين) */}
-        <div className="border border-slate-200/90 rounded-2xl p-3.5 bg-white shadow-2xs space-y-2.5">
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold text-slate-700 uppercase tracking-wider">
-              {isPrivacyRestricted ? 'الوالد ونسب الأب' : 'الوالدان ونسب الأبوين'}
-            </span>
-            {isAuthorized && !isChildOfFemale && (
-              <button
-                onClick={() => setIsMotherModalOpen(true)}
-                className="text-[11px] font-bold text-rose-700 hover:text-rose-900 bg-rose-50 hover:bg-rose-100 px-2 py-0.5 rounded-lg transition-colors cursor-pointer"
-              >
-                {person.mother ? 'تعديل الوالدة' : '+ توثيق الوالدة'}
-              </button>
-            )}
-          </div>
-
-          <div className={isPrivacyRestricted ? 'grid grid-cols-1 gap-2' : 'grid grid-cols-2 gap-2'}>
-            {/* Father */}
-            <div className="p-2.5 bg-emerald-50/70 border border-emerald-200/90 rounded-xl">
-              <span className="text-[10px] text-emerald-800 font-bold block">الوالد (الأب)</span>
-              {isChildOfFemale ? (
-                fatherNameFormatted ? (
-                  <div>
-                    <span className="font-bold text-xs text-emerald-950 mt-0.5 block truncate">
-                      {fatherNameFormatted}
-                    </span>
-                    <span className="text-[10px] text-emerald-700 block truncate">
-                      {person.mother?.familyOrigin || parent?.spouses?.[0]?.familyOrigin || 'من خارج العائلة'}
-                    </span>
-                  </div>
-                ) : (
-                  <span className="text-xs text-slate-400 italic block mt-0.5">
-                    من خارج العائلة
-                  </span>
-                )
-              ) : parent ? (
-                <button
-                  onClick={() => onSelectPerson(parent.key, { reveal: true, center: true })}
-                  className="font-bold text-xs text-emerald-950 hover:underline mt-0.5 text-right block truncate cursor-pointer"
-                >
-                  {parent.name}
-                </button>
-              ) : (
-                <span className="text-xs text-slate-400">الجد التأسيسي</span>
-              )}
+        {/* 3) النسب: العنصر المميز في البطاقة، بخط Amiri، ومعه أزراره */}
+        {!isChildOfFemale ? (
+          <div className="bg-gradient-to-b from-amber-50 to-white border border-amber-200 rounded-3xl p-4 shadow-sm">
+            <div className="flex items-center gap-1.5 text-[13px] font-bold font-['Alexandria'] text-amber-900">
+              <Award className="w-4 h-4 text-amber-600" />
+              <span>النسب الشريف الكامل</span>
             </div>
-
-            {/* Mother (Hidden in Visitor Privacy Mode) */}
-            {!isPrivacyRestricted && (
-              <div className="p-2.5 bg-rose-50/60 border border-rose-200/90 rounded-xl">
-                <span className="text-[10px] text-rose-800 font-bold block">الوالدة (الأم)</span>
-                {isChildOfFemale && parent ? (
-                  <div>
-                    <button
-                      onClick={() => onSelectPerson(parent.key, { reveal: true, center: true })}
-                      className="font-bold text-xs text-rose-950 hover:underline mt-0.5 text-right block truncate cursor-pointer"
-                      title="عرض بطاقة الوالدة في الشجرة"
-                    >
-                      {parent.name}
-                    </button>
-                    <span className="text-[10px] text-rose-700 block truncate">
-                      من عائلة الفردان
-                    </span>
-                  </div>
-                ) : person.mother ? (
-                  <div>
-                    {person.mother.isFromFamily && person.mother.personKey ? (
-                      <button
-                        onClick={() => onSelectPerson(person.mother!.personKey!, { reveal: true, center: true })}
-                        className="font-bold text-xs text-rose-950 hover:underline mt-0.5 text-right block truncate cursor-pointer"
-                        title="عرض بطاقة الوالدة في الشجرة"
-                      >
-                        {person.mother.name}
-                      </button>
-                    ) : (
-                      <span className="font-bold text-xs text-slate-800 mt-0.5 block truncate">
-                        {person.mother.name}
-                      </span>
-                    )}
-                    <span className="text-[10px] text-rose-700 block truncate">
-                      {person.mother.isFromFamily ? 'من عائلة الفردان' : person.mother.familyOrigin || 'من خارج العائلة'}
-                    </span>
-                  </div>
-                ) : (
-                  <span className="text-xs text-slate-400 italic block mt-0.5">
-                    لم توثق بعد
-                  </span>
-                )}
-              </div>
-            )}
-          </div>
-
-          {/* Dedicated Section: نسبة للأم (من زوجات الأب) خاصة إذا كان الأب متزوجاً من أكثر من زوجة */}
-          {!isPrivacyRestricted && !isChildOfFemale && parent && fatherSpouses.length > 0 && (
-            <div className="mt-2 p-2.5 rounded-xl border bg-gradient-to-r from-rose-50/70 via-pink-50/40 to-amber-50/30 border-rose-200/80 space-y-2">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-1.5 text-xs font-bold text-rose-950">
-                  <Heart className="w-3.5 h-3.5 text-rose-600 fill-rose-200" />
-                  <span>نسبة للأم (من زوجات الأب)</span>
-                </div>
-                {hasMultipleWives && (
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-200/80 text-rose-900 border border-rose-300">
-                    والده متزوج من {fatherSpouses.length} زوجات
-                  </span>
-                )}
-              </div>
-
-              {person.mother ? (
-                <div className="space-y-1.5">
-                  <div className="flex items-center justify-between bg-white/95 p-2 rounded-lg border border-rose-200">
-                    <div className="flex items-center gap-2 min-w-0">
-                      <span className="w-2 h-2 rounded-full bg-emerald-500 flex-shrink-0" />
-                      <span className="text-xs text-slate-800 truncate">
-                        منسوب حالياً للوالدة: <strong className="text-rose-950 font-bold">{person.mother.name}</strong>
-                      </span>
-                    </div>
-                    {isAuthorized && (
-                      <button
-                        onClick={() => setIsMotherModalOpen(true)}
-                        className="text-[11px] font-semibold text-rose-700 hover:underline px-1.5 py-0.5 cursor-pointer flex-shrink-0"
-                      >
-                        تعديل
-                      </button>
-                    )}
-                  </div>
-
-                  {/* If father has multiple wives, show quick switch buttons */}
-                  {isAuthorized && hasMultipleWives && (
-                    <div className="pt-0.5">
-                      <span className="text-[10px] font-semibold text-slate-600 block mb-1">
-                        تغيير نسبة هذا الفرد إلى إحدى زوجات والده الأخرى:
-                      </span>
-                      <div className="flex flex-wrap gap-1.5">
-                        {fatherSpouses.map(sp => {
-                          const isCurrent =
-                            (person.mother?.personKey && person.mother.personKey === sp.personKey) ||
-                            (person.mother?.name.trim() === sp.name.trim());
-
-                          return (
-                            <button
-                              key={`switch-sp-${sp.id}`}
-                              type="button"
-                              disabled={isCurrent}
-                              onClick={() => {
-                                if (onSaveMother) {
-                                  onSaveMother(person.key, {
-                                    name: sp.name,
-                                    isFromFamily: sp.isFromFamily,
-                                    personKey: sp.personKey,
-                                    familyOrigin: sp.familyOrigin || (sp.isFromFamily ? 'عائلة آل فردان' : 'من خارج العائلة'),
-                                    notes: sp.notes
-                                  });
-                                }
-                              }}
-                              className={`px-2 py-1 rounded-lg text-xs font-semibold transition-all flex items-center gap-1 cursor-pointer ${
-                                isCurrent
-                                  ? 'bg-rose-100 text-rose-900 border border-rose-300 font-bold'
-                                  : 'bg-white hover:bg-rose-50 text-slate-700 border border-slate-200 hover:border-rose-300'
-                              }`}
-                            >
-                              <span>{isCurrent ? '✓' : '🌸'}</span>
-                              <span>{sp.name}</span>
-                              {sp.isFromFamily && <span className="text-[9px] text-emerald-700">(آل فردان)</span>}
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  )}
-                </div>
-              ) : (
-                <div className="space-y-1.5">
-                  <p className="text-xs text-slate-700 leading-relaxed">
-                    {hasMultipleWives
-                      ? `والده «${parent.name}» متزوج من أكثر من زوجة (${fatherSpouses.length} زوجات). يرجى اختيار والدة هذا الفرد:`
-                      : `والده «${parent.name}» متزوج من «${fatherSpouses[0].name}». هل تود نسبة الفرد إليها؟`}
-                  </p>
-
-                  {isAuthorized ? (
-                    <div className="flex flex-wrap gap-1.5">
-                      {fatherSpouses.map(sp => (
-                        <button
-                          key={`pick-sp-${sp.id}`}
-                          type="button"
-                          onClick={() => {
-                            if (onSaveMother) {
-                              onSaveMother(person.key, {
-                                name: sp.name,
-                                isFromFamily: sp.isFromFamily,
-                                personKey: sp.personKey,
-                                familyOrigin: sp.familyOrigin || (sp.isFromFamily ? 'عائلة آل فردان' : 'من خارج العائلة'),
-                                notes: sp.notes
-                              });
-                            }
-                          }}
-                          className="px-2.5 py-1.5 bg-white hover:bg-rose-50 border-2 border-rose-300 hover:border-rose-500 text-rose-950 rounded-xl text-xs font-bold transition-all shadow-2xs flex items-center gap-1.5 cursor-pointer active:scale-95"
-                        >
-                          <span>🌸 أمه: {sp.name}</span>
-                          <span className="text-[9px] text-rose-700 bg-rose-50 px-1 py-0.5 rounded">
-                            {sp.isFromFamily ? 'آل فردان' : sp.familyOrigin || 'خارج العائلة'}
-                          </span>
-                        </button>
-                      ))}
-                      <button
-                        type="button"
-                        onClick={() => setIsMotherModalOpen(true)}
-                        className="px-2 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-medium transition-colors cursor-pointer"
-                      >
-                        + والدة أخرى
-                      </button>
-                    </div>
-                  ) : (
-                    <div className="flex flex-wrap gap-1">
-                      {fatherSpouses.map(sp => (
-                        <span
-                          key={`badge-sp-${sp.id}`}
-                          className="px-2 py-0.5 bg-white border border-rose-200 text-rose-900 rounded-md text-xs"
-                        >
-                          {sp.name}
-                        </span>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
-          )}
-        </div>
-
-        {/* Nasab Lineage Box */}
-        {!isChildOfFemale && (
-          <div className="bg-gradient-to-br from-amber-50/50 to-emerald-50/40 border border-amber-200/60 rounded-2xl p-4">
-            <div className="flex items-center justify-between mb-2">
-              <div className="flex items-center gap-1.5 text-xs font-bold text-amber-900">
-                <Award className="w-4 h-4 text-amber-700" />
-                <span>النسب الشريف الكامل</span>
-              </div>
-              <button
-                onClick={handleCopyLineage}
-                className="inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1 bg-white hover:bg-amber-100 text-amber-900 border border-amber-200 rounded-lg shadow-2xs transition-colors"
-              >
-                {copied ? (
-                  <>
-                    <Check className="w-3.5 h-3.5 text-emerald-600" />
-                    <span className="text-emerald-700">تم النسخ</span>
-                  </>
-                ) : (
-                  <>
-                    <Copy className="w-3.5 h-3.5" />
-                    <span>نسخ النسب</span>
-                  </>
-                )}
-              </button>
-            </div>
-
-            <div className="text-sm leading-relaxed text-slate-800 mt-2">
+            <div className="font-['Amiri'] text-xl leading-[1.9] text-slate-900 mt-2">
               {lineageChain.map((p, idx) => (
                 <React.Fragment key={`nasab-${p.key}`}>
                   {idx === 0 ? (
-                    <span className="font-bold text-slate-900 text-base">{p.name}</span>
+                    <span className="font-bold">{p.name}</span>
                   ) : (
                     <button
                       onClick={() => onSelectPerson(p.key, { reveal: true, center: true })}
-                      className="font-medium text-slate-700 hover:text-emerald-700 hover:underline decoration-emerald-500 transition-colors mx-0.5"
+                      className="hover:text-emerald-700 hover:underline decoration-emerald-500 transition-colors mx-0.5 cursor-pointer"
                     >
                       {p.name}
                     </button>
                   )}
                   {idx < lineageChain.length - 1 && (
-                    <span className="text-slate-400 text-xs mx-1">
+                    <span className="text-amber-600 text-base mx-1">
                       {lineageChain[idx].gender === 'f' ? 'بنت' : 'بن'}
                     </span>
                   )}
                 </React.Fragment>
               ))}
-              {hasHistoricalRootsSubtitle(person.key, registry.people) && (
-                <span className="text-[11px] text-stone-400 dark:text-slate-500 font-normal mt-0.5 block">
-                  {HISTORICAL_ROOTS_LINE}
-                </span>
+            </div>
+            {hasHistoricalRootsSubtitle(person.key, registry.people) && (
+              <span className="text-xs text-slate-500 font-normal mt-1 block">{HISTORICAL_ROOTS_LINE}</span>
+            )}
+            <div className="flex flex-wrap gap-2 mt-3.5">
+              <button
+                onClick={() => onOpenCertificate(person.key)}
+                className="flex-1 min-w-[8rem] min-h-[44px] flex items-center justify-center gap-1.5 px-3 bg-amber-600 hover:bg-amber-700 text-white rounded-2xl text-xs font-bold shadow-sm transition-colors cursor-pointer"
+              >
+                <FileText className="w-4 h-4" />
+                <span>وثيقة النسب</span>
+              </button>
+              <button
+                onClick={handleCopyLineage}
+                className="min-h-[44px] inline-flex items-center justify-center gap-1.5 px-3.5 bg-white hover:bg-amber-50 text-amber-900 border border-amber-200 rounded-2xl text-xs font-bold transition-colors cursor-pointer"
+              >
+                {copied ? (
+                  <>
+                    <Check className="w-4 h-4 text-emerald-600" />
+                    <span className="text-emerald-700">تم النسخ</span>
+                  </>
+                ) : (
+                  <>
+                    <Copy className="w-4 h-4" />
+                    <span>نسخ</span>
+                  </>
+                )}
+              </button>
+              {onGoToTree && (
+                <button
+                  type="button"
+                  onClick={() => onGoToTree(person.key)}
+                  className="min-h-[44px] inline-flex items-center justify-center gap-1.5 px-3.5 bg-white hover:bg-emerald-50 text-emerald-800 border border-emerald-200 rounded-2xl text-xs font-bold transition-colors cursor-pointer"
+                >
+                  <span>🌳 في الشجرة</span>
+                </button>
               )}
             </div>
           </div>
-        )}
-
-        {/* Action Bar: Certificate, Tree Location, and Add Child */}
-        <div className="space-y-2">
-          <div className={isAuthorized && !isChildOfFemale ? 'grid grid-cols-2 gap-2' : 'flex'}>
-            {isAuthorized && (
-              <button
-                onClick={() => onAddChild(person.key)}
-                className={`flex items-center justify-center gap-2 px-3 py-2.5 bg-emerald-800 hover:bg-emerald-900 text-white rounded-xl text-xs font-bold shadow-md transition-colors cursor-pointer ${
-                  isChildOfFemale ? 'w-full' : ''
-                }`}
-              >
-                <Plus className="w-4 h-4" />
-                <span>إضافة ابن / ابنة</span>
-              </button>
-            )}
-
-            {!isChildOfFemale && (
-              <button
-                onClick={() => onOpenCertificate(person.key)}
-                className={`flex items-center justify-center gap-2 px-3 py-2.5 bg-amber-600 hover:bg-amber-700 text-white rounded-xl text-xs font-bold shadow-md transition-colors cursor-pointer ${
-                  isAuthorized ? '' : 'w-full'
-                }`}
-              >
-                <FileText className="w-4 h-4" />
-                <span>عرض وثيقة النسب</span>
-              </button>
-            )}
-          </div>
-
-          {onGoToTree && (
+        ) : (
+          onGoToTree && (
             <button
               type="button"
               onClick={() => onGoToTree(person.key)}
-              className="w-full flex items-center justify-center gap-2 px-4 py-2.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 rounded-xl text-xs sm:text-sm font-bold shadow-2xs transition-all cursor-pointer active:scale-98"
+              className="w-full min-h-[44px] flex items-center justify-center gap-2 px-4 bg-white hover:bg-emerald-50 text-emerald-800 border border-emerald-200 rounded-2xl text-sm font-bold transition-colors cursor-pointer"
             >
-              <span>🌲 الانتقال إلى موقعه في الشجرة</span>
+              <span>🌳 الانتقال إلى موقعها في الشجرة</span>
             </button>
-          )}
-        </div>
+          )
+        )}
 
-        {/* Notes & Bio Section */}
-        <div className="border border-slate-200 rounded-2xl p-4 bg-slate-50/60">
+        {/* 4) العائلة: الوالدان، الزوجات، الأبناء، الإخوة في قسم واحد */}
+        <section className="bg-white border border-slate-200 rounded-3xl p-4 shadow-sm space-y-4">
+          <div className="flex items-baseline justify-between gap-3">
+            <h3 className="text-base font-bold font-['Alexandria'] text-slate-900">العائلة</h3>
+            <span className="text-[11px] text-slate-400">اضغط على أي اسم لفتح بطاقته</span>
+          </div>
+          {/* Parents Card (الوالدان ونسب الأبوين) */}
+          <div className="space-y-2.5 pt-1">
+            <div className="flex items-center justify-between">
+              <span className="text-[13px] font-bold font-['Alexandria'] text-emerald-800">
+                {isPrivacyRestricted ? 'الوالد ونسب الأب' : 'الوالدان ونسب الأبوين'}
+              </span>
+              {isAuthorized && !isChildOfFemale && (
+                <button
+                  onClick={() => setIsMotherModalOpen(true)}
+                  className="text-[11px] font-bold text-rose-700 hover:text-rose-900 bg-rose-50 hover:bg-rose-100 px-2 py-0.5 rounded-lg transition-colors cursor-pointer"
+                >
+                  {person.mother ? 'تعديل الوالدة' : '+ توثيق الوالدة'}
+                </button>
+              )}
+            </div>
+
+            <div className={isPrivacyRestricted ? 'grid grid-cols-1 gap-2' : 'grid grid-cols-2 gap-2'}>
+              {/* Father */}
+              <div className="p-2.5 bg-emerald-50/70 border border-emerald-200/90 rounded-xl">
+                <span className="text-[10px] text-emerald-800 font-bold block">الوالد (الأب)</span>
+                {isChildOfFemale ? (
+                  fatherNameFormatted ? (
+                    <div>
+                      <span className="font-bold text-xs text-emerald-950 mt-0.5 block truncate">
+                        {fatherNameFormatted}
+                      </span>
+                      <span className="text-[10px] text-emerald-700 block truncate">
+                        {person.mother?.familyOrigin || parent?.spouses?.[0]?.familyOrigin || 'من خارج العائلة'}
+                      </span>
+                    </div>
+                  ) : (
+                    <span className="text-xs text-slate-400 italic block mt-0.5">
+                      من خارج العائلة
+                    </span>
+                  )
+                ) : parent ? (
+                  <button
+                    onClick={() => onSelectPerson(parent.key, { reveal: true, center: true })}
+                    className="font-bold text-xs text-emerald-950 hover:underline mt-0.5 text-right block truncate cursor-pointer"
+                  >
+                    {parent.name}
+                  </button>
+                ) : (
+                  <span className="text-xs text-slate-400">الجد التأسيسي</span>
+                )}
+              </div>
+
+              {/* Mother (Hidden in Visitor Privacy Mode) */}
+              {!isPrivacyRestricted && (
+                <div className="p-2.5 bg-rose-50/60 border border-rose-200/90 rounded-xl">
+                  <span className="text-[10px] text-rose-800 font-bold block">الوالدة (الأم)</span>
+                  {isChildOfFemale && parent ? (
+                    <div>
+                      <button
+                        onClick={() => onSelectPerson(parent.key, { reveal: true, center: true })}
+                        className="font-bold text-xs text-rose-950 hover:underline mt-0.5 text-right block truncate cursor-pointer"
+                        title="عرض بطاقة الوالدة في الشجرة"
+                      >
+                        {parent.name}
+                      </button>
+                      <span className="text-[10px] text-rose-700 block truncate">
+                        من عائلة الفردان
+                      </span>
+                    </div>
+                  ) : person.mother ? (
+                    <div>
+                      {person.mother.isFromFamily && person.mother.personKey ? (
+                        <button
+                          onClick={() => onSelectPerson(person.mother!.personKey!, { reveal: true, center: true })}
+                          className="font-bold text-xs text-rose-950 hover:underline mt-0.5 text-right block truncate cursor-pointer"
+                          title="عرض بطاقة الوالدة في الشجرة"
+                        >
+                          {person.mother.name}
+                        </button>
+                      ) : (
+                        <span className="font-bold text-xs text-slate-800 mt-0.5 block truncate">
+                          {person.mother.name}
+                        </span>
+                      )}
+                      <span className="text-[10px] text-rose-700 block truncate">
+                        {person.mother.isFromFamily ? 'من عائلة الفردان' : person.mother.familyOrigin || 'من خارج العائلة'}
+                      </span>
+                    </div>
+                  ) : (
+                    <span className="text-xs text-slate-400 italic block mt-0.5">
+                      لم توثق بعد
+                    </span>
+                  )}
+                </div>
+              )}
+            </div>
+
+            {/* Dedicated Section: نسبة للأم (من زوجات الأب) خاصة إذا كان الأب متزوجاً من أكثر من زوجة */}
+            {!isPrivacyRestricted && !isChildOfFemale && parent && fatherSpouses.length > 0 && (
+              <div className="mt-2 p-2.5 rounded-xl border bg-gradient-to-r from-rose-50/70 via-pink-50/40 to-amber-50/30 border-rose-200/80 space-y-2">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-1.5 text-xs font-bold text-rose-950">
+                    <Heart className="w-3.5 h-3.5 text-rose-600 fill-rose-200" />
+                    <span>نسبة للأم (من زوجات الأب)</span>
+                  </div>
+                  {hasMultipleWives && (
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-200/80 text-rose-900 border border-rose-300">
+                      والده متزوج من {fatherSpouses.length} زوجات
+                    </span>
+                  )}
+                </div>
+
+                {person.mother ? (
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between bg-white/95 p-2 rounded-lg border border-rose-200">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span className="w-2 h-2 rounded-full bg-emerald-500 flex-shrink-0" />
+                        <span className="text-xs text-slate-800 truncate">
+                          منسوب حالياً للوالدة: <strong className="text-rose-950 font-bold">{person.mother.name}</strong>
+                        </span>
+                      </div>
+                      {isAuthorized && (
+                        <button
+                          onClick={() => setIsMotherModalOpen(true)}
+                          className="text-[11px] font-semibold text-rose-700 hover:underline px-1.5 py-0.5 cursor-pointer flex-shrink-0"
+                        >
+                          تعديل
+                        </button>
+                      )}
+                    </div>
+
+                    {/* If father has multiple wives, show quick switch buttons */}
+                    {isAuthorized && hasMultipleWives && (
+                      <div className="pt-0.5">
+                        <span className="text-[10px] font-semibold text-slate-600 block mb-1">
+                          تغيير نسبة هذا الفرد إلى إحدى زوجات والده الأخرى:
+                        </span>
+                        <div className="flex flex-wrap gap-1.5">
+                          {fatherSpouses.map(sp => {
+                            const isCurrent =
+                              (person.mother?.personKey && person.mother.personKey === sp.personKey) ||
+                              (person.mother?.name.trim() === sp.name.trim());
+
+                            return (
+                              <button
+                                key={`switch-sp-${sp.id}`}
+                                type="button"
+                                disabled={isCurrent}
+                                onClick={() => {
+                                  if (onSaveMother) {
+                                    onSaveMother(person.key, {
+                                      name: sp.name,
+                                      isFromFamily: sp.isFromFamily,
+                                      personKey: sp.personKey,
+                                      familyOrigin: sp.familyOrigin || (sp.isFromFamily ? 'عائلة آل فردان' : 'من خارج العائلة'),
+                                      notes: sp.notes
+                                    });
+                                  }
+                                }}
+                                className={`px-2 py-1 rounded-lg text-xs font-semibold transition-all flex items-center gap-1 cursor-pointer ${
+                                  isCurrent
+                                    ? 'bg-rose-100 text-rose-900 border border-rose-300 font-bold'
+                                    : 'bg-white hover:bg-rose-50 text-slate-700 border border-slate-200 hover:border-rose-300'
+                                }`}
+                              >
+                                <span>{isCurrent ? '✓' : '🌸'}</span>
+                                <span>{sp.name}</span>
+                                {sp.isFromFamily && <span className="text-[9px] text-emerald-700">(آل فردان)</span>}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  <div className="space-y-1.5">
+                    <p className="text-xs text-slate-700 leading-relaxed">
+                      {hasMultipleWives
+                        ? `والده «${parent.name}» متزوج من أكثر من زوجة (${fatherSpouses.length} زوجات). يرجى اختيار والدة هذا الفرد:`
+                        : `والده «${parent.name}» متزوج من «${fatherSpouses[0].name}». هل تود نسبة الفرد إليها؟`}
+                    </p>
+
+                    {isAuthorized ? (
+                      <div className="flex flex-wrap gap-1.5">
+                        {fatherSpouses.map(sp => (
+                          <button
+                            key={`pick-sp-${sp.id}`}
+                            type="button"
+                            onClick={() => {
+                              if (onSaveMother) {
+                                onSaveMother(person.key, {
+                                  name: sp.name,
+                                  isFromFamily: sp.isFromFamily,
+                                  personKey: sp.personKey,
+                                  familyOrigin: sp.familyOrigin || (sp.isFromFamily ? 'عائلة آل فردان' : 'من خارج العائلة'),
+                                  notes: sp.notes
+                                });
+                              }
+                            }}
+                            className="px-2.5 py-1.5 bg-white hover:bg-rose-50 border-2 border-rose-300 hover:border-rose-500 text-rose-950 rounded-xl text-xs font-bold transition-all shadow-2xs flex items-center gap-1.5 cursor-pointer active:scale-95"
+                          >
+                            <span>🌸 أمه: {sp.name}</span>
+                            <span className="text-[9px] text-rose-700 bg-rose-50 px-1 py-0.5 rounded">
+                              {sp.isFromFamily ? 'آل فردان' : sp.familyOrigin || 'خارج العائلة'}
+                            </span>
+                          </button>
+                        ))}
+                        <button
+                          type="button"
+                          onClick={() => setIsMotherModalOpen(true)}
+                          className="px-2 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-medium transition-colors cursor-pointer"
+                        >
+                          + والدة أخرى
+                        </button>
+                      </div>
+                    ) : (
+                      <div className="flex flex-wrap gap-1">
+                        {fatherSpouses.map(sp => (
+                          <span
+                            key={`badge-sp-${sp.id}`}
+                            className="px-2 py-0.5 bg-white border border-rose-200 text-rose-900 rounded-md text-xs"
+                          >
+                            {sp.name}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+
+          {/* Spouses / Wives Section (الزوجات أو الأزواج) - Hidden in Visitor Privacy Mode */}
+          {!isPrivacyRestricted && (
+          <div className="space-y-3 pt-4 border-t border-slate-100">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-1.5 text-[13px] font-bold font-['Alexandria'] text-emerald-800">
+                <Heart className="w-3.5 h-3.5 text-rose-500 fill-rose-100" />
+                <span>
+                  {person.gender === 'f'
+                    ? (spouses.length > 1 ? `الأزواج (${spouses.length})` : `الزوج (${spouses.length})`)
+                    : `الزوجات (${spouses.length})`}
+                </span>
+              </div>
+
+              {isAuthorized && (
+                <button
+                  onClick={() => {
+                    setSpouseToEdit(null);
+                    setIsSpouseModalOpen(true);
+                  }}
+                  className="inline-flex items-center gap-1 text-xs font-bold text-emerald-800 hover:text-emerald-950 bg-emerald-50 hover:bg-emerald-100 px-2.5 py-1 rounded-lg transition-colors cursor-pointer"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>{person.gender === 'f' ? 'إضافة زوج' : 'إضافة زوجة'}</span>
+                </button>
+              )}
+            </div>
+
+            {spouses.length === 0 ? (
+              <div className="text-center py-2.5 text-xs text-slate-400">
+                <span>{person.gender === 'f' ? 'لم يتم تسجيل بيانات الزوج بعد.' : 'لم يتم تسجيل بيانات الزوجة بعد.'}</span>
+                {isAuthorized && (
+                  <button
+                    onClick={() => {
+                      setSpouseToEdit(null);
+                      setIsSpouseModalOpen(true);
+                    }}
+                    className="block mx-auto mt-1 text-emerald-700 font-semibold hover:underline cursor-pointer"
+                  >
+                    + {person.gender === 'f' ? 'اضغط هنا لإضافة زوج' : 'اضغط هنا لإضافة زوجة'}
+                  </button>
+                )}
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {spouses.map(spouse => {
+                  const spousePerson = spouse.personKey ? registry.people.get(spouse.personKey) : null;
+                  const spouseQuad = spousePerson ? getQuadLineageName(spousePerson.key, registry.people, 4) : '';
+                  const spouseChildrenInfo = getChildrenOfSpouse(person.key, spouse, registry.people);
+                  const spouseSonsCount = spouseChildrenInfo.sons.length;
+                  const spouseDaughtersCount = spouseChildrenInfo.daughters.length;
+                  const spouseTotalCount = spouseChildrenInfo.all.length;
+
+                  return (
+                    <div
+                      key={spouse.id}
+                      className="p-3.5 bg-slate-50 hover:bg-emerald-50/40 border border-slate-200/90 rounded-2xl transition-all space-y-2.5"
+                    >
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="flex items-start gap-2.5 min-w-0">
+                          <div className="w-9 h-9 rounded-xl overflow-hidden bg-rose-50 border border-rose-200 text-rose-700 flex items-center justify-center font-bold text-xs flex-shrink-0 mt-0.5 shadow-2xs">
+                            {spousePerson?.photo ? (
+                              <MemberAvatar
+                                src={spousePerson.photo}
+                                personKey={spousePerson.key}
+                                name={spouse.name}
+                                gender={spousePerson.gender}
+                              />
+                            ) : (
+                              <Heart className="w-4 h-4 fill-rose-200/70" />
+                            )}
+                          </div>
+
+                          <div className="min-w-0 space-y-0.5">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              {spouse.isFromFamily && spousePerson ? (
+                                <button
+                                  onClick={() => onSelectPerson(spousePerson.key, { reveal: true, center: true })}
+                                  className="font-bold text-xs text-emerald-950 hover:text-emerald-700 hover:underline flex items-center gap-1 cursor-pointer text-right"
+                                  title={`الانتقال إلى بطاقة ${person.gender === 'f' ? 'الزوج' : 'الزوجة'} في الشجرة`}
+                                >
+                                  <span>{spouse.name}</span>
+                                  <ExternalLink className="w-3 h-3 text-emerald-600" />
+                                </button>
+                              ) : (
+                                <h4 className="font-bold text-xs text-slate-900">
+                                  {spouse.name}
+                                </h4>
+                              )}
+
+                              {spouse.isFromFamily ? (
+                                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-900 border border-emerald-200">
+                                  من عائلة الفردان
+                                </span>
+                              ) : (
+                                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-900 border border-amber-200">
+                                  {spouse.familyOrigin || 'من خارج العائلة'}
+                                </span>
+                              )}
+                              {!spouse.isFromFamily && spouse.isDeceased && (
+                                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-200 text-slate-800 border border-slate-300">
+                                  {person.gender === 'f' ? 'رحمه الله' : 'رحمها الله'}
+                                  {spouse.deathYear ? ` · ${spouse.deathYear}` : ''}
+                                </span>
+                              )}
+                            </div>
+
+                            {spouse.isFromFamily && spousePerson && (
+                              <p className="text-[11px] text-slate-600 font-medium truncate mt-0.5" title={spouseQuad}>
+                                الجيل {spousePerson.generation} · {spouseQuad}
+                              </p>
+                            )}
+
+                            {spouse.notes && (
+                              <p className="text-[11px] text-slate-600 italic mt-0.5">
+                                {spouse.notes}
+                              </p>
+                            )}
+                          </div>
+                        </div>
+
+                        {/* Admin Actions with foolproof inline delete confirm */}
+                        {isAuthorized && (
+                          <div className="flex items-center gap-1 flex-shrink-0">
+                            {spouseToDeleteConfirm === spouse.id ? (
+                              <div className="flex items-center gap-1 p-1 bg-rose-50 border border-rose-300 rounded-xl animate-in fade-in">
+                                <span className="text-[10px] font-bold text-rose-900 whitespace-nowrap">
+                                  حذف؟
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    if (onDeleteSpouse) {
+                                      onDeleteSpouse(person.key, spouse.id);
+                                    }
+                                    setSpouseToDeleteConfirm(null);
+                                  }}
+                                  className="px-2 py-0.5 bg-rose-600 hover:bg-rose-700 text-white text-[10px] font-bold rounded-lg transition-colors cursor-pointer"
+                                >
+                                  نعم
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setSpouseToDeleteConfirm(null)}
+                                  className="px-1.5 py-0.5 bg-slate-200 hover:bg-slate-300 text-slate-700 text-[10px] font-bold rounded-lg transition-colors cursor-pointer"
+                                >
+                                  إلغاء
+                                </button>
+                              </div>
+                            ) : (
+                              <>
+                                <button
+                                  onClick={() => {
+                                    setSpouseToEdit(spouse);
+                                    setIsSpouseModalOpen(true);
+                                  }}
+                                  className="p-1.5 text-slate-400 hover:text-emerald-700 hover:bg-emerald-50 rounded-lg transition-colors cursor-pointer"
+                                  title="تعديل"
+                                >
+                                  <Edit3 className="w-3.5 h-3.5" />
+                                </button>
+                                <button
+                                  onClick={() => setSpouseToDeleteConfirm(spouse.id)}
+                                  className="p-1.5 text-slate-400 hover:text-rose-700 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
+                                  title={`حذف بيانات ${person.gender === 'f' ? 'الزوج' : 'الزوجة'}`}
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                </button>
+                              </>
+                            )}
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Children breakdown summary from this specific spouse */}
+                      <div className="pt-2 border-t border-slate-200/80 flex items-center justify-between text-xs">
+                        <div className="flex items-center gap-1.5 font-bold text-slate-700">
+                          <Users className="w-3.5 h-3.5 text-emerald-700" />
+                          <span>
+                            {person.gender === 'f' ? 'الأبناء من هذا الزوج:' : 'الأبناء من هذه الزوجة:'}
+                          </span>
+                          <span
+                            className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                              spouseTotalCount > 0
+                                ? 'bg-emerald-100 text-emerald-900 border border-emerald-200'
+                                : 'bg-slate-100 text-slate-500'
+                            }`}
+                          >
+                            {spouseTotalCount > 0
+                              ? `${spouseTotalCount} (${spouseSonsCount} ذكور · ${spouseDaughtersCount} إناث)`
+                              : 'لا توجد ذرية مسجلة بعد'}
+                          </span>
+                        </div>
+                        {spouseTotalCount > 0 && (
+                          <span className="text-[10px] text-emerald-700 font-medium">
+                            مفصلون أدناه ↓
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+          )}
+
+          {/* Children & Descendants - Beautifully Grouped by Spouse (or Flat Male List + Daughters Count in Visitor Mode) */}
+          <div className="space-y-3.5 pt-4 border-t border-slate-100">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <h3 className="text-[13px] font-bold font-['Alexandria'] text-emerald-800">
+                  الأبناء والذرية ({children.length})
+                </h3>
+                {children.length > 0 && (
+                  <span className="text-[11px] font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200/70 px-2 py-0.5 rounded-full">
+                    {sonsCount > 0 && `${sonsCount} ذكور`}
+                    {sonsCount > 0 && daughtersCount > 0 && ' · '}
+                    {daughtersCount > 0 && `${daughtersCount} إناث`}
+                  </span>
+                )}
+              </div>
+              {isAuthorized && (
+                <button
+                  type="button"
+                  onClick={() => onAddChild(person.key)}
+                  className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 hover:text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 px-2.5 py-1 rounded-xl transition-all cursor-pointer"
+                  title="إضافة ابن أو ابنة جديدة لهذا الشخص"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>إضافة ابن/ابنة</span>
+                </button>
+              )}
+            </div>
+
+            {/* If the person has recorded spouses and not in visitor privacy mode: group children distinctly per spouse */}
+            {!isPrivacyRestricted && childrenBySpouse.groups.length > 0 ? (
+              <div className="space-y-4">
+                {childrenBySpouse.groups.map(group => {
+                  const sp = group.spouse;
+                  const spTotal = group.all.length;
+                  const spSons = group.sons.length;
+                  const spDaughters = group.daughters.length;
+                  const ordinalLabel = getSpouseOrdinal(group.index, person.gender === 'f');
+                  const spousePerson = group.spousePerson;
+                  const spouseBranch = spousePerson ? (BRANCH_COLORS[spousePerson.branch] || BRANCH_COLORS.b0) : null;
+
+                  return (
+                    <div
+                      key={`spouse-group-${sp.id || group.index}`}
+                      className="border border-slate-200/90 rounded-2xl bg-white shadow-xs overflow-hidden transition-all hover:border-slate-300"
+                    >
+                      {/* Spouse Group Header Banner */}
+                      <div className="p-3 bg-gradient-to-r from-slate-50 to-slate-100/70 border-b border-slate-200/80 flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          {/* Spouse Avatar */}
+                          <div
+                            className="w-8 h-8 rounded-xl flex items-center justify-center font-bold text-xs flex-shrink-0 shadow-2xs overflow-hidden border"
+                            style={{
+                              backgroundColor: spouseBranch ? spouseBranch.bg : '#F1F5F9',
+                              color: spouseBranch ? spouseBranch.accent : '#475569',
+                              borderColor: spouseBranch ? spouseBranch.border : '#CBD5E1'
+                            }}
+                          >
+                            <MemberAvatar
+                              src={spousePerson?.photo}
+                              personKey={spousePerson?.key}
+                              name={sp.name}
+                              gender={spousePerson?.gender ?? (person.gender === 'f' ? 'm' : 'f')}
+                            />
+                          </div>
+
+                          {/* Spouse Title, Name & Lineage */}
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                              <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-white border border-slate-200 text-slate-700">
+                                {ordinalLabel}
+                              </span>
+                              <span className="text-xs font-bold text-slate-900 truncate">
+                                {sp.name}
+                              </span>
+                              {sp.isFromFamily && (
+                                <span className="text-[9px] font-bold text-emerald-800 bg-emerald-100/70 px-1.5 py-0.2 rounded-md">
+                                  من العائلة
+                                </span>
+                              )}
+                            </div>
+                            {group.spouseQuad ? (
+                              <p className="text-[10px] text-slate-500 truncate mt-0.5" title={group.spouseQuad}>
+                                {group.spouseQuad}
+                              </p>
+                            ) : sp.familyOrigin ? (
+                              <p className="text-[10px] text-slate-500 truncate mt-0.5">
+                                {sp.familyOrigin}
+                              </p>
+                            ) : null}
+                          </div>
+                        </div>
+
+                        {/* Right side: Count Badge & Open Spouse Button */}
+                        <div className="flex items-center gap-1.5 flex-shrink-0">
+                          <span
+                            className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${
+                              spTotal > 0
+                                ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                                : 'bg-slate-100 text-slate-500 border-slate-200'
+                            }`}
+                          >
+                            {spTotal > 0
+                              ? `${spTotal} أبناء (${spSons} ذكور · ${spDaughters} إناث)`
+                              : 'لا توجد ذرية'}
+                          </span>
+
+                          {sp.isFromFamily && sp.personKey && (
+                            <button
+                              type="button"
+                              onClick={() => onSelectPerson(sp.personKey!, { reveal: true, center: true })}
+                              className="p-1 text-slate-400 hover:text-emerald-700 hover:bg-white rounded-lg transition-colors cursor-pointer border border-transparent hover:border-slate-200"
+                              title={`انتقال لبطاقة ${sp.name} في الشجرة`}
+                            >
+                              <ExternalLink className="w-3.5 h-3.5" />
+                            </button>
+                          )}
+                        </div>
+                      </div>
+
+                      {/* Children under this spouse */}
+                      <div className="p-3 space-y-3">
+                        {spTotal > 0 ? (
+                          <>
+                            {/* Sons from this spouse */}
+                            {spSons > 0 && (
+                              <div>
+                                <div className="flex items-center gap-1 text-[11px] font-bold text-emerald-800 mb-1.5">
+                                  <span>👨 قسم الأبناء (الذكور) ({spSons}):</span>
+                                </div>
+                                <div className="flex flex-wrap gap-2">
+                                  {group.sons.map(child => {
+                                    const childBranch = BRANCH_COLORS[child.branch] || BRANCH_COLORS.b0;
+                                    return (
+                                      <button
+                                        key={`sp-son-${child.key}`}
+                                        type="button"
+                                        onClick={() => onSelectPerson(child.key, { reveal: true, center: true })}
+                                        className="group flex items-center gap-2 px-2.5 py-1.5 bg-slate-50 hover:bg-emerald-50 hover:border-emerald-300 border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 transition-all cursor-pointer hover:shadow-xs active:scale-95"
+                                      >
+                                        <div
+                                          className="w-5 h-5 rounded-full overflow-hidden flex items-center justify-center text-[8px] font-bold flex-shrink-0"
+                                          style={{
+                                            backgroundColor: childBranch.bg,
+                                            color: childBranch.accent,
+                                            border: `1px solid ${childBranch.border}`
+                                          }}
+                                        >
+                                          <MemberAvatar
+                                            src={child.photo}
+                                            personKey={child.key}
+                                            name={child.name}
+                                            gender={child.gender}
+                                          />
+                                        </div>
+                                        <span>{child.name}</span>
+                                        {child.generation > 0 && (
+                                          <span className="text-[9px] text-slate-400 font-normal">
+                                            الجيل {child.generation}
+                                          </span>
+                                        )}
+                                        {child.childrenKeys.length > 0 && (
+                                          <span className="text-[10px] text-emerald-600 bg-emerald-100/60 px-1 py-0.2 rounded font-bold">
+                                            ({child.childrenKeys.length})
+                                          </span>
+                                        )}
+                                      </button>
+                                    );
+                                  })}
+                                </div>
+                              </div>
+                            )}
+
+                            {/* Daughters from this spouse */}
+                            {spDaughters > 0 && (
+                              <div>
+                                <div className="flex items-center gap-1 text-[11px] font-bold text-rose-800 mb-1.5">
+                                  <span>🧕 قسم البنات (الكريمات) ({spDaughters}):</span>
+                                </div>
+                                <div className="flex flex-wrap gap-2">
+                                  {group.daughters.map(child => (
+                                    <button
+                                      key={`sp-dau-${child.key}`}
+                                      type="button"
+                                      onClick={() => onSelectPerson(child.key, { reveal: true, center: true })}
+                                      className="group flex items-center gap-2 px-2.5 py-1.5 bg-rose-50/70 hover:bg-rose-100/80 border border-rose-200 rounded-xl text-xs font-semibold text-rose-950 transition-all cursor-pointer hover:shadow-xs active:scale-95"
+                                    >
+                                      <div className="w-5 h-5 rounded-full overflow-hidden flex items-center justify-center text-[8px] font-bold flex-shrink-0 bg-rose-100 text-rose-700 border border-rose-300">
+                                        <MemberAvatar
+                                          src={child.photo}
+                                          personKey={child.key}
+                                          name={child.name}
+                                          gender={child.gender}
+                                        />
+                                      </div>
+                                      <span>{child.name}</span>
+                                      {child.generation > 0 && (
+                                        <span className="text-[9px] text-rose-400 font-normal">
+                                          الجيل {child.generation}
+                                        </span>
+                                      )}
+                                      {child.childrenKeys.length > 0 && (
+                                        <span className="text-[10px] text-rose-600 bg-white border border-rose-200 px-1 py-0.2 rounded font-bold">
+                                          ({child.childrenKeys.length})
+                                        </span>
+                                      )}
+                                    </button>
+                                  ))}
+                                </div>
+                              </div>
+                            )}
+                          </>
+                        ) : (
+                          <p className="text-xs text-slate-400 py-1">
+                            لم تسجل ذرية بعد من هذا {person.gender === 'f' ? 'الزوج' : 'الزوجة'}.
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+
+                {/* Unassigned children if any exist */}
+                {childrenBySpouse.unassigned.all.length > 0 && (
+                  <div className="border border-amber-200 rounded-2xl bg-amber-50/30 p-3 space-y-2.5">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-bold text-amber-900">
+                        أبناء مسجلون (غير محدد {person.gender === 'f' ? 'الزوج' : 'الزوجة'} بدقة) ({childrenBySpouse.unassigned.all.length}):
+                      </span>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      {childrenBySpouse.unassigned.all.map(child => (
+                        <button
+                          key={`unassigned-${child.key}`}
+                          type="button"
+                          onClick={() => onSelectPerson(child.key, { reveal: true, center: true })}
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 bg-white border border-amber-300 rounded-xl text-xs font-medium text-slate-800 hover:bg-amber-50 transition-all cursor-pointer"
+                        >
+                          <span>{child.gender === 'f' ? '🧕' : '👨'}</span>
+                          <span>{child.name}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            ) : children.length > 0 ? (
+              /* Person has NO spouses recorded: show standard flat children list */
+              <div className="space-y-3">
+                {sonsCount > 0 && (
+                  <div>
+                    {daughtersCount > 0 && (
+                      <div className="flex items-center gap-1.5 text-[11px] font-bold text-emerald-800 mb-1.5">
+                        <span>👨 قسم الأبناء (الذكور) ({sonsCount}):</span>
+                      </div>
+                    )}
+                    <div className="flex flex-wrap gap-2">
+                      {children.filter(c => c.gender !== 'f').map((child: ProcessedPerson) => {
+                        const childBranch = BRANCH_COLORS[child.branch] || BRANCH_COLORS.b0;
+                        return (
+                          <button
+                            key={`child-${child.key}`}
+                            onClick={() => onSelectPerson(child.key, { reveal: true, center: true })}
+                            className="group flex items-center gap-2 px-2.5 py-1.5 bg-slate-100 hover:bg-emerald-50 hover:border-emerald-300 border border-slate-200 rounded-xl text-xs font-medium text-slate-800 transition-all cursor-pointer"
+                          >
+                            <div
+                              className="w-5 h-5 rounded-full overflow-hidden flex items-center justify-center text-[8px] font-bold flex-shrink-0"
+                              style={{
+                                backgroundColor: childBranch.bg,
+                                color: childBranch.accent,
+                                border: `1px solid ${childBranch.border}`
+                              }}
+                            >
+                              <MemberAvatar
+                                src={child.photo}
+                                personKey={child.key}
+                                name={child.name}
+                                gender={child.gender}
+                              />
+                            </div>
+                            <span>{child.name}</span>
+                            {!isPrivacyRestricted && child.mother?.name && (hasMultipleWives || spouses.length > 1) && (
+                              <span className="text-[9px] font-semibold text-rose-700 bg-rose-50/90 border border-rose-200 px-1 py-0.2 rounded-md">
+                                أمه: {child.mother.name}
+                              </span>
+                            )}
+                            {child.childrenKeys.length > 0 && (
+                              <span className="text-[10px] text-slate-400 group-hover:text-emerald-600">
+                                ({isPrivacyRestricted
+                                  ? child.childrenKeys.map(k => registry.people.get(k)).filter(c => c && !c.deleted && c.gender !== 'f').length
+                                  : child.childrenKeys.length})
+                              </span>
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                {daughtersCount > 0 && (
+                  isPrivacyRestricted ? (
+                    <div className="p-3 bg-slate-50 border border-slate-200/90 rounded-xl flex items-center justify-between text-xs text-slate-700">
+                      <span className="font-bold text-slate-700">البنات:</span>
+                      <span className="px-2.5 py-0.5 bg-white border border-slate-200 rounded-full font-bold text-slate-800">
+                        {daughtersCount === 1 ? 'بنت واحدة' : daughtersCount === 2 ? 'بنتان' : `${daughtersCount} بنات`}
+                      </span>
+                    </div>
+                  ) : (
+                    <div>
+                      <div className="flex items-center gap-1.5 text-[11px] font-bold text-rose-800 mb-1.5">
+                        <span>🧕 قسم البنات (الكريمات) ({daughtersCount}):</span>
+                      </div>
+                      <div className="flex flex-wrap gap-2">
+                        {children.filter(c => c.gender === 'f').map((child: ProcessedPerson) => (
+                          <button
+                            key={`child-${child.key}`}
+                            onClick={() => onSelectPerson(child.key, { reveal: true, center: true })}
+                            className="group flex items-center gap-2 px-2.5 py-1.5 bg-rose-50/70 hover:bg-rose-100/80 border border-rose-200 rounded-xl text-xs font-medium text-rose-950 transition-all cursor-pointer"
+                          >
+                            <div className="w-5 h-5 rounded-full overflow-hidden flex items-center justify-center text-[8px] font-bold flex-shrink-0 bg-rose-100 text-rose-700 border border-rose-300">
+                              <MemberAvatar
+                                src={child.photo}
+                                personKey={child.key}
+                                name={child.name}
+                                gender={child.gender}
+                              />
+                            </div>
+                            <span>{child.name}</span>
+                            {child.mother?.name && (hasMultipleWives || spouses.length > 1) && (
+                              <span className="text-[9px] font-semibold text-rose-700 bg-white border border-rose-200 px-1 py-0.2 rounded-md">
+                                أمها: {child.mother.name}
+                              </span>
+                            )}
+                            {child.childrenKeys.length > 0 && (
+                              <span className="text-[10px] text-rose-400 group-hover:text-rose-700">
+                                ({child.childrenKeys.length})
+                              </span>
+                            )}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )
+                )}
+              </div>
+            ) : (
+              <p className="text-xs text-slate-400 py-2">لا يوجد أبناء مسجلون في الشجرة.</p>
+            )}
+          </div>
+
+          {/* Siblings List */}
+          {siblings.length > 0 && (() => {
+            const visibleSiblings = isPrivacyRestricted ? siblings.filter(s => s.gender !== 'f') : siblings;
+            const sistersCount = siblings.filter(s => s.gender === 'f').length;
+            if (visibleSiblings.length === 0 && sistersCount === 0) return null;
+            return (
+              <div className="space-y-2 pt-4 border-t border-slate-100">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-[13px] font-bold font-['Alexandria'] text-emerald-800">
+                    {isPrivacyRestricted ? `الإخوة (${visibleSiblings.length})` : `الإخوة والأخوات (${siblings.length})`}
+                  </h3>
+                  {isPrivacyRestricted && sistersCount > 0 && (
+                    <span className="text-[11px] font-semibold text-slate-600 bg-slate-100 border border-slate-200 px-2 py-0.5 rounded-full">
+                      الأخوات: {sistersCount === 1 ? 'أخت واحدة' : sistersCount === 2 ? 'أختان' : `${sistersCount} أخوات`}
+                    </span>
+                  )}
+                </div>
+                {visibleSiblings.length > 0 && (
+                  <div className="flex flex-wrap gap-2">
+                    {visibleSiblings.map((sib: ProcessedPerson) => {
+                      const sibBranch = BRANCH_COLORS[sib.branch] || BRANCH_COLORS.b0;
+                      return (
+                        <button
+                          key={`sib-${sib.key}`}
+                          onClick={() => onSelectPerson(sib.key, { reveal: true, center: true })}
+                          className="flex items-center gap-2 px-2.5 py-1.5 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-xl text-xs text-slate-700 transition-colors cursor-pointer"
+                        >
+                          <div
+                            className="w-5 h-5 rounded-full overflow-hidden flex items-center justify-center text-[8px] font-bold flex-shrink-0"
+                            style={{
+                              backgroundColor: sibBranch.bg,
+                              color: sibBranch.accent,
+                              border: `1px solid ${sibBranch.border}`
+                            }}
+                          >
+                            <MemberAvatar
+                              src={sib.photo}
+                              personKey={sib.key}
+                              name={sib.name}
+                              gender={sib.gender}
+                            />
+                          </div>
+                          <span>{sib.name}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            );
+          })()}
+        </section>
+
+        {/* Notes & Bio Section (للزائر تظهر عند وجود نبذة فقط) */}
+        {(person.note || isAuthorized) && (
+        <div className="border border-slate-200 rounded-3xl p-4 bg-white shadow-sm">
           <div className="flex items-center justify-between mb-2">
             <span className="text-xs font-bold text-slate-700">نبذة وملاحظات</span>
             {isAuthorized && !isEditingNote ? (
@@ -1277,620 +1775,14 @@ function getSpouseOrdinal(index: number, isFemaleUser: boolean): string {
             </p>
           )}
         </div>
-
-        {/* Spouses / Wives Section (الزوجات أو الأزواج) - Hidden in Visitor Privacy Mode */}
-        {!isPrivacyRestricted && (
-        <div className="border border-slate-200/90 rounded-2xl p-4 bg-white shadow-2xs space-y-3">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-1.5 text-xs font-bold text-slate-800 uppercase tracking-wider">
-              <Heart className="w-3.5 h-3.5 text-rose-500 fill-rose-100" />
-              <span>
-                {person.gender === 'f'
-                  ? (spouses.length > 1 ? `الأزواج (${spouses.length})` : `الزوج (${spouses.length})`)
-                  : `الزوجات (${spouses.length})`}
-              </span>
-            </div>
-
-            {isAuthorized && (
-              <button
-                onClick={() => {
-                  setSpouseToEdit(null);
-                  setIsSpouseModalOpen(true);
-                }}
-                className="inline-flex items-center gap-1 text-xs font-bold text-emerald-800 hover:text-emerald-950 bg-emerald-50 hover:bg-emerald-100 px-2.5 py-1 rounded-lg transition-colors cursor-pointer"
-              >
-                <Plus className="w-3.5 h-3.5" />
-                <span>{person.gender === 'f' ? 'إضافة زوج' : 'إضافة زوجة'}</span>
-              </button>
-            )}
-          </div>
-
-          {spouses.length === 0 ? (
-            <div className="text-center py-2.5 text-xs text-slate-400">
-              <span>{person.gender === 'f' ? 'لم يتم تسجيل بيانات الزوج بعد.' : 'لم يتم تسجيل بيانات الزوجة بعد.'}</span>
-              {isAuthorized && (
-                <button
-                  onClick={() => {
-                    setSpouseToEdit(null);
-                    setIsSpouseModalOpen(true);
-                  }}
-                  className="block mx-auto mt-1 text-emerald-700 font-semibold hover:underline cursor-pointer"
-                >
-                  + {person.gender === 'f' ? 'اضغط هنا لإضافة زوج' : 'اضغط هنا لإضافة زوجة'}
-                </button>
-              )}
-            </div>
-          ) : (
-            <div className="space-y-3">
-              {spouses.map(spouse => {
-                const spousePerson = spouse.personKey ? registry.people.get(spouse.personKey) : null;
-                const spouseQuad = spousePerson ? getQuadLineageName(spousePerson.key, registry.people, 4) : '';
-                const spouseChildrenInfo = getChildrenOfSpouse(person.key, spouse, registry.people);
-                const spouseSonsCount = spouseChildrenInfo.sons.length;
-                const spouseDaughtersCount = spouseChildrenInfo.daughters.length;
-                const spouseTotalCount = spouseChildrenInfo.all.length;
-
-                return (
-                  <div
-                    key={spouse.id}
-                    className="p-3.5 bg-slate-50 hover:bg-emerald-50/40 border border-slate-200/90 rounded-2xl transition-all space-y-2.5"
-                  >
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="flex items-start gap-2.5 min-w-0">
-                        <div className="w-9 h-9 rounded-xl overflow-hidden bg-rose-50 border border-rose-200 text-rose-700 flex items-center justify-center font-bold text-xs flex-shrink-0 mt-0.5 shadow-2xs">
-                          {spousePerson?.photo ? (
-                            <MemberAvatar
-                              src={spousePerson.photo}
-                              personKey={spousePerson.key}
-                              name={spouse.name}
-                              gender={spousePerson.gender}
-                            />
-                          ) : (
-                            <Heart className="w-4 h-4 fill-rose-200/70" />
-                          )}
-                        </div>
-
-                        <div className="min-w-0 space-y-0.5">
-                          <div className="flex flex-wrap items-center gap-1.5">
-                            {spouse.isFromFamily && spousePerson ? (
-                              <button
-                                onClick={() => onSelectPerson(spousePerson.key, { reveal: true, center: true })}
-                                className="font-bold text-xs text-emerald-950 hover:text-emerald-700 hover:underline flex items-center gap-1 cursor-pointer text-right"
-                                title={`الانتقال إلى بطاقة ${person.gender === 'f' ? 'الزوج' : 'الزوجة'} في الشجرة`}
-                              >
-                                <span>{spouse.name}</span>
-                                <ExternalLink className="w-3 h-3 text-emerald-600" />
-                              </button>
-                            ) : (
-                              <h4 className="font-bold text-xs text-slate-900">
-                                {spouse.name}
-                              </h4>
-                            )}
-
-                            {spouse.isFromFamily ? (
-                              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-900 border border-emerald-200">
-                                من عائلة الفردان
-                              </span>
-                            ) : (
-                              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-900 border border-amber-200">
-                                {spouse.familyOrigin || 'من خارج العائلة'}
-                              </span>
-                            )}
-                            {!spouse.isFromFamily && spouse.isDeceased && (
-                              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-200 text-slate-800 border border-slate-300">
-                                {person.gender === 'f' ? 'رحمه الله' : 'رحمها الله'}
-                                {spouse.deathYear ? ` · ${spouse.deathYear}` : ''}
-                              </span>
-                            )}
-                          </div>
-
-                          {spouse.isFromFamily && spousePerson && (
-                            <p className="text-[11px] text-slate-600 font-medium truncate mt-0.5" title={spouseQuad}>
-                              الجيل {spousePerson.generation} · {spouseQuad}
-                            </p>
-                          )}
-
-                          {spouse.notes && (
-                            <p className="text-[11px] text-slate-600 italic mt-0.5">
-                              {spouse.notes}
-                            </p>
-                          )}
-                        </div>
-                      </div>
-
-                      {/* Admin Actions with foolproof inline delete confirm */}
-                      {isAuthorized && (
-                        <div className="flex items-center gap-1 flex-shrink-0">
-                          {spouseToDeleteConfirm === spouse.id ? (
-                            <div className="flex items-center gap-1 p-1 bg-rose-50 border border-rose-300 rounded-xl animate-in fade-in">
-                              <span className="text-[10px] font-bold text-rose-900 whitespace-nowrap">
-                                حذف؟
-                              </span>
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  if (onDeleteSpouse) {
-                                    onDeleteSpouse(person.key, spouse.id);
-                                  }
-                                  setSpouseToDeleteConfirm(null);
-                                }}
-                                className="px-2 py-0.5 bg-rose-600 hover:bg-rose-700 text-white text-[10px] font-bold rounded-lg transition-colors cursor-pointer"
-                              >
-                                نعم
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => setSpouseToDeleteConfirm(null)}
-                                className="px-1.5 py-0.5 bg-slate-200 hover:bg-slate-300 text-slate-700 text-[10px] font-bold rounded-lg transition-colors cursor-pointer"
-                              >
-                                إلغاء
-                              </button>
-                            </div>
-                          ) : (
-                            <>
-                              <button
-                                onClick={() => {
-                                  setSpouseToEdit(spouse);
-                                  setIsSpouseModalOpen(true);
-                                }}
-                                className="p-1.5 text-slate-400 hover:text-emerald-700 hover:bg-emerald-50 rounded-lg transition-colors cursor-pointer"
-                                title="تعديل"
-                              >
-                                <Edit3 className="w-3.5 h-3.5" />
-                              </button>
-                              <button
-                                onClick={() => setSpouseToDeleteConfirm(spouse.id)}
-                                className="p-1.5 text-slate-400 hover:text-rose-700 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
-                                title={`حذف بيانات ${person.gender === 'f' ? 'الزوج' : 'الزوجة'}`}
-                              >
-                                <Trash2 className="w-3.5 h-3.5" />
-                              </button>
-                            </>
-                          )}
-                        </div>
-                      )}
-                    </div>
-
-                    {/* Children breakdown summary from this specific spouse */}
-                    <div className="pt-2 border-t border-slate-200/80 flex items-center justify-between text-xs">
-                      <div className="flex items-center gap-1.5 font-bold text-slate-700">
-                        <Users className="w-3.5 h-3.5 text-emerald-700" />
-                        <span>
-                          {person.gender === 'f' ? 'الأبناء من هذا الزوج:' : 'الأبناء من هذه الزوجة:'}
-                        </span>
-                        <span
-                          className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                            spouseTotalCount > 0
-                              ? 'bg-emerald-100 text-emerald-900 border border-emerald-200'
-                              : 'bg-slate-100 text-slate-500'
-                          }`}
-                        >
-                          {spouseTotalCount > 0
-                            ? `${spouseTotalCount} (${spouseSonsCount} ذكور · ${spouseDaughtersCount} إناث)`
-                            : 'لا توجد ذرية مسجلة بعد'}
-                        </span>
-                      </div>
-                      {spouseTotalCount > 0 && (
-                        <span className="text-[10px] text-emerald-700 font-medium">
-                          مفصلون أدناه ↓
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
         )}
-
-        {/* Children & Descendants - Beautifully Grouped by Spouse (or Flat Male List + Daughters Count in Visitor Mode) */}
-        <div className="space-y-3.5">
-          <div className="flex items-center justify-between border-b border-slate-200/80 pb-2">
-            <div className="flex items-center gap-2">
-              <h3 className="text-xs font-bold text-slate-800 uppercase tracking-wider">
-                الأبناء والذرية ({children.length})
-              </h3>
-              {children.length > 0 && (
-                <span className="text-[11px] font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200/70 px-2 py-0.5 rounded-full">
-                  {sonsCount > 0 && `${sonsCount} ذكور`}
-                  {sonsCount > 0 && daughtersCount > 0 && ' · '}
-                  {daughtersCount > 0 && `${daughtersCount} إناث`}
-                </span>
-              )}
-            </div>
-            {isAuthorized && (
-              <button
-                type="button"
-                onClick={() => onAddChild(person.key)}
-                className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 hover:text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 px-2.5 py-1 rounded-xl transition-all cursor-pointer"
-                title="إضافة ابن أو ابنة جديدة لهذا الشخص"
-              >
-                <Plus className="w-3.5 h-3.5" />
-                <span>إضافة ابن/ابنة</span>
-              </button>
-            )}
-          </div>
-
-          {/* If the person has recorded spouses and not in visitor privacy mode: group children distinctly per spouse */}
-          {!isPrivacyRestricted && childrenBySpouse.groups.length > 0 ? (
-            <div className="space-y-4">
-              {childrenBySpouse.groups.map(group => {
-                const sp = group.spouse;
-                const spTotal = group.all.length;
-                const spSons = group.sons.length;
-                const spDaughters = group.daughters.length;
-                const ordinalLabel = getSpouseOrdinal(group.index, person.gender === 'f');
-                const spousePerson = group.spousePerson;
-                const spouseBranch = spousePerson ? (BRANCH_COLORS[spousePerson.branch] || BRANCH_COLORS.b0) : null;
-
-                return (
-                  <div
-                    key={`spouse-group-${sp.id || group.index}`}
-                    className="border border-slate-200/90 rounded-2xl bg-white shadow-xs overflow-hidden transition-all hover:border-slate-300"
-                  >
-                    {/* Spouse Group Header Banner */}
-                    <div className="p-3 bg-gradient-to-r from-slate-50 to-slate-100/70 border-b border-slate-200/80 flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-2.5 min-w-0">
-                        {/* Spouse Avatar */}
-                        <div
-                          className="w-8 h-8 rounded-xl flex items-center justify-center font-bold text-xs flex-shrink-0 shadow-2xs overflow-hidden border"
-                          style={{
-                            backgroundColor: spouseBranch ? spouseBranch.bg : '#F1F5F9',
-                            color: spouseBranch ? spouseBranch.accent : '#475569',
-                            borderColor: spouseBranch ? spouseBranch.border : '#CBD5E1'
-                          }}
-                        >
-                          <MemberAvatar
-                            src={spousePerson?.photo}
-                            personKey={spousePerson?.key}
-                            name={sp.name}
-                            gender={spousePerson?.gender ?? (person.gender === 'f' ? 'm' : 'f')}
-                          />
-                        </div>
-
-                        {/* Spouse Title, Name & Lineage */}
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-1.5 flex-wrap">
-                            <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-white border border-slate-200 text-slate-700">
-                              {ordinalLabel}
-                            </span>
-                            <span className="text-xs font-bold text-slate-900 truncate">
-                              {sp.name}
-                            </span>
-                            {sp.isFromFamily && (
-                              <span className="text-[9px] font-bold text-emerald-800 bg-emerald-100/70 px-1.5 py-0.2 rounded-md">
-                                من العائلة
-                              </span>
-                            )}
-                          </div>
-                          {group.spouseQuad ? (
-                            <p className="text-[10px] text-slate-500 truncate mt-0.5" title={group.spouseQuad}>
-                              {group.spouseQuad}
-                            </p>
-                          ) : sp.familyOrigin ? (
-                            <p className="text-[10px] text-slate-500 truncate mt-0.5">
-                              {sp.familyOrigin}
-                            </p>
-                          ) : null}
-                        </div>
-                      </div>
-
-                      {/* Right side: Count Badge & Open Spouse Button */}
-                      <div className="flex items-center gap-1.5 flex-shrink-0">
-                        <span
-                          className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${
-                            spTotal > 0
-                              ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
-                              : 'bg-slate-100 text-slate-500 border-slate-200'
-                          }`}
-                        >
-                          {spTotal > 0
-                            ? `${spTotal} أبناء (${spSons} ذكور · ${spDaughters} إناث)`
-                            : 'لا توجد ذرية'}
-                        </span>
-
-                        {sp.isFromFamily && sp.personKey && (
-                          <button
-                            type="button"
-                            onClick={() => onSelectPerson(sp.personKey!, { reveal: true, center: true })}
-                            className="p-1 text-slate-400 hover:text-emerald-700 hover:bg-white rounded-lg transition-colors cursor-pointer border border-transparent hover:border-slate-200"
-                            title={`انتقال لبطاقة ${sp.name} في الشجرة`}
-                          >
-                            <ExternalLink className="w-3.5 h-3.5" />
-                          </button>
-                        )}
-                      </div>
-                    </div>
-
-                    {/* Children under this spouse */}
-                    <div className="p-3 space-y-3">
-                      {spTotal > 0 ? (
-                        <>
-                          {/* Sons from this spouse */}
-                          {spSons > 0 && (
-                            <div>
-                              <div className="flex items-center gap-1 text-[11px] font-bold text-emerald-800 mb-1.5">
-                                <span>👨 قسم الأبناء (الذكور) ({spSons}):</span>
-                              </div>
-                              <div className="flex flex-wrap gap-2">
-                                {group.sons.map(child => {
-                                  const childBranch = BRANCH_COLORS[child.branch] || BRANCH_COLORS.b0;
-                                  return (
-                                    <button
-                                      key={`sp-son-${child.key}`}
-                                      type="button"
-                                      onClick={() => onSelectPerson(child.key, { reveal: true, center: true })}
-                                      className="group flex items-center gap-2 px-2.5 py-1.5 bg-slate-50 hover:bg-emerald-50 hover:border-emerald-300 border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 transition-all cursor-pointer hover:shadow-xs active:scale-95"
-                                    >
-                                      <div
-                                        className="w-5 h-5 rounded-full overflow-hidden flex items-center justify-center text-[8px] font-bold flex-shrink-0"
-                                        style={{
-                                          backgroundColor: childBranch.bg,
-                                          color: childBranch.accent,
-                                          border: `1px solid ${childBranch.border}`
-                                        }}
-                                      >
-                                        <MemberAvatar
-                                          src={child.photo}
-                                          personKey={child.key}
-                                          name={child.name}
-                                          gender={child.gender}
-                                        />
-                                      </div>
-                                      <span>{child.name}</span>
-                                      {child.generation > 0 && (
-                                        <span className="text-[9px] text-slate-400 font-normal">
-                                          الجيل {child.generation}
-                                        </span>
-                                      )}
-                                      {child.childrenKeys.length > 0 && (
-                                        <span className="text-[10px] text-emerald-600 bg-emerald-100/60 px-1 py-0.2 rounded font-bold">
-                                          ({child.childrenKeys.length})
-                                        </span>
-                                      )}
-                                    </button>
-                                  );
-                                })}
-                              </div>
-                            </div>
-                          )}
-
-                          {/* Daughters from this spouse */}
-                          {spDaughters > 0 && (
-                            <div>
-                              <div className="flex items-center gap-1 text-[11px] font-bold text-rose-800 mb-1.5">
-                                <span>🧕 قسم البنات (الكريمات) ({spDaughters}):</span>
-                              </div>
-                              <div className="flex flex-wrap gap-2">
-                                {group.daughters.map(child => (
-                                  <button
-                                    key={`sp-dau-${child.key}`}
-                                    type="button"
-                                    onClick={() => onSelectPerson(child.key, { reveal: true, center: true })}
-                                    className="group flex items-center gap-2 px-2.5 py-1.5 bg-rose-50/70 hover:bg-rose-100/80 border border-rose-200 rounded-xl text-xs font-semibold text-rose-950 transition-all cursor-pointer hover:shadow-xs active:scale-95"
-                                  >
-                                    <div className="w-5 h-5 rounded-full overflow-hidden flex items-center justify-center text-[8px] font-bold flex-shrink-0 bg-rose-100 text-rose-700 border border-rose-300">
-                                      <MemberAvatar
-                                        src={child.photo}
-                                        personKey={child.key}
-                                        name={child.name}
-                                        gender={child.gender}
-                                      />
-                                    </div>
-                                    <span>{child.name}</span>
-                                    {child.generation > 0 && (
-                                      <span className="text-[9px] text-rose-400 font-normal">
-                                        الجيل {child.generation}
-                                      </span>
-                                    )}
-                                    {child.childrenKeys.length > 0 && (
-                                      <span className="text-[10px] text-rose-600 bg-white border border-rose-200 px-1 py-0.2 rounded font-bold">
-                                        ({child.childrenKeys.length})
-                                      </span>
-                                    )}
-                                  </button>
-                                ))}
-                              </div>
-                            </div>
-                          )}
-                        </>
-                      ) : (
-                        <p className="text-xs text-slate-400 py-1">
-                          لم تسجل ذرية بعد من هذا {person.gender === 'f' ? 'الزوج' : 'الزوجة'}.
-                        </p>
-                      )}
-                    </div>
-                  </div>
-                );
-              })}
-
-              {/* Unassigned children if any exist */}
-              {childrenBySpouse.unassigned.all.length > 0 && (
-                <div className="border border-amber-200 rounded-2xl bg-amber-50/30 p-3 space-y-2.5">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-amber-900">
-                      أبناء مسجلون (غير محدد {person.gender === 'f' ? 'الزوج' : 'الزوجة'} بدقة) ({childrenBySpouse.unassigned.all.length}):
-                    </span>
-                  </div>
-                  <div className="flex flex-wrap gap-2">
-                    {childrenBySpouse.unassigned.all.map(child => (
-                      <button
-                        key={`unassigned-${child.key}`}
-                        type="button"
-                        onClick={() => onSelectPerson(child.key, { reveal: true, center: true })}
-                        className="inline-flex items-center gap-1.5 px-2.5 py-1.5 bg-white border border-amber-300 rounded-xl text-xs font-medium text-slate-800 hover:bg-amber-50 transition-all cursor-pointer"
-                      >
-                        <span>{child.gender === 'f' ? '🧕' : '👨'}</span>
-                        <span>{child.name}</span>
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </div>
-          ) : children.length > 0 ? (
-            /* Person has NO spouses recorded: show standard flat children list */
-            <div className="space-y-3">
-              {sonsCount > 0 && (
-                <div>
-                  {daughtersCount > 0 && (
-                    <div className="flex items-center gap-1.5 text-[11px] font-bold text-emerald-800 mb-1.5">
-                      <span>👨 قسم الأبناء (الذكور) ({sonsCount}):</span>
-                    </div>
-                  )}
-                  <div className="flex flex-wrap gap-2">
-                    {children.filter(c => c.gender !== 'f').map((child: ProcessedPerson) => {
-                      const childBranch = BRANCH_COLORS[child.branch] || BRANCH_COLORS.b0;
-                      return (
-                        <button
-                          key={`child-${child.key}`}
-                          onClick={() => onSelectPerson(child.key, { reveal: true, center: true })}
-                          className="group flex items-center gap-2 px-2.5 py-1.5 bg-slate-100 hover:bg-emerald-50 hover:border-emerald-300 border border-slate-200 rounded-xl text-xs font-medium text-slate-800 transition-all cursor-pointer"
-                        >
-                          <div
-                            className="w-5 h-5 rounded-full overflow-hidden flex items-center justify-center text-[8px] font-bold flex-shrink-0"
-                            style={{
-                              backgroundColor: childBranch.bg,
-                              color: childBranch.accent,
-                              border: `1px solid ${childBranch.border}`
-                            }}
-                          >
-                            <MemberAvatar
-                              src={child.photo}
-                              personKey={child.key}
-                              name={child.name}
-                              gender={child.gender}
-                            />
-                          </div>
-                          <span>{child.name}</span>
-                          {!isPrivacyRestricted && child.mother?.name && (hasMultipleWives || spouses.length > 1) && (
-                            <span className="text-[9px] font-semibold text-rose-700 bg-rose-50/90 border border-rose-200 px-1 py-0.2 rounded-md">
-                              أمه: {child.mother.name}
-                            </span>
-                          )}
-                          {child.childrenKeys.length > 0 && (
-                            <span className="text-[10px] text-slate-400 group-hover:text-emerald-600">
-                              ({isPrivacyRestricted
-                                ? child.childrenKeys.map(k => registry.people.get(k)).filter(c => c && !c.deleted && c.gender !== 'f').length
-                                : child.childrenKeys.length})
-                            </span>
-                          )}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
-
-              {daughtersCount > 0 && (
-                isPrivacyRestricted ? (
-                  <div className="p-3 bg-slate-50 border border-slate-200/90 rounded-xl flex items-center justify-between text-xs text-slate-700">
-                    <span className="font-bold text-slate-700">البنات:</span>
-                    <span className="px-2.5 py-0.5 bg-white border border-slate-200 rounded-full font-bold text-slate-800">
-                      {daughtersCount === 1 ? 'بنت واحدة' : daughtersCount === 2 ? 'بنتان' : `${daughtersCount} بنات`}
-                    </span>
-                  </div>
-                ) : (
-                  <div>
-                    <div className="flex items-center gap-1.5 text-[11px] font-bold text-rose-800 mb-1.5">
-                      <span>🧕 قسم البنات (الكريمات) ({daughtersCount}):</span>
-                    </div>
-                    <div className="flex flex-wrap gap-2">
-                      {children.filter(c => c.gender === 'f').map((child: ProcessedPerson) => (
-                        <button
-                          key={`child-${child.key}`}
-                          onClick={() => onSelectPerson(child.key, { reveal: true, center: true })}
-                          className="group flex items-center gap-2 px-2.5 py-1.5 bg-rose-50/70 hover:bg-rose-100/80 border border-rose-200 rounded-xl text-xs font-medium text-rose-950 transition-all cursor-pointer"
-                        >
-                          <div className="w-5 h-5 rounded-full overflow-hidden flex items-center justify-center text-[8px] font-bold flex-shrink-0 bg-rose-100 text-rose-700 border border-rose-300">
-                            <MemberAvatar
-                              src={child.photo}
-                              personKey={child.key}
-                              name={child.name}
-                              gender={child.gender}
-                            />
-                          </div>
-                          <span>{child.name}</span>
-                          {child.mother?.name && (hasMultipleWives || spouses.length > 1) && (
-                            <span className="text-[9px] font-semibold text-rose-700 bg-white border border-rose-200 px-1 py-0.2 rounded-md">
-                              أمها: {child.mother.name}
-                            </span>
-                          )}
-                          {child.childrenKeys.length > 0 && (
-                            <span className="text-[10px] text-rose-400 group-hover:text-rose-700">
-                              ({child.childrenKeys.length})
-                            </span>
-                          )}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                )
-              )}
-            </div>
-          ) : (
-            <p className="text-xs text-slate-400 py-2">لا يوجد أبناء مسجلون في الشجرة.</p>
-          )}
-        </div>
-
-        {/* Siblings List */}
-        {siblings.length > 0 && (() => {
-          const visibleSiblings = isPrivacyRestricted ? siblings.filter(s => s.gender !== 'f') : siblings;
-          const sistersCount = siblings.filter(s => s.gender === 'f').length;
-          if (visibleSiblings.length === 0 && sistersCount === 0) return null;
-          return (
-            <div className="space-y-2">
-              <div className="flex items-center justify-between">
-                <h3 className="text-xs font-bold text-slate-700 uppercase tracking-wider">
-                  {isPrivacyRestricted ? `الإخوة (${visibleSiblings.length})` : `الإخوة والأخوات (${siblings.length})`}
-                </h3>
-                {isPrivacyRestricted && sistersCount > 0 && (
-                  <span className="text-[11px] font-semibold text-slate-600 bg-slate-100 border border-slate-200 px-2 py-0.5 rounded-full">
-                    الأخوات: {sistersCount === 1 ? 'أخت واحدة' : sistersCount === 2 ? 'أختان' : `${sistersCount} أخوات`}
-                  </span>
-                )}
-              </div>
-              {visibleSiblings.length > 0 && (
-                <div className="flex flex-wrap gap-2">
-                  {visibleSiblings.map((sib: ProcessedPerson) => {
-                    const sibBranch = BRANCH_COLORS[sib.branch] || BRANCH_COLORS.b0;
-                    return (
-                      <button
-                        key={`sib-${sib.key}`}
-                        onClick={() => onSelectPerson(sib.key, { reveal: true, center: true })}
-                        className="flex items-center gap-2 px-2.5 py-1.5 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-xl text-xs text-slate-700 transition-colors cursor-pointer"
-                      >
-                        <div
-                          className="w-5 h-5 rounded-full overflow-hidden flex items-center justify-center text-[8px] font-bold flex-shrink-0"
-                          style={{
-                            backgroundColor: sibBranch.bg,
-                            color: sibBranch.accent,
-                            border: `1px solid ${sibBranch.border}`
-                          }}
-                        >
-                          <MemberAvatar
-                            src={sib.photo}
-                            personKey={sib.key}
-                            name={sib.name}
-                            gender={sib.gender}
-                          />
-                        </div>
-                        <span>{sib.name}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-          );
-        })()}
 
         {/* Linked family videos (المقاطع المرئية التي يظهر فيها الشخص) - hidden when none */}
         <PersonVideosSection personKey={person.key} isAuthorized={isAuthorized} />
 
-        {/* Linked Archival Documents & Photos Section (الوثائق المرتبطة) */}
-        <div className="border border-slate-200/90 rounded-2xl p-4 bg-white shadow-2xs space-y-2.5">
+        {/* Linked Archival Documents & Photos Section (للزائر تظهر عند وجود وثائق فقط) */}
+        {(linkedDocuments.length > 0 || isAuthorized) && (
+        <div className="border border-slate-200 rounded-3xl p-4 bg-white shadow-sm space-y-2.5">
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
               <FileText className="w-3.5 h-3.5 text-emerald-700" />
@@ -1926,6 +1818,7 @@ function getSpouseOrdinal(index: number, isFemaleUser: boolean): string {
             </p>
           )}
         </div>
+        )}
 
         {/* Edit & Delete Actions - Authorized Only */}
         {isAuthorized && (
