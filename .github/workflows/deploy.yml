@@ -38,6 +38,25 @@ jobs:
           npx vite build --base=/
           node scripts/build-person-pages.mjs
 
+      # الصور الشخصية وصور القبور كملفات ثابتة (بلا قراءات للزوار). الذاكرة تحفظها بين النشرات
+      # فلا يُقرأ من Firestore إلا ما تغيّر. لا تُحفظ في المستودع.
+      - name: Restore photo cache
+        uses: actions/cache/restore@v4
+        with:
+          path: .photo-cache
+          key: photos-${{ github.run_id }}
+          restore-keys: photos-
+
+      - name: Build photo files
+        run: node scripts/build-photo-files.mjs
+
+      - name: Save photo cache
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: .photo-cache
+          key: photos-${{ github.run_id }}-${{ github.run_attempt }}
+
       - name: Copy CNAME and 404
         run: |
           cp CNAME dist/ 2>/dev/null || true

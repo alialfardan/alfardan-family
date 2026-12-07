@@ -2,6 +2,7 @@ import { doc, getDoc, getDocFromCache, setDoc, deleteDoc } from 'firebase/firest
 import { isModeratorMode } from './role';
 import { stashAttachment, getGravePreview } from './moderation';
 import { db, isFirestoreQuotaExhausted, tripFirestoreCircuitBreaker } from './config';
+import { loadPhotoManifest, photoUrl } from './photoManifest';
 
 /**
  * صور القبور: كل صورة في وثيقة مستقلة داخل grave_photos/{personKey}.
@@ -182,6 +183,10 @@ export function loadGravePhoto(url: string): Promise<string | null> {
   if (existing) return existing;
 
   const p = (async (): Promise<string | null> => {
+    // ملف ثابت منشور مع الموقع (بلا قراءة من Firestore) إن كان بنفس النسخة أو أحدث
+    const manifest = await loadPhotoManifest();
+    const st = manifest?.graves[key];
+    if (st && st.v >= v) return photoUrl(st.f);
     const ref = doc(db, COL, key);
     try {
       const cached = await getDocFromCache(ref);

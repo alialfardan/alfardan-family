@@ -7,3 +7,4 @@ coverage/
 .env*
 !.env.example
 .github_token
+.photo-cache/

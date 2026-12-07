@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+# صور العائلة لا تُفهرس في بحث الصور
+Disallow: /photos/

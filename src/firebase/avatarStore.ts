@@ -1,5 +1,6 @@
-import { doc, setDoc } from 'firebase/firestore';
-import { db } from './config';
+import { doc, setDoc, onSnapshot, query, collection, where } from 'firebase/firestore';
+import { db, isFirestoreQuotaExhausted, tripFirestoreCircuitBreaker } from './config';
+import { loadPhotoManifest, photoUrl } from './photoManifest';
 import { subscribeCollectionDelta } from './deltaSync';
 import { isModeratorMode } from './role';
 import { stashAttachment } from './moderation';
@@ -93,6 +94,58 @@ export async function deleteAvatarFromCloud(key: string): Promise<void> {
 }
 
 export function subscribeToCloudAvatars(
+  onUpdate: (avatars: Record<string, string>) => void
+): () => void {
+  let stopped = false;
+  let unsub: (() => void) | null = null;
+  (async () => {
+    const manifest = await loadPhotoManifest();
+    if (stopped) return;
+    if (!manifest) {
+      // لا ملفات ثابتة: الطريقة السابقة (التحميل بالفروقات من Firestore)
+      unsub = subscribeDeltaAvatars(onUpdate);
+      return;
+    }
+    // الصور من الملفات الثابتة (بلا قراءات)، ثم الأحدث منها فقط من Firestore
+    const base: Record<string, string> = {};
+    for (const [k, f] of Object.entries(manifest.avatars)) base[k] = photoUrl(f);
+    const live: Record<string, string | null> = {};
+    const emit = () => {
+      const out = { ...base };
+      for (const [k, v] of Object.entries(live)) {
+        if (v) out[k] = v;
+        else delete out[k];
+      }
+      onUpdate(out);
+    };
+    emit();
+    if (isFirestoreQuotaExhausted()) return;
+    try {
+      unsub = onSnapshot(
+        query(collection(db, 'member_avatars'), where('updatedAt', '>', manifest.since.avatars || 0)),
+        (qs) => {
+          qs.forEach((d) => {
+            const data = d.data();
+            const k = data?.key || d.id;
+            live[k] = !data?.deleted && typeof data?.dataUrl === 'string' && data.dataUrl ? data.dataUrl : null;
+          });
+          emit();
+        },
+        (err) => {
+          if (String(err?.code || err?.message || '').toLowerCase().includes('exhausted')) tripFirestoreCircuitBreaker();
+        }
+      );
+    } catch {
+      /* تبقى الصور الثابتة */
+    }
+  })();
+  return () => {
+    stopped = true;
+    unsub?.();
+  };
+}
+
+function subscribeDeltaAvatars(
   onUpdate: (avatars: Record<string, string>) => void
 ): () => void {
   // التحميل بالفروقات: الزيارات المتكررة تقرأ الصور المتغيّرة فقط بدل كل الصور
