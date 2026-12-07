@@ -2704,6 +2704,7 @@ export default function App() {
                   onOpenCertificate={(personKey) => setCertificateModal({ isOpen: true, personKey })}
                   isAuthorized={isAuthorized}
                   isPrivacyRestricted={isPrivacyRestricted}
+                  canShare={isFamilyMember || isAuthorized}
                   onSaveSpouse={handleSaveSpouse}
                   onDeleteSpouse={handleDeleteSpouse}
                   onSaveMother={handleSaveMother}

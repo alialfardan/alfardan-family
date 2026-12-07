@@ -60,6 +60,8 @@ interface PersonDetailDrawerProps {
   onUpdateDeathStatus?: (personKey: string, isDeceased: boolean, deathYear: number | null, deathDate?: string | null) => void;
   onUpdateBirthDate?: (personKey: string, birthDate: string | null, year: number | null) => void;
   isPrivacyRestricted?: boolean;
+  /** زر «مشاركة» لأفراد العائلة والمشرفين فقط، لا للزوار */
+  canShare?: boolean;
   archivalPhotos?: ArchivalPhoto[];
   onGoToTree?: (personKey: string) => void;
   onOpenGraves?: (personKey: string) => void;
@@ -85,6 +87,7 @@ export const PersonDetailDrawer: React.FC<PersonDetailDrawerProps> = ({
   onUpdateDeathStatus,
   onUpdateBirthDate,
   isPrivacyRestricted = false,
+  canShare = false,
   archivalPhotos = [],
   onGoToTree,
   onOpenGraves,
@@ -387,7 +390,7 @@ function getSpouseOrdinal(index: number, isFemaleUser: boolean): string {
               )}
             </div>
             <div className="flex items-center gap-2 flex-shrink-0">
-            {!(person.gender === 'f' && isPrivacyRestricted) && (
+            {canShare && !(person.gender === 'f' && isPrivacyRestricted) && (
               <button
                 type="button"
                 onClick={async () => {
