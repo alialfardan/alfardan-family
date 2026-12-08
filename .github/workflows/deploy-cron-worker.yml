@@ -1,0 +1,39 @@
+name: Deploy cron worker
+
+# ينشر مُجدول Cloudflare (cloudflare/cron-worker) عند تغيّر ملفاته، أو يدوياً.
+# الأسرار: CLOUDFLARE_API_TOKEN و CLOUDFLARE_ACCOUNT_ID و GH_DISPATCH_TOKEN
+# (رمز GitHub دقيق الصلاحيات: هذا المستودع فقط، Actions: Read and write).
+on:
+  push:
+    branches: [main]
+    paths: ['cloudflare/cron-worker/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check secrets
+        id: check
+        env:
+          TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          GH: ${{ secrets.GH_DISPATCH_TOKEN }}
+        run: |
+          if [ -n "$TOKEN" ] && [ -n "$ACCOUNT" ] && [ -n "$GH" ]; then echo "ready=true" >> "$GITHUB_OUTPUT"; else echo "الأسرار غير مكتملة بعد — تخطّي النشر"; echo "ready=false" >> "$GITHUB_OUTPUT"; fi
+      - name: Deploy
+        if: steps.check.outputs.ready == 'true'
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: cloudflare/cron-worker
+          secrets: |
+            GH_DISPATCH_TOKEN
+        env:
+          GH_DISPATCH_TOKEN: ${{ secrets.GH_DISPATCH_TOKEN }}
