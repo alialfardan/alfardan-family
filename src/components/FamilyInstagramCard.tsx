@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { doc, onSnapshot, setDoc } from 'firebase/firestore';
-import { X, Plus, Trash2, Pencil, ExternalLink, ChevronLeft } from 'lucide-react';
+import { X, Plus, Trash2, Pencil, ExternalLink, ChevronLeft, ChevronRight } from 'lucide-react';
 import { db, isFirestoreQuotaExhausted, tripFirestoreCircuitBreaker } from '../firebase/config';
 
 /**
@@ -40,6 +40,11 @@ function postUrl(p: InstagramPost): string {
 
 function embedUrl(p: InstagramPost): string {
   return `https://www.instagram.com/p/${p.shortcode}/embed/captioned/`;
+}
+
+/** نسخة مختصرة بلا وصف طويل، للعرض الصغير داخل البطاقة */
+function compactEmbedUrl(p: InstagramPost): string {
+  return `https://www.instagram.com/p/${p.shortcode}/embed/`;
 }
 
 function isQuotaError(err: any): boolean {
@@ -191,6 +196,56 @@ const PostEmbed: React.FC<{ post: InstagramPost }> = ({ post }) => (
   </div>
 );
 
+// ---------- المنشورات داخل البطاقة مباشرة (للزوار) ----------
+const InlinePosts: React.FC<{ posts: InstagramPost[] }> = ({ posts }) => {
+  const [i, setI] = useState(0);
+  const idx = Math.min(i, posts.length - 1);
+  const post = posts[idx];
+  if (!post) return null;
+  const go = (d: number) => setI((n) => (n + d + posts.length) % posts.length);
+  return (
+    <div className="mt-3 rounded-3xl border border-slate-200 bg-slate-50/60 overflow-hidden">
+      {post.note && <p className="px-4 pt-3 text-sm font-bold text-slate-800 leading-relaxed break-words text-center">{post.note}</p>}
+      <div className="p-2 flex justify-center">
+        <iframe
+          key={post.id}
+          src={compactEmbedUrl(post)}
+          title={post.note || 'منشور إنستغرام'}
+          loading="lazy"
+          className="w-full max-w-[240px] h-[330px] sm:max-w-[300px] sm:h-[420px] rounded-2xl border-0 bg-white"
+          allow="encrypted-media; picture-in-picture; clipboard-write"
+          referrerPolicy="strict-origin-when-cross-origin"
+        />
+      </div>
+      {posts.length > 1 && (
+        <div className="flex items-center justify-between gap-2 px-3 pb-3">
+          <button
+            type="button"
+            onClick={() => go(-1)}
+            aria-label="المنشور السابق"
+            className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-2xl border border-emerald-200 bg-white text-emerald-900 hover:bg-emerald-50"
+          >
+            <ChevronRight className="w-5 h-5" />
+          </button>
+          <div className="flex items-center gap-1.5" aria-hidden="true">
+            {posts.map((p, n) => (
+              <span key={p.id} className={`h-2 rounded-full transition-all ${n === idx ? 'w-5 bg-emerald-700' : 'w-2 bg-slate-300'}`} />
+            ))}
+          </div>
+          <button
+            type="button"
+            onClick={() => go(1)}
+            aria-label="المنشور التالي"
+            className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-2xl border border-emerald-200 bg-white text-emerald-900 hover:bg-emerald-50"
+          >
+            <ChevronLeft className="w-5 h-5" />
+          </button>
+        </div>
+      )}
+    </div>
+  );
+};
+
 // ---------- إدارة المنشورات (للمشرف) ----------
 const PostsAdmin: React.FC<{ posts: InstagramPost[] }> = ({ posts }) => {
   const [link, setLink] = useState('');
@@ -332,7 +387,10 @@ export const FamilyInstagramCard: React.FC<{ isAuthorized?: boolean }> = ({ isAu
         <p className="text-sm text-slate-600" dir="ltr">@{INSTAGRAM_USERNAME}</p>
       </div>
 
-      <div className={`mt-3 grid gap-2 ${posts.length > 0 ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1'}`}>
+      {/* أحدث المنشورات تظهر هنا مباشرة للزوار */}
+      {posts.length > 0 && <InlinePosts posts={posts} />}
+
+      <div className={`mt-3 grid gap-2 ${posts.length > 1 ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1'}`}>
         <a
           href={INSTAGRAM_PROFILE_URL}
           target="_blank"
@@ -341,13 +399,13 @@ export const FamilyInstagramCard: React.FC<{ isAuthorized?: boolean }> = ({ isAu
         >
           <InstagramGlyph className="w-5 h-5" /> افتح حساب العائلة
         </a>
-        {posts.length > 0 && (
+        {posts.length > 1 && (
           <button
             type="button"
             onClick={() => setView('posts')}
             className="min-h-[52px] flex items-center justify-center gap-2 rounded-2xl border-2 border-emerald-200 bg-white hover:bg-emerald-50 text-emerald-900 text-base font-extrabold"
           >
-            شاهد المنشورات ({posts.length})
+            كل المنشورات ({posts.length})
             <ChevronLeft className="w-5 h-5" />
           </button>
         )}
