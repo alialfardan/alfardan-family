@@ -12,6 +12,7 @@ import {
   collection,
   doc,
   getDoc,
+  getDocs,
   onSnapshot,
   query,
   serverTimestamp,
@@ -231,6 +232,62 @@ function toChange(id: string, d: any): PendingChange {
     reviewedAt: d.reviewedAt,
     reviewNote: d.reviewNote
   };
+}
+
+/**
+ * الطلبات المنتظرة فقط (للرقم على زر المراجعات وطبقة المعاينة عند المشرف).
+ * uid = طلبات مشرف واحد، أو null = كل المنتظر (للمالك). السجل لا يُقرأ هنا: يُحمَّل عند فتح المراجعات.
+ * onReviewed: يُستدعى لطلب خرج من الانتظار (قُبل أو رُفض أو سُحب)، بقراءة واحدة صغيرة له.
+ */
+export function subscribePendingChanges(
+  uid: string | null,
+  cb: (list: PendingChange[]) => void,
+  onReviewed?: (change: PendingChange) => void,
+  onError?: (e: any) => void
+): () => void {
+  const q = uid
+    ? query(PENDING_COL, where('by', '==', uid), where('status', '==', 'pending'))
+    : query(PENDING_COL, where('status', '==', 'pending'));
+  let first = true;
+  return onSnapshot(
+    q,
+    (qs) => {
+      if (!first && onReviewed) {
+        for (const ch of qs.docChanges()) {
+          if (ch.type !== 'removed') continue;
+          getDoc(ch.doc.ref)
+            .then((s) => s.exists() && onReviewed(toChange(s.id, s.data())))
+            .catch(() => {});
+        }
+      }
+      first = false;
+      cb(qs.docs.map((d) => toChange(d.id, d.data())).sort((a, b) => b.createdAt - a.createdAt));
+    },
+    (e) => onError?.(e)
+  );
+}
+
+function hasImageCopy(list: PendingAttachment[] | undefined): boolean {
+  return (list || []).some((a) => Object.values(a.data || {}).some((v) => typeof v === 'string' && v.startsWith('data:') && v.length > 2000));
+}
+
+/**
+ * سجل الطلبات كاملاً (عند فتح المراجعات أو «تعديلاتي» فقط، لا عند كل فتح للموقع).
+ * المالك: ينظّف مرة واحدة نسخ الصور الباقية في الطلبات القديمة المبتوت فيها (الصور نفسها في مكانها).
+ */
+export async function loadChangeHistory(uid: string | null): Promise<PendingChange[]> {
+  const qs = await getDocs(uid ? query(PENDING_COL, where('by', '==', uid)) : PENDING_COL);
+  const list = qs.docs.map((d) => toChange(d.id, d.data())).sort((a, b) => b.createdAt - a.createdAt);
+  if (!uid && getAdminRole().role === 'owner') {
+    let n = 0;
+    for (const c of list) {
+      if (c.status === 'pending' || !hasImageCopy(c.attachments) || n >= 60) continue;
+      n++;
+      updateDoc(doc(PENDING_COL, c.id), { attachments: stripAttachmentImages(c.attachments) }).catch(() => {});
+    }
+    if (n) console.info(`🧹 حُذفت نسخ الصور من ${n} طلباً قديماً`);
+  }
+  return list;
 }
 
 /** طلبات مشرف واحد (له أو للمالك). */
