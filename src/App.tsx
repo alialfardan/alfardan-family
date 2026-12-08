@@ -2649,7 +2649,7 @@ export default function App() {
   };
 
   return (
-    <div className="flex flex-col h-screen h-[100dvh] w-screen overflow-hidden bg-[#f4f6f1] text-[#121714]">
+    <div className="flex flex-col h-screen h-[100dvh] w-full overflow-hidden bg-[#f4f6f1] text-[#121714]">
       {/* Top Navbar */}
       <Navbar
         currentTab={currentTab}
