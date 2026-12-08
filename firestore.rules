@@ -21,7 +21,12 @@ service cloud.firestore {
     }
     match /settings/{docId} {
       allow read: if true;
-      allow write: if isAdmin();
+      // الأخبار وريلز إنستغرام: يكتبها المشرفون مباشرة بلا موافقة (قرار المالك 8 ديسمبر 2026)
+      allow write: if isAdmin()
+        || (isModerator() && docId in ['familyNews', 'instagramPosts']
+            && request.resource.data.keys().hasOnly(['items', 'updatedAt'])
+            && request.resource.data.items is list
+            && request.resource.data.items.size() <= 60);
     }
     match /notifications/{docId} {
       allow read: if true;
