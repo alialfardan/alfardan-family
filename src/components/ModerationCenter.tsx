@@ -3,7 +3,7 @@
  * - المشرف العام: الطلبات بانتظار الموافقة، تقرير كل مشرف، إدارة المشرفين.
  * - المشرف: «تعديلاتي» بحالاتها وأسباب الرفض، وتقريره.
  */
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   X,
   Check,
@@ -21,7 +21,7 @@ import {
 } from 'lucide-react';
 import type { FamilyTreeProcessed } from '../types/family';
 import type { PendingChange, ModeratorRole } from '../firebase/moderation';
-import { rejectChange, withdrawChange, subscribeModerators, saveModerator } from '../firebase/moderation';
+import { rejectChange, withdrawChange, subscribeModerators, saveModerator, loadChangeHistory } from '../firebase/moderation';
 import { applyPendingChange, findConflicts, getCloudRecord } from '../firebase/peopleTreeService';
 
 /** توقيع ثابت لسجل شخص (بلا وقت التحديث) لمقارنة النسخ. */
@@ -44,7 +44,9 @@ interface Props {
   onClose: () => void;
   role: 'owner' | 'moderator';
   myName?: string | null;
+  /** الطلبات المنتظرة (حيّة). السجل يُحمَّل هنا عند فتح النافذة فقط. */
   changes: PendingChange[];
+  myUid?: string | null;
   registry: FamilyTreeProcessed;
   onSelectPerson: (key: string) => void;
   onShowToast: (msg: string, type?: 'success' | 'info' | 'warning') => void;
@@ -479,7 +481,36 @@ const ModeratorsAdmin: React.FC<{ onShowToast: Props['onShowToast']; mods: Moder
   );
 };
 
-export const ModerationCenter: React.FC<Props> = ({ isOpen, onClose, role, myName, changes, registry, onSelectPerson, onShowToast }) => {
+export const ModerationCenter: React.FC<Props> = ({ isOpen, onClose, role, myName, changes: livePending, myUid, registry, onSelectPerson, onShowToast }) => {
+  // السجل (المقبول والمرفوض والمسحوب) يُقرأ مرة عند فتح النافذة، ويُحدَّث بعد كل مراجعة
+  const [history, setHistory] = useState<PendingChange[]>([]);
+  const [historyTick, setHistoryTick] = useState(0);
+  const prevLiveCount = useRef(livePending.length);
+  useEffect(() => {
+    if (prevLiveCount.current > livePending.length) {
+      const t = setTimeout(() => setHistoryTick((n) => n + 1), 2500);
+      prevLiveCount.current = livePending.length;
+      return () => clearTimeout(t);
+    }
+    prevLiveCount.current = livePending.length;
+  }, [livePending.length]);
+  useEffect(() => {
+    if (!isOpen) return;
+    let alive = true;
+    loadChangeHistory(role === 'owner' ? null : myUid || null)
+      .then((l) => alive && setHistory(l))
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [isOpen, role, myUid, historyTick]);
+  const changes = useMemo(() => {
+    const live = new Set(livePending.map((c) => c.id));
+    const m = new Map<string, PendingChange>();
+    for (const c of history) if (c.status !== 'pending' || live.has(c.id)) m.set(c.id, c);
+    for (const c of livePending) m.set(c.id, c);
+    return [...m.values()].sort((a, b) => b.createdAt - a.createdAt);
+  }, [history, livePending]);
   const [tab, setTab] = useState<Tab>(role === 'owner' ? 'pending' : 'mine');
   const [mods, setMods] = useState<ModeratorRole[]>([]);
   const [showAll, setShowAll] = useState(false);

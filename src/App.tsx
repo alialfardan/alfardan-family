@@ -88,8 +88,7 @@ import { isR2Enabled, uploadPhotoToR2 } from './firebase/r2Photos';
 import { R2MigrationPanel, type R2Mapping } from './components/R2MigrationPanel';
 import {
   loadRoleFor,
-  subscribeChangesBy,
-  subscribeAllChanges,
+  subscribePendingChanges,
   rebuildPreviewsFrom,
   getAvatarPreviews,
   onPreviewsChange,
@@ -165,14 +164,22 @@ export default function App() {
       rebuildPreviewsFrom([]);
       return;
     }
+    // الطلبات المنتظرة فقط؛ السجل يُقرأ عند فتح المراجعات (توفير القراءة عند كل فتح للموقع)
     if (adminRole === 'moderator') {
-      return subscribeChangesBy(authUid, (list) => {
-        setModerationChanges(list);
-        setModeratorPending(list);
-        rebuildPreviewsFrom(list);
-      });
+      return subscribePendingChanges(
+        authUid,
+        (list) => {
+          setModerationChanges(list);
+          setModeratorPending(list);
+          rebuildPreviewsFrom(list);
+        },
+        (c) => {
+          if (c.status === 'approved') roleToastRef.current?.('✓ وافق المشرف العام على تعديلك ونُشر للجميع', 'success');
+          else if (c.status === 'rejected') roleToastRef.current?.(`رُفض تعديلك${c.reviewNote ? `: ${c.reviewNote}` : ''}`, 'warning');
+        }
+      );
     }
-    return subscribeAllChanges(setModerationChanges);
+    return subscribePendingChanges(null, setModerationChanges);
   }, [authUid, adminRole]);
 
   useEffect(() => onPreviewsChange(() => setAvatarPreviews({ ...getAvatarPreviews() })), []);
@@ -702,11 +709,7 @@ export default function App() {
     prevPendingCountRef.current = n;
     if (prev === null) return;
     if (adminRole === 'owner' && n > prev) showToast(`📥 طلب تعديل جديد بانتظار مراجعتك (${n})`, 'info');
-    if (adminRole === 'moderator' && n < prev) {
-      const latest = [...moderationChanges].filter((c) => c.reviewedAt).sort((a, b) => (b.reviewedAt || 0) - (a.reviewedAt || 0))[0];
-      if (latest?.status === 'approved') setToast({ message: '✓ وافق المشرف العام على تعديلك ونُشر للجميع', type: 'success' });
-      else if (latest?.status === 'rejected') setToast({ message: `رُفض تعديلك${latest.reviewNote ? `: ${latest.reviewNote}` : ''}`, type: 'warning' });
-    }
+    // نتيجة المراجعة للمشرف تأتي من subscribePendingChanges (onReviewed)
   }, [moderationChanges, adminRole, showToast]);
   useEffect(() => {
     if (!adminRole) prevPendingCountRef.current = null;
@@ -3162,6 +3165,7 @@ export default function App() {
             role={adminRole}
             myName={moderatorName}
             changes={moderationChanges}
+            myUid={authUid}
             registry={registry}
             onSelectPerson={(key) => {
               setIsModerationOpen(false);
