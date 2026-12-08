@@ -12,6 +12,11 @@ on:
     # (تتجدد عند منتصف الليل بتوقيت المحيط الهادئ = 11:00 البحرين)، فلا تفشل القراءة بنفاد الحصة
     - cron: '17 8 * * *'
   workflow_dispatch:
+    inputs:
+      only_if_missing:
+        description: 'تشغيل فقط إن لم تنجح نسخة اليوم (يستعمله مُجدول Cloudflare)'
+        required: false
+        default: 'false'
 
 permissions:
   contents: write
@@ -26,22 +31,38 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
+      # حارس التكرار: إذا نجح هذا الإجراء اليوم (UTC) فلا يُعاد من الجدولة التلقائية
+      - name: Skip if today's backup already succeeded
+        id: guard
+        if: github.event_name == 'schedule' || inputs.only_if_missing == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TODAY=$(date -u +%Y-%m-%d)
+          N=$(gh api "repos/${GITHUB_REPOSITORY}/actions/workflows/backup-firestore.yml/runs?status=success&created=>=${TODAY}&per_page=20" --jq "[.workflow_runs[] | select(.id != ${GITHUB_RUN_ID})] | length")
+          if [ "$N" -gt 0 ]; then echo "نسخة اليوم موجودة — لا تكرار"; echo "skip=true" >> "$GITHUB_OUTPUT"; else echo "skip=false" >> "$GITHUB_OUTPUT"; fi
+
       - name: Checkout
+        if: steps.guard.outputs.skip != 'true'
         uses: actions/checkout@v4
 
       - name: Setup Node
+        if: steps.guard.outputs.skip != 'true'
         uses: actions/setup-node@v4
         with:
           node-version: 20
 
       - name: Read family_tree/state from Firestore
+        if: steps.guard.outputs.skip != 'true'
         run: node scripts/backup-firestore.mjs
 
       - name: Build tree-snapshot.json from tree_people
+        if: steps.guard.outputs.skip != 'true'
         run: node scripts/build-tree-snapshot.mjs
 
       - name: Commit backup and snapshot if changed
         id: commit
+        if: steps.guard.outputs.skip != 'true'
         run: |
           PATHS="backups/ public/tree-snapshot.json"
           if [ -z "$(git status --porcelain -- $PATHS)" ]; then
@@ -66,7 +87,7 @@ jobs:
 
       # الدفع من GITHUB_TOKEN لا يشغّل النشر تلقائياً، فنطلبه صراحة
       - name: Redeploy site with the new snapshot
-        if: steps.commit.outputs.snapshot_changed == 'true'
+        if: steps.guard.outputs.skip != 'true' && steps.commit.outputs.snapshot_changed == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh workflow run deploy.yml --ref "${GITHUB_REF_NAME}"

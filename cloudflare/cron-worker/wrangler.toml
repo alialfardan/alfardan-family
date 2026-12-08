@@ -1,0 +1,9 @@
+# مُجدول عائلة الفردان (Cloudflare Cron Triggers) — لا أسرار هنا.
+# GH_DISPATCH_TOKEN يُضاف كسر من إعدادات GitHub عند النشر (.github/workflows/deploy-cron-worker.yml).
+name = "alfardan-cron"
+main = "src/index.js"
+compatibility_date = "2024-11-01"
+workers_dev = true
+
+[triggers]
+crons = ["20 8 * * *", "45 3 * * *", "25 */6 * * *"]
