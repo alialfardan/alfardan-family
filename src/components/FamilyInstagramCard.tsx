@@ -42,6 +42,11 @@ function embedUrl(p: InstagramPost): string {
   return `https://www.instagram.com/p/${p.shortcode}/embed/captioned/`;
 }
 
+/** نسخة مختصرة بلا وصف طويل، للعرض الصغير داخل البطاقة */
+function compactEmbedUrl(p: InstagramPost): string {
+  return `https://www.instagram.com/p/${p.shortcode}/embed/`;
+}
+
 function isQuotaError(err: any): boolean {
   const msg = String(err?.message || err || '');
   return err?.code === 'resource-exhausted' || msg.includes('RESOURCE_EXHAUSTED') || msg.toLowerCase().includes('quota');
@@ -200,14 +205,14 @@ const InlinePosts: React.FC<{ posts: InstagramPost[] }> = ({ posts }) => {
   const go = (d: number) => setI((n) => (n + d + posts.length) % posts.length);
   return (
     <div className="mt-3 rounded-3xl border border-slate-200 bg-slate-50/60 overflow-hidden">
-      {post.note && <p className="px-4 pt-3 text-base font-bold text-slate-800 leading-relaxed break-words">{post.note}</p>}
+      {post.note && <p className="px-4 pt-3 text-sm font-bold text-slate-800 leading-relaxed break-words text-center">{post.note}</p>}
       <div className="p-2 flex justify-center">
         <iframe
           key={post.id}
-          src={embedUrl(post)}
+          src={compactEmbedUrl(post)}
           title={post.note || 'منشور إنستغرام'}
           loading="lazy"
-          className="w-full max-w-[480px] h-[560px] sm:h-[640px] rounded-2xl border-0 bg-white"
+          className="w-full max-w-[240px] h-[330px] sm:max-w-[300px] sm:h-[420px] rounded-2xl border-0 bg-white"
           allow="encrypted-media; picture-in-picture; clipboard-write"
           referrerPolicy="strict-origin-when-cross-origin"
         />
