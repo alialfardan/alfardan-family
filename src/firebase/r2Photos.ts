@@ -6,7 +6,7 @@
  */
 import { auth } from './config';
 
-export const PHOTOS_SERVICE_URL = '';
+export const PHOTOS_SERVICE_URL = 'https://alfardan-photos.alward753.workers.dev';
 
 export type R2PhotoKind = 'avatars' | 'graves' | 'archive' | 'notables';
 
