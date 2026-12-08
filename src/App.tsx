@@ -38,6 +38,7 @@ import {
 } from './firebase/treeService';
 import {
   saveAvatarToCloud,
+  uploadAvatarPhoto,
   deleteAvatarFromCloud,
   subscribeToCloudAvatars
 } from './firebase/avatarStore';
@@ -83,6 +84,8 @@ import { CheckCircle2, AlertTriangle } from 'lucide-react';
 import { onAuthStateChanged, signOut } from 'firebase/auth';
 import { auth } from './firebase/config';
 import { setAdminRole, isModeratorMode } from './firebase/role';
+import { isR2Enabled, uploadPhotoToR2 } from './firebase/r2Photos';
+import { R2MigrationPanel, type R2Mapping } from './components/R2MigrationPanel';
 import {
   loadRoleFor,
   subscribeChangesBy,
@@ -1002,8 +1005,7 @@ export default function App() {
         let cloudPhotoValue: string | undefined = undefined;
         if (hasPhoto && data.photo) {
           try {
-            await saveAvatarToCloud(newMemberKey, data.photo);
-            cloudPhotoValue = `cloud:${newMemberKey}?v=${vNow}`;
+            cloudPhotoValue = (await uploadAvatarPhoto(newMemberKey, data.photo, vNow)).value;
             clearFailedAvatarUrl(newMemberKey);
             clearFailedAvatarUrl(cloudPhotoValue);
             clearPhotoDeletedForCloud(newMemberKey);
@@ -1126,8 +1128,7 @@ export default function App() {
           deleteAvatarFromCloud(key).catch(() => {});
         } else if (isNewOrUpdatedPhoto && finalPhoto) {
           try {
-            await saveAvatarToCloud(key, finalPhoto);
-            cloudPhotoValue = `cloud:${key}?v=${vNow}`;
+            cloudPhotoValue = (await uploadAvatarPhoto(key, finalPhoto, vNow)).value;
             clearFailedAvatarUrl(key);
             clearFailedAvatarUrl(cloudPhotoValue);
             clearPhotoDeletedForCloud(key);
@@ -1496,9 +1497,9 @@ export default function App() {
     }
 
     try {
-      await saveAvatarToCloud('grave_' + personKey, dataUrl);
+      const up = await uploadAvatarPhoto('grave_' + personKey, dataUrl, Date.now());
       handleUpdateDeathRecord(personKey, {
-        graveImageUrl: 'cloud:grave_' + personKey + '?v=' + Date.now()
+        graveImageUrl: up.value
       });
     } catch (err: any) {
       const errCode = err?.code || err?.message || 'unknown';
@@ -1720,8 +1721,11 @@ export default function App() {
 
     if (isStaticProductionHost()) {
       let saveResult: 'ok' | 'queued';
+      let cloudPhotoValue: string;
       try {
-        saveResult = await saveAvatarToCloud(key, croppedDataUrl);
+        const up = await uploadAvatarPhoto(key, croppedDataUrl, vNow);
+        saveResult = up.queued ? 'queued' : 'ok';
+        cloudPhotoValue = up.value;
       } catch (err: any) {
         const errCode = err?.code || err?.message || 'unknown';
         const reason =
@@ -1733,7 +1737,6 @@ export default function App() {
         return;
       }
 
-      const cloudPhotoValue = `cloud:${key}?v=${vNow}`;
       clearFailedAvatarUrl(key);
       clearFailedAvatarUrl(cloudPhotoValue);
       clearPhotoDeletedForCloud(key);
@@ -1892,6 +1895,14 @@ export default function App() {
       setIsAuthModalOpen(true);
       return;
     }
+    // R2: الصورة تُرفع ملفاً دائماً أولاً، ويُحفظ رابطها فقط
+    if (isR2Enabled() && typeof data.url === 'string' && data.url.startsWith('data:image/')) {
+      showToast('⏳ جارٍ رفع الصورة…', 'info');
+      uploadPhotoToR2('archive', data.url)
+        .then((url) => handleSaveArchivalPhoto({ ...data, url }))
+        .catch((err: any) => showToast(`فشل رفع الصورة: ${err?.code || err?.message || 'خطأ'}`, 'warning'));
+      return;
+    }
 
     const photoId = data.id || ('arch_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6));
     const existingPhoto = (familyState.archivalPhotos || []).find(p => p.id === photoId);
@@ -1963,7 +1974,7 @@ export default function App() {
   };
 
   // Notable Figures ("أعلام العائلة") Handlers (Admin Only - Instant Cloud & GitHub Sync)
-  const handleSaveNotableFigure = useCallback((figure: NotableFigure) => {
+  const saveNotableFigureNow = useCallback((figure: NotableFigure) => {
     if (!isAuthorized) {
       showToast('إضافة وتعديل أعلام العائلة مخصص للمشرفين والمصرح لهم فقط', 'info');
       setIsAuthModalOpen(true);
@@ -2004,6 +2015,69 @@ export default function App() {
       .catch(() => {});
     showToast(`تم حفظ وتثبيت بيانات «${figure.name}» ومزامنتها في جميع المواقع بنجاح 🌿`);
   }, [isAuthorized, familyState.updatedAt, getMonotonicTimestamp, persistAndSyncImmediately, showToast]);
+
+  // نقل الصور الحالية إلى R2: استبدال الروابط على دفعات (حد الحفظ الواحد 60 شخصاً)
+  const applyR2Migration = useCallback(
+    async (m: R2Mapping, onProgress: (done: number, total: number) => void) => {
+      const changes: Array<(s: FamilyState) => FamilyState> = [];
+      for (const [k, url] of Object.entries(m.photos)) {
+        changes.push((s) => ({ ...s, photos: { ...(s.photos || {}), [k]: url } }));
+      }
+      for (const [k, { from, to }] of Object.entries(m.graves)) {
+        changes.push((s) => {
+          let next = s;
+          const o: any = s.over?.[k];
+          if (o && o.graveImageUrl === from) next = { ...next, over: { ...(next.over || {}), [k]: { ...o, graveImageUrl: to } } };
+          if (k.startsWith('a')) {
+            const id = k.slice(1);
+            if ((next.members || []).some((mm: any) => mm.id === id && mm.graveImageUrl === from)) {
+              next = { ...next, members: next.members.map((mm: any) => (mm.id === id ? { ...mm, graveImageUrl: to } : mm)) };
+            }
+          }
+          return next;
+        });
+      }
+      const archIds = Object.keys(m.archival);
+      const total = changes.length + archIds.length;
+      const BATCH = 40;
+      for (let i = 0; i < changes.length; i += BATCH) {
+        const batch = changes.slice(i, i + BATCH);
+        setFamilyState((prev) => {
+          let next = batch.reduce((s, f) => f(s), prev);
+          next = { ...next, updatedAt: getMonotonicTimestamp(prev) };
+          persistAndSyncImmediately(next, { replacePhotos: true });
+          return next;
+        });
+        onProgress(Math.min(i + BATCH, changes.length), total);
+        await new Promise((r) => setTimeout(r, 3000));
+      }
+      if (archIds.length) {
+        setFamilyState((prev) => {
+          const list = (prev.archivalPhotos || []).map((p) => (m.archival[p.id] ? { ...p, url: m.archival[p.id] } : p));
+          list.forEach((p) => {
+            if (m.archival[p.id]) syncArchivalPhotoToCloud(p).catch(() => {});
+          });
+          const next = { ...prev, archivalPhotos: list, updatedAt: getMonotonicTimestamp(prev) };
+          persistAndSyncImmediately(next);
+          return next;
+        });
+        onProgress(total, total);
+      }
+    },
+    [persistAndSyncImmediately]
+  );
+
+  // R2: صورة العَلَم تُرفع ملفاً دائماً قبل الحفظ
+  const handleSaveNotableFigure = useCallback((figure: NotableFigure) => {
+    if (isAuthorized && isR2Enabled() && typeof figure.photo === 'string' && figure.photo.startsWith('data:image/')) {
+      showToast('⏳ جارٍ رفع الصورة…', 'info');
+      uploadPhotoToR2('notables', figure.photo)
+        .then((url) => saveNotableFigureNow({ ...figure, photo: url }))
+        .catch((err: any) => showToast(`فشل رفع الصورة: ${err?.code || err?.message || 'خطأ'}`, 'warning'));
+      return;
+    }
+    saveNotableFigureNow(figure);
+  }, [isAuthorized, saveNotableFigureNow, showToast]);
 
   const handleDeleteNotableFigure = useCallback((figureId: string) => {
     if (!isAuthorized) {
@@ -3036,6 +3110,11 @@ export default function App() {
           onExport={handleExportBackup}
           onImport={handleImportBackup}
           onResetToDefaults={handleResetToDefaults}
+          extra={
+            adminRole === 'owner' && isR2Enabled() ? (
+              <R2MigrationPanel state={familyState} onApply={applyR2Migration} />
+            ) : null
+          }
         />
       )}
 

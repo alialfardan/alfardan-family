@@ -15,6 +15,8 @@ interface BackupModalProps {
   onExport: () => void;
   onImport: (e: React.ChangeEvent<HTMLInputElement>) => void;
   onResetToDefaults: () => void;
+  /** أقسام إضافية للمشرف العام (مثل نقل الصور إلى R2) */
+  extra?: React.ReactNode;
 }
 
 export const BackupModal: React.FC<BackupModalProps> = ({
@@ -24,6 +26,7 @@ export const BackupModal: React.FC<BackupModalProps> = ({
   onExport,
   onImport,
   onResetToDefaults,
+  extra,
 }) => {
   const [tokenInput, setTokenInput] = useState('');
   const [hasToken, setHasToken] = useState<boolean>(() => {
@@ -205,6 +208,7 @@ export const BackupModal: React.FC<BackupModalProps> = ({
           )}
 
           {onStaticHost && TREE_STORAGE_MODE === 'legacy' && <MigrationPanel />}
+          {extra}
 
           {!onStaticHost && (
           <div className="p-4 bg-gradient-to-br from-slate-900 via-slate-800 to-emerald-950 text-white rounded-2xl border border-emerald-500/30 shadow-lg space-y-3">

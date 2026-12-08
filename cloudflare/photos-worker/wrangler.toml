@@ -1,0 +1,15 @@
+# خدمة صور عائلة الفردان (Cloudflare Worker + R2). لا أسرار هنا:
+# OWNER_UIDS يُضاف كسر من إعدادات GitHub عند النشر (.github/workflows/deploy-photos-worker.yml).
+name = "alfardan-photos"
+main = "src/index.js"
+compatibility_date = "2024-11-01"
+workers_dev = true
+
+[[r2_buckets]]
+binding = "PHOTOS"
+bucket_name = "alfardan-photos"
+
+[vars]
+FIREBASE_PROJECT_ID = "commanding-analyzer-7cbh2"
+FIRESTORE_DATABASE = "ai-studio-35d3e429-b04e-4f33-991d-4c056fd16bd9"
+ALLOWED_ORIGINS = "https://alfardanfamily.com"

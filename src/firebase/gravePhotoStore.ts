@@ -3,6 +3,7 @@ import { isModeratorMode } from './role';
 import { stashAttachment, getGravePreview } from './moderation';
 import { db, isFirestoreQuotaExhausted, tripFirestoreCircuitBreaker } from './config';
 import { loadPhotoManifest, photoUrl } from './photoManifest';
+import { isR2Enabled, uploadPhotoToR2 } from './r2Photos';
 
 /**
  * صور القبور: كل صورة في وثيقة مستقلة داخل grave_photos/{personKey}.
@@ -113,7 +114,7 @@ export function isGraveUploadPending(): boolean {
  * وسيكتمل رفعها تلقائياً حتى لو أُغلقت الصفحة وفُتحت لاحقاً من نفس الجهاز.
  */
 export async function saveGravePhoto(personKey: string, rawDataUrl: string): Promise<{ url: string; queued: boolean }> {
-  if (isFirestoreQuotaExhausted()) throw new Error('تم تجاوز الحصة اليومية، حاول لاحقاً');
+  if (!isR2Enabled() && isFirestoreQuotaExhausted()) throw new Error('تم تجاوز الحصة اليومية، حاول لاحقاً');
   if (pendingGraveWrite) {
     const err: any = new Error('الصورة السابقة ما زالت تُرفع (الاتصال بطيء). انتظر قليلاً ثم حاول مرة أخرى.');
     err.code = 'previous-upload-pending';
@@ -124,6 +125,12 @@ export async function saveGravePhoto(personKey: string, rawDataUrl: string): Pro
     const err: any = new Error('الصورة كبيرة جداً بعد الضغط');
     err.code = 'image-too-large';
     throw err;
+  }
+  if (isR2Enabled()) {
+    // R2: الصورة ملف دائم على Cloudflare، ويُحفظ رابطها فقط في بيانات الشخص
+    // (للمشرف أيضاً: الرابط يدخل في طلبه المعلّق ولا يظهر للزوار قبل الموافقة)
+    const url = await uploadPhotoToR2('graves', dataUrl);
+    return { url, queued: false };
   }
   if (isModeratorMode()) {
     // المشرف: صورة القبر تُرفق بطلبه المعلّق وتُنشر عند موافقة المالك

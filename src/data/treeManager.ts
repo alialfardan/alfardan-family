@@ -278,7 +278,9 @@ export function isValidPhotoEntry(key: string, val: unknown): val is string {
     return false;
   }
   const cutoff = STALE_PHOTO_CUTOFF_BY_KEY[key];
-  if (cutoff && getAvatarUrlVersion(trimmed) <= cutoff) {
+  // صور R2 الجديدة (رابط مشتق من المحتوى) ليست نسخاً قديمة
+  const isR2 = /^https:\/\/[^/]+\/p\/(avatars|graves|archive|notables)\//.test(trimmed);
+  if (cutoff && !isR2 && getAvatarUrlVersion(trimmed) <= cutoff) {
     return false;
   }
   return true;
@@ -1023,7 +1025,7 @@ export function saveStateToStorage(state: FamilyState): void {
     if (state.photos && typeof state.photos === 'object') {
       for (const [k, v] of Object.entries(state.photos)) {
         if (typeof v === 'string') {
-          if (v === '' || v.startsWith('/avatars/') || v.startsWith('cloud:')) {
+          if (v === '' || v.startsWith('/avatars/') || v.startsWith('cloud:') || v.startsWith('https://')) {
             compactPhotos[k] = v;
           } else if (v.startsWith('data:image/') && v.length < 150000) {
             compactPhotos[k] = v;

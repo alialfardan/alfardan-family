@@ -1,6 +1,20 @@
 import { doc, setDoc, onSnapshot, query, collection, where } from 'firebase/firestore';
 import { db, isFirestoreQuotaExhausted, tripFirestoreCircuitBreaker } from './config';
 import { loadPhotoManifest, photoUrl } from './photoManifest';
+import { isR2Enabled, uploadPhotoToR2 } from './r2Photos';
+
+/**
+ * يرفع الصورة الشخصية ويعيد القيمة التي تُحفظ في بيانات الشخص:
+ * مع R2 رابط الصورة الدائم، وإلا الطريقة القديمة cloud:key?v=.
+ */
+export async function uploadAvatarPhoto(key: string, dataUrl: string, v: number): Promise<{ value: string; queued: boolean }> {
+  if (isR2Enabled()) {
+    const url = await uploadPhotoToR2(key.startsWith('grave_') ? 'graves' : 'avatars', dataUrl);
+    return { value: url, queued: false };
+  }
+  const r = await saveAvatarToCloud(key, dataUrl);
+  return { value: `cloud:${key}?v=${v}`, queued: r === 'queued' };
+}
 import { subscribeCollectionDelta } from './deltaSync';
 import { isModeratorMode } from './role';
 import { stashAttachment } from './moderation';
