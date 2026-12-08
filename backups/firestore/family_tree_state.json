@@ -1,6 +1,6 @@
 {
  "source": "firestore:ai-studio-35d3e429-b04e-4f33-991d-4c056fd16bd9/family_tree/state",
- "firestoreUpdateTime": "2026-12-07T11:11:11.815388Z",
+ "firestoreUpdateTime": "2026-12-07T12:04:38.983227Z",
  "summary": {
   "members": 913,
   "photos": 341,
@@ -17326,7 +17326,7 @@
    "o100": "/avatars/o100.jpg?v=1794316640657",
    "o1002": "/avatars/o1002.jpg?v=1794316640657",
    "o1003": "/avatars/o1003.jpg?v=1794316640657",
-   "o1004": "",
+   "o1004": "cloud:o1004?v=1796598594387",
    "o1005": "/avatars/o1005.jpg?v=1794316640657",
    "o1006": "/avatars/o1006.jpg?v=1794316640657",
    "o1007": "/avatars/o1007.jpg?v=1795724377234",
@@ -20381,6 +20381,6 @@
     }
    ]
   },
-  "updatedAt": 1796573563277
+  "updatedAt": 1796598614420
  }
 }
