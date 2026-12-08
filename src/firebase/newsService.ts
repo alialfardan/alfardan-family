@@ -1,6 +1,4 @@
 import { doc, onSnapshot, setDoc } from 'firebase/firestore';
-import { isModeratorMode } from './role';
-import { stashAttachment } from './moderation';
 import { db, isFirestoreQuotaExhausted, tripFirestoreCircuitBreaker } from './config';
 
 /**
@@ -138,14 +136,7 @@ export async function saveFamilyNews(items: FamilyNewsItem[]): Promise<void> {
     throw new Error('تم تجاوز حصة القراءة/الكتابة اليومية، حاول لاحقاً');
   }
   const clean = sortNews(items.map(sanitizeItem).filter(Boolean) as FamilyNewsItem[]).slice(0, NEWS_MAX_ITEMS);
-  if (isModeratorMode()) {
-    // المشرف: يُرسل للمراجعة ويظهر له وحده حتى الموافقة
-    stashAttachment({ collection: 'settings', key: 'familyNews', op: 'set', data: { items: clean }, before: lastItems });
-    lastItems = clean;
-    loaded = true;
-    emit();
-    return;
-  }
+  // الأخبار يكتبها المشرفون مباشرة بلا موافقة (قرار المالك)
   try {
     await setDoc(NEWS_DOC, { items: clean, updatedAt: Date.now() });
     // تحديث فوري محلي (المستمع سيؤكده لاحقاً)

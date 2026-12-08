@@ -1,5 +1,4 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { isModeratorMode } from '../firebase/role';
 import { createPortal } from 'react-dom';
 import {
   Megaphone, Baby, Flower2, PlayCircle, Sparkles, Newspaper, Pin, Lock, Globe,
@@ -219,7 +218,7 @@ const NewsAdmin: React.FC<{ items: FamilyNewsItem[]; onClose: () => void }> = ({
     setMessage(null);
     try {
       await saveFamilyNews(next);
-      setMessage({ text: isModeratorMode() ? '📨 أُرسل للمراجعة — يظهر للجميع بعد موافقة المشرف العام' : okText, ok: true });
+      setMessage({ text: okText, ok: true });
       return true;
     } catch (err: any) {
       setMessage({ text: `تعذّر الحفظ: ${err?.code || err?.message || 'خطأ غير معروف'}`, ok: false });
