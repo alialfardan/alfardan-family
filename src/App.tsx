@@ -85,6 +85,7 @@ import { onAuthStateChanged, signOut } from 'firebase/auth';
 import { auth } from './firebase/config';
 import { setAdminRole, isModeratorMode } from './firebase/role';
 import { isR2Enabled, uploadPhotoToR2 } from './firebase/r2Photos';
+import { setNotifyNameResolver } from './firebase/moderatorNotify';
 import { R2MigrationPanel, type R2Mapping } from './components/R2MigrationPanel';
 import {
   loadRoleFor,
@@ -529,6 +530,10 @@ export default function App() {
       photos: resolvedPhotos
     });
   }, [familyState, cloudAvatars, avatarPreviews]);
+  // أسماء الأشخاص لإشعار تيليغرام بطلبات المشرفين
+  useEffect(() => {
+    setNotifyNameResolver((k) => registry.people.get(k)?.name || null);
+  }, [registry]);
 
   // Primary founding Fardan (son of Abdulhussain ot2, father of Mohammad o4 & Hussain o15)
   const mainFardanKey = useMemo(() => {

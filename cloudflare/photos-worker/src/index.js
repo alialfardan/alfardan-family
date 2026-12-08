@@ -5,6 +5,7 @@
  *   - الترويسة Authorization: Bearer <رمز دخول Firebase للمشرف>
  *   - الجسم: الصورة نفسها (image/jpeg أو png أو webp)، والترويسة X-Photo-Kind: avatars|graves|archive|notables
  *   - الرد: { ok: true, url }
+ * POST /notify   إشعار المالك في تيليغرام بطلب مراجعة جديد (مشرف فعّال فقط)
  * GET /p/<kind>/<hash>.<ext>   عرض الصورة (عامة، مع تخزين طويل لأن الاسم مشتق من محتواها)
  *
  * لا أسرار في هذا الملف: المفتاح الوحيد هو ربط حاوية R2 داخل Cloudflare (PHOTOS).
@@ -129,6 +130,51 @@ async function handleUpload(req, env, c) {
   return json({ ok: true, url }, 200, c.headers);
 }
 
+// ===== إشعار المالك في تيليغرام عند طلب مراجعة من مشرف =====
+const notifyLog = new Map(); // uid ← أوقات الإرسال (حد بسيط داخل هذه النسخة من الخدمة)
+const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+async function handleNotify(req, env, c) {
+  if (!c.allowed) return json({ ok: false, message: 'forbidden-origin' }, 403, c.headers);
+  if (!env.TELEGRAM_BOT_TOKEN || !env.TELEGRAM_CHAT_ID) return json({ ok: false, message: 'not-configured' }, 503, c.headers);
+  const auth = req.headers.get('Authorization') || '';
+  const token = auth.startsWith('Bearer ') ? auth.slice(7) : '';
+  let uid;
+  try {
+    uid = await verifyIdToken(token, env);
+  } catch {
+    return json({ ok: false, message: 'bad-token' }, 401, c.headers);
+  }
+  const role = await isAllowedUploader(uid, token, env);
+  if (role !== 'moderator') return json({ ok: false, message: 'not-moderator' }, 403, c.headers);
+
+  const now = Date.now();
+  const recent = (notifyLog.get(uid) || []).filter((t) => now - t < 3600_000);
+  if (recent.length >= 30) return json({ ok: false, message: 'rate-limited' }, 429, c.headers);
+  recent.push(now);
+  notifyLog.set(uid, recent);
+
+  let body;
+  try {
+    body = await req.json();
+  } catch {
+    return json({ ok: false, message: 'bad-body' }, 400, c.headers);
+  }
+  const name = String(body?.name || 'مشرف').slice(0, 60);
+  const count = Math.max(1, Math.min(500, Number(body?.count) || 1));
+  const lines = (Array.isArray(body?.lines) ? body.lines : []).slice(0, 12).map((l) => '• ' + esc(String(l).slice(0, 140)));
+  const text =
+    `📥 <b>${esc(name)}</b> أرسل ${count === 1 ? 'طلب تعديل' : `${count} طلبات تعديل`} للمراجعة\n\n` +
+    (lines.length ? lines.join('\n') + (Number(body?.more) > 0 ? `\n… و${Number(body.more)} غيرها` : '') + '\n\n' : '') +
+    `<a href="https://alfardanfamily.com">افتح المراجعات في الموقع</a>`;
+  const r = await fetch(`${env.TELEGRAM_API || 'https://api.telegram.org'}/bot${env.TELEGRAM_BOT_TOKEN}/sendMessage`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ chat_id: env.TELEGRAM_CHAT_ID, text, parse_mode: 'HTML', disable_web_page_preview: true })
+  });
+  return json({ ok: r.ok }, r.ok ? 200 : 502, c.headers);
+}
+
 async function handleGet(req, env, ctx, path) {
   const key = path.slice(3); // بعد /p/
   if (!/^(avatars|graves|archive|notables)\/[a-f0-9]{32}\.(jpg|png|webp)$/.test(key)) return new Response('not found', { status: 404 });
@@ -157,6 +203,13 @@ export default {
     if (req.method === 'POST' && url.pathname === '/upload') {
       try {
         return await handleUpload(req, env, c);
+      } catch (e) {
+        return json({ ok: false, message: 'error' }, 500, c.headers);
+      }
+    }
+    if (req.method === 'POST' && url.pathname === '/notify') {
+      try {
+        return await handleNotify(req, env, c);
       } catch (e) {
         return json({ ok: false, message: 'error' }, 500, c.headers);
       }

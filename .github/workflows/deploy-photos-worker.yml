@@ -5,6 +5,7 @@ name: Deploy photos worker
 #   CLOUDFLARE_API_TOKEN   مفتاح Cloudflare بصلاحية Workers Scripts و R2 (تحرير)
 #   CLOUDFLARE_ACCOUNT_ID  رقم حساب Cloudflare
 #   PHOTOS_OWNER_UIDS      معرّف (UID) المشرف العام في Firebase
+#   TELEGRAM_BOT_TOKEN و TELEGRAM_CHAT_ID  لإشعار المالك بطلبات المشرفين (/notify)
 on:
   push:
     branches: [main]
@@ -38,5 +39,9 @@ jobs:
           workingDirectory: cloudflare/photos-worker
           secrets: |
             OWNER_UIDS
+            TELEGRAM_BOT_TOKEN
+            TELEGRAM_CHAT_ID
         env:
           OWNER_UIDS: ${{ secrets.PHOTOS_OWNER_UIDS }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
