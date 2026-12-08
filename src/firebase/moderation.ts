@@ -22,6 +22,7 @@ import {
 } from 'firebase/firestore';
 import { db } from './config';
 import { getAdminRole } from './role';
+import { queueModeratorNotification, summarizeRequest } from './moderatorNotify';
 import type { PersonDoc, PersonRecord, MetaDoc, MetaRecord } from './peopleCodec';
 
 export const PENDING_COLLECTION = 'pending_changes';
@@ -187,6 +188,11 @@ export async function submitPendingChange(input: {
     throw err;
   }
   const ref = await addDoc(PENDING_COL, stripUndefined(payload));
+  try {
+    queueModeratorNotification(summarizeRequest(input.people, input.attachments || []));
+  } catch {
+    /* الإشعار تكميلي */
+  }
   submittedListeners.forEach((fn) => {
     try {
       fn(ref.id);
