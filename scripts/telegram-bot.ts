@@ -196,6 +196,8 @@ async function report() {
     const l = fb.value.last24;
     lines.push(`آخر 24 ساعة: قراءة ${n(l.reads)} · كتابة ${n(l.writes)}${l.deletes ? ` · حذف ${n(l.deletes)}` : ''}`);
     if (pr >= 70 || pw >= 70) lines.push('⚠️ <b>الاستهلاك تجاوز 70% من الحصة اليومية</b>');
+  } else if (/billing/i.test(String((fb.reason as any)?.message))) {
+    lines.push('▫️ أرقام الاستهلاك تحتاج ربط حساب فوترة في Google (بلا رسوم ضمن الحد المجاني) — لم يُفعَّل');
   } else lines.push(na(fb));
 
   // ===== المشرفون =====

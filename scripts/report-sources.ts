@@ -202,8 +202,8 @@ export async function cloudflare(): Promise<CloudflareReport> {
   const data = await cfGraphQL(
     `query($a:String!,$m:Time!,$d:Time!,$e:Time!){viewer{accounts(filter:{accountTag:$a}){
       ops: r2OperationsAdaptiveGroups(limit:100,filter:{datetime_geq:$m,datetime_leq:$e}){sum{requests} dimensions{actionType}}
-      st: r2StorageAdaptiveGroups(limit:1,filter:{datetime_geq:$d,datetime_leq:$e},orderBy:[datetime_DESC]){max{objectCount payloadSize metadataSize}}
-      st0: r2StorageAdaptiveGroups(limit:1,filter:{datetime_geq:$d,datetime_leq:$e},orderBy:[datetime_ASC]){max{objectCount}}
+      st: r2StorageAdaptiveGroups(limit:1,filter:{datetime_geq:$d,datetime_leq:$e},orderBy:[datetime_DESC]){max{objectCount payloadSize metadataSize} dimensions{datetime}}
+      st0: r2StorageAdaptiveGroups(limit:1,filter:{datetime_geq:$d,datetime_leq:$e},orderBy:[datetime_ASC]){max{objectCount} dimensions{datetime}}
       w: workersInvocationsAdaptive(limit:50,filter:{datetime_geq:$d,datetime_leq:$e}){sum{requests errors} dimensions{scriptName}}
     }}}`,
     { a: account, m: monthStart.toISOString(), d: dayAgo.toISOString(), e: now.toISOString() }
@@ -226,10 +226,38 @@ export async function cloudflare(): Promise<CloudflareReport> {
     w.errors += g.sum.errors;
     workers.set(n, w);
   }
+  // العدد والحجم الدقيقان من قائمة الملفات نفسها (إحصاءات التخزين في GraphQL تتأخر ساعات)
+  let objects = Number(st.objectCount || 0);
+  let bytes = Number(st.payloadSize || 0) + Number(st.metadataSize || 0);
+  let newObjects24 = Math.max(0, objects - Number(acc.st0?.[0]?.max?.objectCount || 0));
+  try {
+    let cursor = '';
+    let o = 0, b = 0, fresh = 0;
+    for (let page = 0; page < 50; page++) {
+      const r = await fetch(
+        `https://api.cloudflare.com/client/v4/accounts/${account}/r2/buckets/alfardan-photos/objects?per_page=1000${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`,
+        { headers: { Authorization: `Bearer ${CF}` } }
+      );
+      const j: any = await r.json();
+      if (!j.success) throw new Error(j.errors?.[0]?.message || `HTTP ${r.status}`);
+      for (const x of j.result || []) {
+        o++;
+        b += Number(x.size || 0);
+        if (Date.parse(x.last_modified) >= now.getTime() - DAY) fresh++;
+      }
+      cursor = j.result_info?.cursor || '';
+      if (!j.result_info?.is_truncated || !cursor) break;
+    }
+    objects = o;
+    bytes = b;
+    newObjects24 = fresh;
+  } catch {
+    /* نكتفي بأرقام GraphQL */
+  }
   return {
-    objects: Number(st.objectCount || 0),
-    bytes: Number(st.payloadSize || 0) + Number(st.metadataSize || 0),
-    newObjects24: Math.max(0, Number(st.objectCount || 0) - Number(acc.st0?.[0]?.max?.objectCount || 0)),
+    objects,
+    bytes,
+    newObjects24,
     classA,
     classB,
     workers: [...workers.values()].sort((a, b) => b.requests - a.requests)
