@@ -11,7 +11,7 @@
  *   alert   تنبيه فشل إجراء (WORKFLOW_NAME و RUN_URL و CONCLUSION في البيئة).
  *   chatid  يرد على آخر من أرسل /start للبوت برقم محادثته (لا يطبعه في السجل العام).
  *
- * لا يقرأ Firestore: إحصاءات الشجرة من public/tree-snapshot.json الذي يُبنى كل ليلة.
+ * إحصاءات الشجرة من public/tree-snapshot.json؛ واستهلاك Firebase والمشرفين وR2 وGitHub من report-sources.ts (قراءة فقط).
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -29,6 +29,7 @@ import {
   type AnniversaryInfo
 } from '../src/utils/hijri';
 import type { ProcessedPerson } from '../src/types/family';
+import { LIMITS, firebaseUsage, moderation, changedPeople, cloudflare, github, pct, fmtBytes } from './report-sources';
 
 const SITE = 'https://alfardanfamily.com';
 const TOKEN = process.env.TELEGRAM_BOT_TOKEN || '';
@@ -86,6 +87,19 @@ async function siteHealth() {
   const [home, snap] = await Promise.all([checkUrl(SITE + '/'), checkUrl(SITE + '/tree-snapshot.json')]);
   return { home, snap, ok: home.ok && snap.ok };
 }
+
+const PHOTOS_SERVICE = 'https://alfardan-photos.alward753.workers.dev';
+const VOICE_SERVICE = 'https://alfardan-voice.alward753.workers.dev';
+
+/** خدمات الصور والصوت: أي رد من الخادم (حتى 404) يعني أنها تعمل؛ العطل = لا اتصال أو خطأ 5xx. */
+async function serviceUp(url: string) {
+  const r = await checkUrl(url);
+  return { ...r, ok: typeof r.status === 'number' && r.status < 500 };
+}
+
+const n = (x: number) => x.toLocaleString('en-US');
+const bar = (p: number) => (p >= 90 ? '🔴' : p >= 70 ? '🟠' : p >= 40 ? '🟡' : '🟢');
+const bhTime = (d: Date) => d.toLocaleString('ar-BH-u-nu-latn', { timeZone: 'Asia/Bahrain', hour: 'numeric', minute: '2-digit' });
 
 // ===== حالة إجراءات GitHub =====
 async function lastRun(file: string): Promise<{ conclusion: string; status: string; at: string; url: string } | null> {
@@ -160,8 +174,90 @@ async function report() {
       ? `✅ يعمل (${health.home.ms} ملّي ثانية)`
       : `❌ مشكلة: الصفحة ${esc(health.home.status)} · ملف الشجرة ${esc(health.snap.status)}`
   );
+  const [photosSvc, voiceSvc] = await Promise.all([serviceUp(PHOTOS_SERVICE + '/'), serviceUp(VOICE_SERVICE + '/')]);
+  lines.push(`${photosSvc.ok ? '✅' : '❌'} خدمة الصور (R2): ${photosSvc.ok ? `تعمل (${photosSvc.ms} ملّي ثانية)` : esc(photosSvc.status)}`);
+  lines.push(`${voiceSvc.ok ? '✅' : '❌'} المستشار الصوتي: ${voiceSvc.ok ? `يعمل (${voiceSvc.ms} ملّي ثانية)` : esc(voiceSvc.status)}`);
   lines.push(runLine('آخر نشر', deploy));
   lines.push(runLine('النسخة الاحتياطية الليلية', backup));
+
+  const [fb, mod, changed, cf, gh] = await Promise.allSettled([firebaseUsage(), moderation(), changedPeople(), cloudflare(), github()]);
+  const na = (r: PromiseSettledResult<unknown>) => `▫️ غير متاح الآن${r.status === 'rejected' ? ` (${esc(String((r.reason as any)?.message || r.reason).slice(0, 80))})` : ''}`;
+
+  // ===== Firebase =====
+  lines.push('');
+  lines.push('<b>🔥 Firebase</b>');
+  if (fb.status === 'fulfilled') {
+    const t = fb.value.today;
+    const pr = pct(t.reads, LIMITS.fsReads), pw = pct(t.writes, LIMITS.fsWrites);
+    lines.push(`منذ تجديد الحصة (${esc(bhTime(t.since))}):`);
+    lines.push(`${bar(pr)} قراءة ${n(t.reads)} من ${n(LIMITS.fsReads)} (${pr}%)`);
+    lines.push(`${bar(pw)} كتابة ${n(t.writes)} من ${n(LIMITS.fsWrites)} (${pw}%)`);
+    if (t.deletes) lines.push(`🗑️ حذف ${n(t.deletes)}`);
+    const l = fb.value.last24;
+    lines.push(`آخر 24 ساعة: قراءة ${n(l.reads)} · كتابة ${n(l.writes)}${l.deletes ? ` · حذف ${n(l.deletes)}` : ''}`);
+    if (pr >= 70 || pw >= 70) lines.push('⚠️ <b>الاستهلاك تجاوز 70% من الحصة اليومية</b>');
+  } else lines.push(na(fb));
+
+  // ===== المشرفون =====
+  lines.push('');
+  lines.push('<b>🛡️ المشرفون (آخر 24 ساعة)</b>');
+  if (mod.status === 'fulfilled') {
+    const m = mod.value;
+    if (!m.byModerator.length) lines.push('لا يوجد مشرفون');
+    for (const x of m.byModerator) {
+      const parts = [`طلبات ${x.submitted}`];
+      if (x.people) parts.push(`أشخاص ${x.people}`);
+      if (x.approved) parts.push(`✅ قُبل ${x.approved}`);
+      if (x.rejected) parts.push(`❌ رُفض ${x.rejected}`);
+      if (x.withdrawn) parts.push(`↩️ سُحب ${x.withdrawn}`);
+      if (x.pendingNow) parts.push(`⏳ ينتظر ${x.pendingNow}`);
+      lines.push(`👤 ${esc(x.name)}: ${parts.join(' · ')}`);
+    }
+    lines.push(
+      m.pendingTotal
+        ? `⏳ <b>${m.pendingTotal} طلب ينتظر مراجعتك</b>${m.oldestPendingHours !== null ? ` (أقدمها منذ ${m.oldestPendingHours} ساعة)` : ''}`
+        : '✓ لا طلبات معلّقة'
+    );
+    lines.push('ℹ️ الأخبار وإنستغرام يعدّلها المشرفان مباشرة ولا تظهر هنا');
+  } else lines.push(na(mod));
+
+  // ===== R2 و Cloudflare =====
+  lines.push('');
+  lines.push('<b>☁️ الصور (Cloudflare R2)</b>');
+  if (cf.status === 'fulfilled') {
+    const c = cf.value;
+    const ps = pct(c.bytes, LIMITS.r2StorageBytes);
+    lines.push(`${bar(ps)} ${n(c.objects)} ملف · ${esc(fmtBytes(c.bytes))} من 10 غيغابايت (${ps}%)`);
+    if (c.newObjects24) lines.push(`➕ صور جديدة خلال 24 ساعة: ${n(c.newObjects24)}`);
+    lines.push(`هذا الشهر: رفع وعمليات ${n(c.classA)} من مليون · قراءة ${n(c.classB)} من 10 ملايين`);
+    const totalReq = c.workers.reduce((a, w) => a + w.requests, 0);
+    const pq = pct(totalReq, LIMITS.workerRequests);
+    lines.push(`${bar(pq)} طلبات الخدمات اليوم ${n(totalReq)} من ${n(LIMITS.workerRequests)}`);
+    for (const w of c.workers) lines.push(`   • ${esc(w.name)}: ${n(w.requests)}${w.errors ? ` (أخطاء ${n(w.errors)})` : ''}`);
+  } else lines.push(na(cf));
+
+  // ===== GitHub =====
+  lines.push('');
+  lines.push('<b>🐙 GitHub (آخر 24 ساعة)</b>');
+  if (gh.status === 'fulfilled') {
+    const g = gh.value;
+    const ok = g.byWorkflow.reduce((a, w) => a + w.ok, 0);
+    lines.push(`${g.failed.length ? '⚠️' : '✅'} ${ok} عملية ناجحة · ${g.failed.length} فاشلة · نشر الموقع ${g.deploys} مرة`);
+    for (const w of g.byWorkflow.slice(0, 8)) lines.push(`   • ${esc(w.name)}: ${w.ok}${w.fail ? ` ✅ · ${w.fail} ❌` : ' ✅'}`);
+    for (const f of g.failed.slice(0, 3)) lines.push(`   ❌ <a href="${f.url}">${esc(f.name)}</a>`);
+  } else lines.push(na(gh));
+
+  // ===== تغييرات الشجرة =====
+  lines.push('');
+  lines.push('<b>✏️ تغييرات الشجرة (آخر 24 ساعة)</b>');
+  if (changed.status === 'fulfilled') {
+    const keys = changed.value;
+    if (!keys.length) lines.push('لا تغييرات');
+    else {
+      const names = keys.map((k) => reg.people.get(k)).filter(Boolean).map((p) => lineage(p!, reg));
+      lines.push(`${keys.length} شخصاً: ${esc(names.slice(0, 12).join('، '))}${keys.length > 12 ? ` … و${keys.length - 12} غيرهم` : ''}`);
+    }
+  } else lines.push(na(changed));
   const snapAgeH = generatedAt ? Math.round((Date.now() - Date.parse(generatedAt)) / 3600000) : null;
   if (snapAgeH !== null && snapAgeH > 30) lines.push(`⚠️ ملف الشجرة اليومي قديم (${snapAgeH} ساعة)`);
   lines.push('');

@@ -4,7 +4,9 @@ run-name: "Telegram ${{ github.event_name == 'workflow_dispatch' && inputs.mode 
 # بوت تيليغرام للمراقبة (قراءة فقط): تقرير صباحي، فحص الموقع كل 6 ساعات، وتنبيه عند فشل النشر أو النسخة الاحتياطية.
 # الأسرار تُضاف من GitHub ← Settings ← Secrets and variables ← Actions:
 #   TELEGRAM_BOT_TOKEN و TELEGRAM_CHAT_ID
-# لا يقرأ Firestore ولا يكتب في المستودع.
+# التقرير المفصّل يقرأ (قراءة فقط) استهلاك Firebase وطلبات المشرفين عبر حساب الخدمة site-reporter
+# بلا أي مفتاح، وإحصاءات R2 من Cloudflare (CLOUDFLARE_READ_TOKEN إن وُجد، وإلا CLOUDFLARE_API_TOKEN).
+# لا يكتب في البيانات ولا في المستودع.
 
 on:
   schedule:
@@ -31,6 +33,7 @@ on:
 permissions:
   contents: read
   actions: read
+  id-token: write # دخول Google بلا مفاتيح (Workload Identity) لحساب القراءة site-reporter
 
 concurrency:
   group: telegram-bot-${{ github.event_name }}
@@ -79,9 +82,23 @@ jobs:
           TODAY=$(date -u +%Y-%m-%d)
           N=$(gh api "repos/${GITHUB_REPOSITORY}/actions/workflows/telegram-bot.yml/runs?status=success&created=>=${TODAY}&per_page=50" --jq "[.workflow_runs[] | select(.id != ${GITHUB_RUN_ID} and .display_title == \"Telegram report\")] | length")
           if [ "$N" -gt 0 ]; then echo "تقرير اليوم أُرسل — لا تكرار"; echo "skip=true" >> "$GITHUB_OUTPUT"; else echo "skip=false" >> "$GITHUB_OUTPUT"; fi
+      - name: Google sign-in (read-only, keyless)
+        id: gcp
+        if: steps.guard.outputs.skip != 'true' && (github.event_name == 'workflow_dispatch' && inputs.mode == 'report' || github.event.schedule == '43 3 * * *')
+        continue-on-error: true
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: projects/1034025998907/locations/global/workloadIdentityPools/github/providers/alfardan-repo
+          service_account: site-reporter@alfardan-family.iam.gserviceaccount.com
+          token_format: access_token
+          create_credentials_file: false
       - name: Run bot
         if: steps.guard.outputs.skip != 'true'
         env:
+          GCP_TOKEN: ${{ steps.gcp.outputs.access_token }}
+          CLOUDFLARE_READ_TOKEN: ${{ secrets.CLOUDFLARE_READ_TOKEN }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           GITHUB_TOKEN: ${{ github.token }}
