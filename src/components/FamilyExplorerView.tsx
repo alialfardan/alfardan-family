@@ -381,111 +381,8 @@ export const FamilyExplorerView: React.FC<FamilyExplorerViewProps> = ({
     );
   };
 
-  // If in Home Mode: Show the Family Logo, Grandfather portal, and Major Branches
-  if (isHome) {
-    return (
-      <div className="min-h-full bg-gradient-to-b from-[#f8f9f6] via-[#f4f6f1] to-[#eef2ec] text-slate-800 font-['Readex_Pro',sans-serif] pb-24">
-        {renderFamilyPasswordModal()}
-
-        {/* Hero Section with Official Logo */}
-        <div className="relative pt-6 sm:pt-8 pb-8 sm:pb-10 px-3 sm:px-4 text-center z-30">
-          <div className="max-w-2xl mx-auto space-y-4">
-            {/* Logo with Golden Glow */}
-            <div className="relative inline-block mx-auto group">
-              <div className="w-32 h-32 sm:w-44 sm:h-44 mx-auto rounded-full p-1.5 bg-gradient-to-tr from-amber-400 via-amber-200 to-amber-500 shadow-2xl transition-transform duration-300 group-hover:scale-105">
-                <div className="w-full h-full rounded-full overflow-hidden bg-white p-1">
-                  <img
-                    src="/fardan-logo.jpg"
-                    alt="شعار عائلة الفردان"
-                    className="w-full h-full object-cover rounded-full"
-                  />
-                </div>
-              </div>
-              <div className="absolute -bottom-2 right-1/2 translate-x-1/2 bg-amber-700 text-white text-[11px] font-bold px-3 py-0.5 rounded-full shadow-md whitespace-nowrap">
-                الوثيقة المعتمدة
-              </div>
-            </div>
-
-            <h1 className="text-2xl sm:text-4xl font-extrabold font-['Alexandria'] text-slate-900 tracking-tight pt-2">
-              شجرة عائلة الفردان
-            </h1>
-
-            <p className="text-sm sm:text-lg font-bold font-['Alexandria'] text-emerald-800 tracking-wide text-center -mt-1">
-              كرزكان - البحرين
-            </p>
-
-            <p className="text-xs sm:text-base text-slate-600 max-w-lg mx-auto leading-relaxed px-2">
-              موثقة ومحققة عبر الأجيال ابتداءً من الجد الأكبر <strong>الشيخ علي</strong>
-            </p>
-
-            {/* Registered Members & Generations Counter */}
-            <div className="flex flex-wrap items-center justify-center gap-2 pt-1 text-xs text-slate-600">
-              <span className="px-3.5 py-1.5 bg-white border border-slate-200 rounded-full font-bold shadow-2xs">
-                {registry.stats.totalCount} فرداً مسجلاً
-              </span>
-              <span className="px-3.5 py-1.5 bg-white border border-slate-200 rounded-full font-bold shadow-2xs">
-                {registry.stats.totalGenerations} أجيال متعاقبة
-              </span>
-            </div>
-
-            {/* Centered Family Privacy Mode Guidance & Button («أنا من العائلة 🔒» / «أنا من العائلة 🔓 - وضع العائلة مفعل»)
-                Positioned directly under the Registered Members counter and directly above the Search box */}
-            {privacyModeEnabled && (
-              <div className="pt-2 pb-1 space-y-3 px-2">
-                {!isFamilyMember && (
-                  <div className="max-w-xl mx-auto bg-white/85 backdrop-blur-xs border border-amber-200/80 rounded-2xl px-4 py-3 shadow-2xs text-center">
-                    <p className="text-xs sm:text-sm text-slate-700 leading-relaxed font-medium">
-                      <span className="font-bold text-amber-900">لأفراد عائلة الفردان:</span>{' '}
-                      لإظهار كافة التفاصيل (الأمهات، الزوجات، والبنات)، اضغط على زر &quot;أنا من العائلة&quot; أدناه وأدخل الرمز السري. (للحصول على الرمز السري يُرجى التواصل عبر الواتساب في{' '}
-                      <button
-                        type="button"
-                        onClick={() => onOpenContact?.()}
-                        className="font-bold text-emerald-800 hover:text-emerald-950 underline decoration-emerald-600/80 underline-offset-4 transition-colors cursor-pointer"
-                      >
-                        قسم التواصل
-                      </button>
-                      ).
-                    </p>
-                  </div>
-                )}
-
-                <div className="flex justify-center">
-                  {isFamilyMember ? (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setFamilyPassError('');
-                        setIsFamilyPassModalOpen(true);
-                      }}
-                      className="w-full sm:w-auto max-w-md inline-flex items-center justify-center gap-2.5 px-6 sm:px-8 py-3 sm:py-3.5 bg-gradient-to-r from-emerald-600 via-emerald-700 to-emerald-800 hover:from-emerald-700 hover:via-emerald-800 hover:to-emerald-900 text-white border-2 border-emerald-300/90 ring-4 ring-emerald-500/20 rounded-2xl text-sm sm:text-base font-extrabold font-['Alexandria'] shadow-lg shadow-emerald-700/25 hover:shadow-xl transition-all transform hover:-translate-y-0.5 active:scale-95 cursor-pointer"
-                      title="وضع العائلة مفعل حالياً — اضغط لقفل الوضع والعودة لوضع الزوار"
-                    >
-                      <Unlock className="w-5 h-5 text-emerald-100 flex-shrink-0" />
-                      <span>أنا من العائلة 🔓 - وضع العائلة مفعل</span>
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setFamilyPassError('');
-                        setFamilyPassInput('');
-                        setIsFamilyPassModalOpen(true);
-                      }}
-                      className="w-full sm:w-auto max-w-xs sm:max-w-md inline-flex items-center justify-center gap-2.5 px-7 sm:px-9 py-3 sm:py-3.5 bg-gradient-to-r from-amber-500 via-amber-600 to-amber-700 hover:from-amber-600 hover:via-amber-700 hover:to-amber-800 text-white border-2 border-amber-300/90 ring-4 ring-amber-400/25 rounded-2xl text-sm sm:text-base font-extrabold font-['Alexandria'] shadow-lg shadow-amber-600/25 hover:shadow-xl hover:shadow-amber-600/35 transition-all transform hover:-translate-y-0.5 active:scale-95 cursor-pointer"
-                      title="أدخل الرمز السري لأفراد العائلة لعرض الشجرة العائلية الكاملة"
-                    >
-                      <Lock className="w-5 h-5 text-amber-100 flex-shrink-0" />
-                      <span>أنا من العائلة 🔒</span>
-                    </button>
-                  )}
-                </div>
-              </div>
-            )}
-
-            {/* Mobile PWA Install Button directly under the 'أنا من العائلة' button */}
-            <InstallAppButton />
-
-            {/* Prominent Search Bar directly under the 'أنا من العائلة' button */}
+  // أجزاء مشتركة بين التصميم الحالي والتصميم الجديد (المعاينة)
+  const heroSearch = (
             <div ref={heroSearchRef} className="pt-2 max-w-xl mx-auto w-full relative z-50 text-right">
               <div className="relative shadow-md hover:shadow-lg rounded-2xl bg-white border border-slate-200 hover:border-emerald-600 focus-within:border-emerald-700 focus-within:ring-4 focus-within:ring-emerald-600/15 transition-all">
                 <Search className="w-5 h-5 absolute right-4 top-3.5 text-emerald-700 pointer-events-none" />
@@ -607,63 +504,10 @@ export const FamilyExplorerView: React.FC<FamilyExplorerViewProps> = ({
                 </div>
               )}
             </div>
+  );
 
-            {/* Family news: a calm rotating card (admin manages it) */}
-            <div className="pt-3">
-              <FamilyNewsCard
-                isAuthorized={isAuthorized}
-                isPrivacyRestricted={isPrivacyRestricted}
-                onRequestUnlock={() => setIsFamilyPassModalOpen(true)}
-              />
-            </div>
-
-            {/* Family Instagram account + selected posts (under the news, above the two big buttons) */}
-            <div className="pt-3">
-              <FamilyInstagramCard isAuthorized={isAuthorized} />
-            </div>
-
-            {/* Two big buttons: the tools open only when asked (keeps the home screen calm) */}
-            <div className="pt-3 grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-2xl mx-auto w-full">
-              {[
-                {
-                  tool: 'advisor' as const,
-                  icon: <Sparkles className="w-7 h-7 text-amber-300" />,
-                  iconBg: 'bg-gradient-to-br from-emerald-700 to-emerald-950',
-                  title: 'اسأل المستشار',
-                  sub: 'تكلّم واسأل عن أي فرد بصوتك 🎤'
-                },
-                {
-                  tool: 'kinship' as const,
-                  icon: <Compass className="w-7 h-7 text-emerald-800" />,
-                  iconBg: 'bg-gradient-to-br from-amber-200 to-amber-400',
-                  title: 'كاشف صلة القرابة',
-                  sub: 'اعرف القرابة بين شخصين'
-                }
-              ].map(item => {
-                return (
-                  <button
-                    key={item.tool}
-                    type="button"
-                    onClick={() => openHomeTool(item.tool)}
-                    className="flex items-center gap-3 min-h-[76px] p-3 sm:p-4 rounded-3xl border-2 text-right transition-all shadow-sm hover:shadow-md active:scale-[0.98] cursor-pointer bg-white border-amber-300 hover:border-amber-500 text-slate-900"
-                  >
-                    <span className={`w-14 h-14 rounded-2xl flex items-center justify-center flex-shrink-0 shadow ${item.iconBg}`}>{item.icon}</span>
-                    <span className="flex-1 min-w-0">
-                      <span className="block text-lg font-extrabold font-['Alexandria']">{item.title}</span>
-                      <span className="block text-sm mt-0.5 text-slate-600">{item.sub}</span>
-                    </span>
-                    <ChevronLeft className="w-6 h-6 flex-shrink-0 text-amber-600" />
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        </div>
-
-        {/* Main Grandfather Portal Card & Smart Voice Advisor */}
-        <div className="max-w-3xl mx-auto px-4 space-y-8 relative z-10">
-          {/* The opened tool: a separate full-screen page the visitor can close */}
-          {homeTool &&
+  const homeToolPortal =
+    homeTool &&
             typeof document !== 'undefined' &&
             createPortal(
               <div
@@ -734,7 +578,459 @@ export const FamilyExplorerView: React.FC<FamilyExplorerViewProps> = ({
                 </div>
               </div>,
               document.body
+            );
+
+  // ===== التصميم الجديد للصفحة الرئيسية (معاينة فقط: يظهر مع ?design=new) =====
+  const homeDesignV2 =
+    typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('design') === 'new';
+
+  if (isHome && homeDesignV2) {
+    // سلسلة النسب التأسيسية: الخيط الذهبي في الواجهة
+    const founders = ['الشيخ علي', 'يوسف', 'عبد الحسين'];
+    const starPattern =
+      "url(\"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='56' height='56' viewBox='0 0 56 56'><g fill='none' stroke='%23fcd34d' stroke-width='0.8'><path d='M28 4 L34 22 L52 28 L34 34 L28 52 L22 34 L4 28 L22 22 Z'/><rect x='17' y='17' width='22' height='22' transform='rotate(45 28 28)'/></g></svg>\")";
+    return (
+      <div className="min-h-full bg-slate-50 text-slate-800 font-['Readex_Pro',sans-serif] pb-24" dir="rtl">
+        <style>{`
+          @keyframes fardanThread { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+          @keyframes fardanLine { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+          .fardan-name { animation: fardanThread .7s cubic-bezier(.2,.7,.2,1) both; }
+          .fardan-line { transform-origin: top; animation: fardanLine .5s ease-out both; }
+          @media (prefers-reduced-motion: reduce) { .fardan-name, .fardan-line { animation: none; } }
+        `}</style>
+        {renderFamilyPasswordModal()}
+
+        {/* ====== الواجهة: ليل كرزكان وخيط النسب الذهبي ====== */}
+        <header className="relative overflow-hidden bg-gradient-to-b from-emerald-900 via-emerald-800 to-slate-900 text-white rounded-b-[2.75rem] px-4 pt-8 pb-28 sm:pb-32">
+          <div className="absolute inset-0 opacity-[0.09] pointer-events-none" style={{ backgroundImage: starPattern, backgroundSize: '56px 56px' }} />
+          <div className="absolute -top-24 left-1/2 -translate-x-1/2 w-[520px] h-[520px] rounded-full bg-amber-400/10 blur-3xl pointer-events-none" />
+
+          <div className="relative max-w-xl mx-auto text-center">
+            <div className="inline-flex flex-col items-center gap-2">
+              <span className="w-20 h-20 sm:w-24 sm:h-24 rounded-full p-[3px] bg-gradient-to-tr from-amber-500 via-amber-200 to-amber-500 shadow-2xl shadow-black/40">
+                <img src="/fardan-logo.jpg" alt="شعار عائلة الفردان" className="w-full h-full rounded-full object-cover bg-white" />
+              </span>
+              <span className="text-[11px] font-bold text-amber-200/90 border border-amber-300/40 rounded-full px-3 py-0.5">الوثيقة المعتمدة</span>
+            </div>
+
+            <h1 className="mt-5 text-[2.6rem] leading-[1.15] sm:text-6xl font-black font-['Alexandria'] tracking-tight text-white">
+              شجرة عائلة الفردان
+            </h1>
+            <p className="mt-2 text-base sm:text-lg font-bold font-['Alexandria'] text-amber-200">كرزكان - البحرين</p>
+
+            {/* خيط النسب: أبرز ما في الصفحة */}
+            <nav aria-label="سلسلة النسب التأسيسية" className="mt-8 flex flex-col items-center">
+              {founders.map((name, i) => (
+                <React.Fragment key={name}>
+                  <span
+                    className="fardan-name font-['Amiri'] text-[1.7rem] sm:text-3xl leading-none text-amber-100"
+                    style={{ animationDelay: `${150 + i * 260}ms`, fontWeight: i === 0 ? 700 : 400, fontSize: i === 0 ? '2.15rem' : undefined }}
+                  >
+                    {name}
+                  </span>
+                  <span
+                    className="fardan-line block w-px h-7 my-2 bg-gradient-to-b from-amber-300 to-amber-500/60"
+                    style={{ animationDelay: `${300 + i * 260}ms` }}
+                    aria-hidden="true"
+                  />
+                </React.Fragment>
+              ))}
+              {/* الفرعان التأسيسيان يتفرعان من الخيط */}
+              <span className="fardan-line block w-40 sm:w-52 h-px bg-amber-400/70" style={{ animationDelay: '1050ms' }} aria-hidden="true" />
+              <div className="w-40 sm:w-52 flex justify-between">
+                <span className="fardan-line block w-px h-5 bg-amber-400/70" style={{ animationDelay: '1150ms' }} aria-hidden="true" />
+                <span className="fardan-line block w-px h-5 bg-amber-400/70" style={{ animationDelay: '1150ms' }} aria-hidden="true" />
+              </div>
+              <div className="w-56 sm:w-72 flex justify-between font-['Amiri'] text-2xl sm:text-[1.7rem] text-amber-100">
+                <span className="fardan-name" style={{ animationDelay: '1250ms' }}>فردان</span>
+                <span className="fardan-name" style={{ animationDelay: '1350ms' }}>أيوب</span>
+              </div>
+            </nav>
+
+            <p className="mt-6 text-sm sm:text-base text-emerald-100/85 leading-relaxed">
+              موثقة ومحققة عبر الأجيال ابتداءً من الجد الأكبر <strong className="text-white">الشيخ علي</strong>
+            </p>
+
+            <dl className="mt-6 flex items-stretch justify-center">
+              <div className="px-6 border-l border-white/15">
+                <dt className="sr-only">عدد الأفراد</dt>
+                <dd className="font-['Alexandria'] font-black text-4xl sm:text-5xl text-amber-300 tabular-nums">{registry.stats.totalCount}</dd>
+                <dd className="text-xs text-emerald-100/80 mt-1">فرداً مسجلاً</dd>
+              </div>
+              <div className="px-6">
+                <dt className="sr-only">عدد الأجيال</dt>
+                <dd className="font-['Alexandria'] font-black text-4xl sm:text-5xl text-amber-300 tabular-nums">{registry.stats.totalGenerations}</dd>
+                <dd className="text-xs text-emerald-100/80 mt-1">أجيال متعاقبة</dd>
+              </div>
+            </dl>
+          </div>
+        </header>
+
+        {/* ====== البحث يطفو على حافة الواجهة ====== */}
+        <div className="relative z-40 -mt-20 sm:-mt-24 px-4">
+          <div className="max-w-xl mx-auto">
+            <p className="text-center text-sm font-bold text-emerald-50 mb-2">ابحث عن أي فرد في الشجرة</p>
+            {heroSearch}
+          </div>
+        </div>
+
+        <main className="max-w-2xl mx-auto px-4 mt-6 space-y-8">
+          {/* ====== وضع العائلة ====== */}
+          {privacyModeEnabled && (
+            <section aria-label="وضع العائلة" className="text-center space-y-3">
+              {!isFamilyMember && (
+                <p className="text-sm text-slate-600 leading-relaxed max-w-lg mx-auto">
+                  <span className="font-bold text-amber-800">لأفراد عائلة الفردان:</span> لإظهار كافة التفاصيل (الأمهات، الزوجات، والبنات)، اضغط «أنا من العائلة» وأدخل الرمز السري. للحصول على الرمز تواصل معنا عبر الواتساب في{' '}
+                  <button type="button" onClick={() => onOpenContact?.()} className="font-bold text-emerald-800 underline underline-offset-4 decoration-amber-500 cursor-pointer">
+                    قسم التواصل
+                  </button>
+                  .
+                </p>
+              )}
+              {isFamilyMember ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setFamilyPassError('');
+                    setIsFamilyPassModalOpen(true);
+                  }}
+                  className="w-full sm:w-auto min-h-[52px] inline-flex items-center justify-center gap-2.5 px-8 rounded-2xl bg-emerald-800 hover:bg-emerald-900 text-white text-base font-extrabold font-['Alexandria'] shadow-lg shadow-emerald-900/20 cursor-pointer"
+                  title="وضع العائلة مفعل حالياً — اضغط لقفل الوضع والعودة لوضع الزوار"
+                >
+                  <Unlock className="w-5 h-5 text-amber-300" />
+                  وضع العائلة مفعّل
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setFamilyPassError('');
+                    setFamilyPassInput('');
+                    setIsFamilyPassModalOpen(true);
+                  }}
+                  className="w-full sm:w-auto min-h-[52px] inline-flex items-center justify-center gap-2.5 px-10 rounded-2xl bg-gradient-to-l from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-white text-base font-extrabold font-['Alexandria'] shadow-lg shadow-amber-700/25 cursor-pointer"
+                  title="أدخل الرمز السري لأفراد العائلة لعرض الشجرة العائلية الكاملة"
+                >
+                  <Lock className="w-5 h-5 text-amber-100" />
+                  أنا من العائلة
+                </button>
+              )}
+              <InstallAppButton />
+            </section>
+          )}
+          {!privacyModeEnabled && <InstallAppButton />}
+
+          {/* ====== بابا الفرعين التأسيسيين ====== */}
+          <section aria-labelledby="founders-title" className="space-y-4">
+            <div className="text-center">
+              <h2 id="founders-title" className="text-xl sm:text-2xl font-extrabold font-['Alexandria'] text-slate-900">ذرية الجد الأكبر الشيخ علي</h2>
+              <p className="mt-1.5 text-sm text-slate-500 leading-relaxed max-w-md mx-auto">
+                يتفرع من <strong className="text-slate-700">عبد الحسين بن يوسف بن الشيخ علي</strong> الجدان فردان وأيوب. ادخل من أحد البابين لتتصفح الذرية جيلاً بعد جيل.
+              </p>
+            </div>
+            <div className="grid grid-cols-2 gap-3 sm:gap-5">
+              {[
+                { key: 'am_mvzm8u6pyafp', name: 'فردان', sub: 'والد الجدين محمد وحسين' },
+                { key: 'ot3', name: 'أيوب', sub: 'ابن عبد الحسين' }
+              ].map((door) => (
+                <button
+                  key={door.key}
+                  type="button"
+                  onClick={() => handleOpenPerson(door.key)}
+                  className="group relative h-56 sm:h-64 rounded-t-[999px] rounded-b-3xl bg-gradient-to-b from-emerald-800 to-emerald-950 text-white border-2 border-amber-400/70 hover:border-amber-300 shadow-xl shadow-emerald-950/20 overflow-hidden flex flex-col items-center justify-end pb-6 px-3 cursor-pointer focus-visible:outline-4 focus-visible:outline-amber-400"
+                >
+                  <span className="absolute inset-0 opacity-[0.12] pointer-events-none" style={{ backgroundImage: starPattern, backgroundSize: '44px 44px' }} />
+                  <span className="absolute top-6 left-1/2 -translate-x-1/2 w-14 h-14 rounded-full border border-amber-300/50 flex items-center justify-center">
+                    <Users className="w-6 h-6 text-amber-300" />
+                  </span>
+                  <span className="relative text-xs text-amber-200/90">ذرية الجد</span>
+                  <span className="relative font-['Amiri'] text-4xl sm:text-5xl font-bold leading-tight text-amber-100">{door.name}</span>
+                  <span className="relative mt-1 text-[11px] sm:text-xs text-emerald-100/80 text-center">{door.sub}</span>
+                  <span className="relative mt-3 inline-flex items-center gap-1 text-xs font-bold text-amber-300 group-hover:gap-2 transition-all">
+                    ادخل <ChevronLeft className="w-4 h-4" />
+                  </span>
+                </button>
+              ))}
+            </div>
+          </section>
+
+          {/* ====== أدوات ====== */}
+          <section aria-label="أدوات" className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            {[
+              { tool: 'advisor' as const, Icon: Sparkles, title: 'اسأل المستشار', sub: 'تكلّم واسأل عن أي فرد بصوتك' },
+              { tool: 'kinship' as const, Icon: Compass, title: 'كاشف صلة القرابة', sub: 'اعرف القرابة بين شخصين' }
+            ].map(({ tool, Icon, title, sub }) => (
+              <button
+                key={tool}
+                type="button"
+                onClick={() => openHomeTool(tool)}
+                className="flex items-center gap-3.5 min-h-[72px] p-3.5 rounded-3xl bg-white border border-slate-200 hover:border-emerald-600 text-right cursor-pointer"
+              >
+                <span className="w-12 h-12 rounded-2xl bg-emerald-900 flex items-center justify-center flex-shrink-0">
+                  <Icon className="w-6 h-6 text-amber-300" />
+                </span>
+                <span className="flex-1 min-w-0">
+                  <span className="block text-base font-extrabold font-['Alexandria'] text-slate-900">{title}</span>
+                  <span className="block text-sm text-slate-500">{sub}</span>
+                </span>
+                <ChevronLeft className="w-5 h-5 text-amber-600 flex-shrink-0" />
+              </button>
+            ))}
+          </section>
+
+          {/* ====== الأخبار وإنستغرام (كما هما) ====== */}
+          <FamilyNewsCard
+            isAuthorized={isAuthorized}
+            isPrivacyRestricted={isPrivacyRestricted}
+            onRequestUnlock={() => setIsFamilyPassModalOpen(true)}
+          />
+          <FamilyInstagramCard isAuthorized={isAuthorized} />
+
+          {/* ====== فروع العائلة: أغصان على الخيط الذهبي ====== */}
+          <section aria-labelledby="branches-title">
+            <h2 id="branches-title" className="text-xl font-extrabold font-['Alexandria'] text-slate-900 mb-4">فروع العائلة الرئيسية</h2>
+            <ol className="relative border-r-2 border-amber-400/70 pr-5 space-y-3">
+              {registry.heads.map((head) => {
+                const branchStat = registry.stats.branchesStats.find((b) => b.key === head.key);
+                const count = branchStat ? branchStat.count : 0;
+                return (
+                  <li key={`v2-head-${head.key}`} className="relative">
+                    <span className="absolute -right-[27px] top-1/2 -translate-y-1/2 w-3 h-3 rounded-full bg-amber-500 ring-4 ring-slate-50" aria-hidden="true" />
+                    <button
+                      type="button"
+                      onClick={() => handleOpenPerson(head.key)}
+                      className="w-full flex items-center gap-3 p-3 rounded-2xl bg-white border border-slate-200 hover:border-emerald-600 text-right cursor-pointer"
+                    >
+                      <span className="w-12 h-12 rounded-2xl overflow-hidden flex-shrink-0 border border-amber-300">
+                        <MemberAvatar src={head.photo} personKey={head.key} name={head.name} gender={head.gender} imgClassName="w-full h-full object-cover" />
+                      </span>
+                      <span className="flex-1 min-w-0">
+                        <span className="block font-bold text-slate-900 font-['Alexandria']">ذرية {head.name}</span>
+                        <span className="block text-xs text-emerald-800 truncate">{formatLineageString(head.key, registry.people)}</span>
+                        {hasHistoricalRootsSubtitle(head.key, registry.people) && (
+                          <span className="block text-[11px] text-slate-400">{HISTORICAL_ROOTS_LINE}</span>
+                        )}
+                        <span className="block text-xs text-slate-500 mt-0.5">
+                          {head.childrenKeys.length} أبناء مباشرين، و{count} من الذرية
+                        </span>
+                      </span>
+                      <ChevronLeft className="w-5 h-5 text-slate-400 flex-shrink-0" />
+                    </button>
+                  </li>
+                );
+              })}
+            </ol>
+          </section>
+
+          {/* ====== التوثيق والتواصل ====== */}
+          <section aria-labelledby="verify-title" className="relative overflow-hidden rounded-3xl bg-gradient-to-b from-emerald-900 via-emerald-800 to-slate-900 text-white p-6 sm:p-8">
+            <span className="absolute inset-0 opacity-[0.07] pointer-events-none" style={{ backgroundImage: starPattern, backgroundSize: '56px 56px' }} />
+            <div className="relative">
+              <h2 id="verify-title" className="text-lg font-extrabold font-['Alexandria'] text-amber-200">التوثيق والتواصل</h2>
+              <blockquote className="mt-3 font-['Amiri'] text-xl sm:text-2xl leading-loose text-white">
+                «تم بعون الله وفضله التحقيق بدقة المعلومات بواسطة الأستاذ / عبدالله عبدالكريم حسين الفردان»
+              </blockquote>
+              <p className="mt-3 text-sm text-emerald-100/80 leading-relaxed">
+                قنوات التواصل (الواتساب والبريد الإلكتروني) والقائمون على العمل في صفحة التواصل.
+              </p>
+              <button
+                type="button"
+                onClick={onOpenContact}
+                className="mt-5 w-full sm:w-auto min-h-[52px] inline-flex items-center justify-center gap-2 px-4 whitespace-nowrap rounded-2xl bg-amber-400 hover:bg-amber-300 text-emerald-950 font-extrabold font-['Alexandria'] cursor-pointer"
+              >
+                <MessageCircle className="w-5 h-5" />
+                صفحة التواصل والتوثيق
+              </button>
+            </div>
+          </section>
+
+          <footer className="pb-2 text-center text-xs text-slate-400 space-x-2 space-x-reverse">
+            <span>© 2026 عائلة الفردان. جميع الحقوق محفوظة.</span>
+            <button type="button" onClick={() => setIsTermsModalOpen(true)} className="text-slate-500 hover:text-emerald-700 underline underline-offset-4 cursor-pointer">
+              شروط الاستخدام
+            </button>
+          </footer>
+        </main>
+
+        {homeToolPortal}
+        <TermsOfUseModal isOpen={isTermsModalOpen} onClose={() => setIsTermsModalOpen(false)} />
+        {showScrollTop && (
+          <button
+            onClick={scrollToTop}
+            className="fixed bottom-6 left-5 sm:left-8 z-40 flex items-center gap-1.5 min-h-[44px] px-4 bg-emerald-900/95 hover:bg-emerald-950 text-white rounded-full shadow-2xl border border-amber-400/40 text-xs font-bold cursor-pointer"
+            title="العودة إلى أعلى الصفحة"
+          >
+            <ArrowUp className="w-4 h-4 text-amber-300" />
+            للأعلى
+          </button>
+        )}
+      </div>
+    );
+  }
+
+  // If in Home Mode: Show the Family Logo, Grandfather portal, and Major Branches
+  if (isHome) {
+    return (
+      <div className="min-h-full bg-gradient-to-b from-[#f8f9f6] via-[#f4f6f1] to-[#eef2ec] text-slate-800 font-['Readex_Pro',sans-serif] pb-24">
+        {renderFamilyPasswordModal()}
+
+        {/* Hero Section with Official Logo */}
+        <div className="relative pt-6 sm:pt-8 pb-8 sm:pb-10 px-3 sm:px-4 text-center z-30">
+          <div className="max-w-2xl mx-auto space-y-4">
+            {/* Logo with Golden Glow */}
+            <div className="relative inline-block mx-auto group">
+              <div className="w-32 h-32 sm:w-44 sm:h-44 mx-auto rounded-full p-1.5 bg-gradient-to-tr from-amber-400 via-amber-200 to-amber-500 shadow-2xl transition-transform duration-300 group-hover:scale-105">
+                <div className="w-full h-full rounded-full overflow-hidden bg-white p-1">
+                  <img
+                    src="/fardan-logo.jpg"
+                    alt="شعار عائلة الفردان"
+                    className="w-full h-full object-cover rounded-full"
+                  />
+                </div>
+              </div>
+              <div className="absolute -bottom-2 right-1/2 translate-x-1/2 bg-amber-700 text-white text-[11px] font-bold px-3 py-0.5 rounded-full shadow-md whitespace-nowrap">
+                الوثيقة المعتمدة
+              </div>
+            </div>
+
+            <h1 className="text-2xl sm:text-4xl font-extrabold font-['Alexandria'] text-slate-900 tracking-tight pt-2">
+              شجرة عائلة الفردان
+            </h1>
+
+            <p className="text-sm sm:text-lg font-bold font-['Alexandria'] text-emerald-800 tracking-wide text-center -mt-1">
+              كرزكان - البحرين
+            </p>
+
+            <p className="text-xs sm:text-base text-slate-600 max-w-lg mx-auto leading-relaxed px-2">
+              موثقة ومحققة عبر الأجيال ابتداءً من الجد الأكبر <strong>الشيخ علي</strong>
+            </p>
+
+            {/* Registered Members & Generations Counter */}
+            <div className="flex flex-wrap items-center justify-center gap-2 pt-1 text-xs text-slate-600">
+              <span className="px-3.5 py-1.5 bg-white border border-slate-200 rounded-full font-bold shadow-2xs">
+                {registry.stats.totalCount} فرداً مسجلاً
+              </span>
+              <span className="px-3.5 py-1.5 bg-white border border-slate-200 rounded-full font-bold shadow-2xs">
+                {registry.stats.totalGenerations} أجيال متعاقبة
+              </span>
+            </div>
+
+            {/* Centered Family Privacy Mode Guidance & Button («أنا من العائلة 🔒» / «أنا من العائلة 🔓 - وضع العائلة مفعل»)
+                Positioned directly under the Registered Members counter and directly above the Search box */}
+            {privacyModeEnabled && (
+              <div className="pt-2 pb-1 space-y-3 px-2">
+                {!isFamilyMember && (
+                  <div className="max-w-xl mx-auto bg-white/85 backdrop-blur-xs border border-amber-200/80 rounded-2xl px-4 py-3 shadow-2xs text-center">
+                    <p className="text-xs sm:text-sm text-slate-700 leading-relaxed font-medium">
+                      <span className="font-bold text-amber-900">لأفراد عائلة الفردان:</span>{' '}
+                      لإظهار كافة التفاصيل (الأمهات، الزوجات، والبنات)، اضغط على زر &quot;أنا من العائلة&quot; أدناه وأدخل الرمز السري. (للحصول على الرمز السري يُرجى التواصل عبر الواتساب في{' '}
+                      <button
+                        type="button"
+                        onClick={() => onOpenContact?.()}
+                        className="font-bold text-emerald-800 hover:text-emerald-950 underline decoration-emerald-600/80 underline-offset-4 transition-colors cursor-pointer"
+                      >
+                        قسم التواصل
+                      </button>
+                      ).
+                    </p>
+                  </div>
+                )}
+
+                <div className="flex justify-center">
+                  {isFamilyMember ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setFamilyPassError('');
+                        setIsFamilyPassModalOpen(true);
+                      }}
+                      className="w-full sm:w-auto max-w-md inline-flex items-center justify-center gap-2.5 px-6 sm:px-8 py-3 sm:py-3.5 bg-gradient-to-r from-emerald-600 via-emerald-700 to-emerald-800 hover:from-emerald-700 hover:via-emerald-800 hover:to-emerald-900 text-white border-2 border-emerald-300/90 ring-4 ring-emerald-500/20 rounded-2xl text-sm sm:text-base font-extrabold font-['Alexandria'] shadow-lg shadow-emerald-700/25 hover:shadow-xl transition-all transform hover:-translate-y-0.5 active:scale-95 cursor-pointer"
+                      title="وضع العائلة مفعل حالياً — اضغط لقفل الوضع والعودة لوضع الزوار"
+                    >
+                      <Unlock className="w-5 h-5 text-emerald-100 flex-shrink-0" />
+                      <span>أنا من العائلة 🔓 - وضع العائلة مفعل</span>
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setFamilyPassError('');
+                        setFamilyPassInput('');
+                        setIsFamilyPassModalOpen(true);
+                      }}
+                      className="w-full sm:w-auto max-w-xs sm:max-w-md inline-flex items-center justify-center gap-2.5 px-7 sm:px-9 py-3 sm:py-3.5 bg-gradient-to-r from-amber-500 via-amber-600 to-amber-700 hover:from-amber-600 hover:via-amber-700 hover:to-amber-800 text-white border-2 border-amber-300/90 ring-4 ring-amber-400/25 rounded-2xl text-sm sm:text-base font-extrabold font-['Alexandria'] shadow-lg shadow-amber-600/25 hover:shadow-xl hover:shadow-amber-600/35 transition-all transform hover:-translate-y-0.5 active:scale-95 cursor-pointer"
+                      title="أدخل الرمز السري لأفراد العائلة لعرض الشجرة العائلية الكاملة"
+                    >
+                      <Lock className="w-5 h-5 text-amber-100 flex-shrink-0" />
+                      <span>أنا من العائلة 🔒</span>
+                    </button>
+                  )}
+                </div>
+              </div>
             )}
+
+            {/* Mobile PWA Install Button directly under the 'أنا من العائلة' button */}
+            <InstallAppButton />
+
+            {/* Prominent Search Bar directly under the 'أنا من العائلة' button */}
+            {heroSearch}
+
+            {/* Family news: a calm rotating card (admin manages it) */}
+            <div className="pt-3">
+              <FamilyNewsCard
+                isAuthorized={isAuthorized}
+                isPrivacyRestricted={isPrivacyRestricted}
+                onRequestUnlock={() => setIsFamilyPassModalOpen(true)}
+              />
+            </div>
+
+            {/* Family Instagram account + selected posts (under the news, above the two big buttons) */}
+            <div className="pt-3">
+              <FamilyInstagramCard isAuthorized={isAuthorized} />
+            </div>
+
+            {/* Two big buttons: the tools open only when asked (keeps the home screen calm) */}
+            <div className="pt-3 grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-2xl mx-auto w-full">
+              {[
+                {
+                  tool: 'advisor' as const,
+                  icon: <Sparkles className="w-7 h-7 text-amber-300" />,
+                  iconBg: 'bg-gradient-to-br from-emerald-700 to-emerald-950',
+                  title: 'اسأل المستشار',
+                  sub: 'تكلّم واسأل عن أي فرد بصوتك 🎤'
+                },
+                {
+                  tool: 'kinship' as const,
+                  icon: <Compass className="w-7 h-7 text-emerald-800" />,
+                  iconBg: 'bg-gradient-to-br from-amber-200 to-amber-400',
+                  title: 'كاشف صلة القرابة',
+                  sub: 'اعرف القرابة بين شخصين'
+                }
+              ].map(item => {
+                return (
+                  <button
+                    key={item.tool}
+                    type="button"
+                    onClick={() => openHomeTool(item.tool)}
+                    className="flex items-center gap-3 min-h-[76px] p-3 sm:p-4 rounded-3xl border-2 text-right transition-all shadow-sm hover:shadow-md active:scale-[0.98] cursor-pointer bg-white border-amber-300 hover:border-amber-500 text-slate-900"
+                  >
+                    <span className={`w-14 h-14 rounded-2xl flex items-center justify-center flex-shrink-0 shadow ${item.iconBg}`}>{item.icon}</span>
+                    <span className="flex-1 min-w-0">
+                      <span className="block text-lg font-extrabold font-['Alexandria']">{item.title}</span>
+                      <span className="block text-sm mt-0.5 text-slate-600">{item.sub}</span>
+                    </span>
+                    <ChevronLeft className="w-6 h-6 flex-shrink-0 text-amber-600" />
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+
+        {/* Main Grandfather Portal Card & Smart Voice Advisor */}
+        <div className="max-w-3xl mx-auto px-4 space-y-8 relative z-10">
+          {/* The opened tool: a separate full-screen page the visitor can close */}
+          {homeToolPortal}
 
           {/* Founding Ancestors Portal */}
           <div className="bg-white rounded-3xl p-6 sm:p-8 shadow-xl border-2 border-amber-500/40 hover:border-amber-500 transition-all text-center space-y-5 relative overflow-hidden group">
