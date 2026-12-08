@@ -124,7 +124,6 @@ html.dark input, html.dark textarea, html.dark select { color: #e6efe9; }
 :where(html.dark) .border-white\/20{border-color:rgba(35,66,55,0.20)}
 :where(html.dark) .border-white\/25{border-color:rgba(35,66,55,0.25)}
 :where(html.dark) .divide-slate-100 > :not(:last-child){border-color:#1a3229}
-:where(html.dark) .divide-white\/15 > :not(:last-child){border-color:rgba(35,66,55,0.15)}
 :where(html.dark) .focus\:bg-white:focus{background-color:#0f1f19}
 :where(html.dark) .from-\[\#f8f9f6\]{--tw-gradient-from:#0b1813}
 :where(html.dark) .from-\[\#fcfdfa\]{--tw-gradient-from:#132620}
@@ -214,7 +213,6 @@ html.dark input, html.dark textarea, html.dark select { color: #e6efe9; }
 :where(html.dark) .ring-amber-200\/60{--tw-ring-color:rgba(107,83,23,0.60)}
 :where(html.dark) .ring-emerald-100{--tw-ring-color:#14533f}
 :where(html.dark) .ring-emerald-200\/60{--tw-ring-color:rgba(29,107,82,0.60)}
-:where(html.dark) .ring-slate-50{--tw-ring-color:#17302a}
 :where(html.dark) .ring-white{--tw-ring-color:#234237}
 :where(html.dark) .ring-white\/25{--tw-ring-color:rgba(35,66,55,0.25)}
 :where(html.dark) .text-\[\#121714\]{color:#e6efe9}
