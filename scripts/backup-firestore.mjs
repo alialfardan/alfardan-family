@@ -73,6 +73,12 @@ async function main() {
     `/databases/${encodeURIComponent(dbId)}/documents/family_tree/state?key=${encodeURIComponent(apiKey)}`;
 
   const res = await fetch(url, { signal: AbortSignal.timeout(60_000) });
+  if (res.status === 404) {
+    // المشروع الجديد (منذ 9 ديسمبر 2026) لا يحوي المستند القديم المجمّد؛
+    // النسخة اليومية هي public/tree-snapshot.json، وآخر نسخة من المستند القديم تبقى في backups/
+    console.log('✓ لا يوجد family_tree/state في هذا المشروع؛ النسخة اليومية هي tree-snapshot.json');
+    return;
+  }
   if (!res.ok) fail(`فشلت القراءة من Firestore: HTTP ${res.status} ${(await res.text()).slice(0, 300)}`);
   const doc = await res.json();
   if (!doc || !doc.fields) fail('المستند family_tree/state فارغ أو غير موجود');

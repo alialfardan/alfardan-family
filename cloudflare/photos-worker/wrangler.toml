@@ -10,6 +10,6 @@ binding = "PHOTOS"
 bucket_name = "alfardan-photos"
 
 [vars]
-FIREBASE_PROJECT_ID = "commanding-analyzer-7cbh2"
-FIRESTORE_DATABASE = "ai-studio-35d3e429-b04e-4f33-991d-4c056fd16bd9"
+FIREBASE_PROJECT_ID = "alfardan-family"
+FIRESTORE_DATABASE = "(default)"
 ALLOWED_ORIGINS = "https://alfardanfamily.com"
