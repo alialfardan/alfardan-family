@@ -1,7 +1,7 @@
 /**
  * علامة مائية شفافة فوق صور العرض الكبير:
  *  - نص «عائلة الفردان · alfardanfamily.com» مكرر بشكل مائل.
- *  - شعار العائلة صغيراً في الزاوية اليسرى السفلى للصورة نفسها (لا لإطار النافذة).
+ *  - شعار العائلة صغيراً في الزاوية اليسرى العلوية للصورة نفسها (لا لإطار النافذة).
  * لا تمنع لقطة الشاشة (لا يمكن لأي موقع ذلك) لكنها تبقى ظاهرة في أي لقطة أو تسجيل.
  * توضع بعد عنصر <img> مباشرة داخل حاوية لها position: relative، ولا تعترض اللمس أو التكبير.
  */
@@ -88,7 +88,7 @@ export default function PhotoWatermark({ className = '' }: { className?: string 
             width: size,
             height: size,
             left: box.left + gap,
-            top: box.top + box.height - size - gap,
+            top: box.top + gap,
             opacity: 0.85,
             filter: 'drop-shadow(0 1px 3px rgba(0,0,0,0.45))'
           }}
