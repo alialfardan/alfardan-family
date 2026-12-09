@@ -1361,7 +1361,7 @@ export const FamilyGravesView: React.FC<FamilyGravesViewProps> = ({
       )}
 
       {/* نافذة تكبير صورة القبر */}
-      {shareInfo && <MemorialShareModal info={shareInfo} onClose={() => setShareInfo(null)} />}
+      {shareInfo && <MemorialShareModal info={shareInfo} canEdit={!!isAuthorized} onClose={() => setShareInfo(null)} />}
       {lightboxImage && (
         <div
           onClick={() => setLightboxImage(null)}
