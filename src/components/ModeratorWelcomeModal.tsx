@@ -10,10 +10,14 @@ import { createPortal } from 'react-dom';
 import { CheckCircle2, Hourglass, NotebookPen, ShieldCheck, X } from 'lucide-react';
 import { loadModeratorNotes, setModeratorNoteStatus, noteStatus, EMPTY_NOTES, type ModeratorNotesDoc, type NoteStatus } from '../firebase/moderatorNotes';
 import { formatGregorianAr, formatHijriAr } from '../utils/hijri';
+import { MemberAvatar } from './MemberAvatar';
 
 interface Props {
   uid: string;
   name: string;
+  personKey?: string | null;
+  photo?: string | null;
+  gender?: string;
   pendingCount: number;
   onClose: () => void;
 }
@@ -28,7 +32,7 @@ const todayIso = () => {
 
 const greeting = () => (new Date().getHours() < 12 ? 'صباح الخير' : 'مساء الخير');
 
-export default function ModeratorWelcomeModal({ uid, name, pendingCount, onClose }: Props) {
+export default function ModeratorWelcomeModal({ uid, name, personKey, photo, gender, pendingCount, onClose }: Props) {
   const [notes, setNotes] = useState<ModeratorNotesDoc | null>(null);
   const [justDone, setJustDone] = useState(0);
 
@@ -99,9 +103,20 @@ export default function ModeratorWelcomeModal({ uid, name, pendingCount, onClose
             </button>
           )}
           <div className="relative flex items-center gap-3">
-            <div className="w-14 h-14 rounded-2xl bg-amber-400/15 ring-2 ring-amber-300/60 flex items-center justify-center flex-shrink-0">
-              <ShieldCheck className="w-7 h-7 text-amber-300" />
-            </div>
+            {personKey ? (
+              <div className="relative w-16 h-16 flex-shrink-0">
+                <div className="w-16 h-16 rounded-2xl overflow-hidden ring-2 ring-amber-300 shadow-lg bg-white/10">
+                  <MemberAvatar src={photo || undefined} personKey={personKey} name={name} gender={(gender as any) || 'm'} imgClassName="w-full h-full object-cover" />
+                </div>
+                <span className="absolute -bottom-1.5 -left-1.5 w-7 h-7 rounded-full bg-emerald-900 ring-2 ring-amber-300 flex items-center justify-center" title="مشرف">
+                  <ShieldCheck className="w-4 h-4 text-amber-300" />
+                </span>
+              </div>
+            ) : (
+              <div className="w-14 h-14 rounded-2xl bg-amber-400/15 ring-2 ring-amber-300/60 flex items-center justify-center flex-shrink-0">
+                <ShieldCheck className="w-7 h-7 text-amber-300" />
+              </div>
+            )}
             <div className="min-w-0">
               <p className="text-amber-200 text-sm font-bold">{greeting()} 🌿</p>
               <h2 className="text-xl sm:text-2xl font-extrabold font-['Alexandria'] leading-snug">أهلاً بك يا {name}</h2>

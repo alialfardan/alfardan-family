@@ -79,6 +79,8 @@ export interface ModeratorRole {
   role: 'moderator';
   active: boolean;
   createdAt?: number;
+  /** مفتاح المشرف في الشجرة (لصورته في الترحيب وقائمة المشرفين) */
+  personKey?: string;
 }
 
 // ===== المرفقات: صورة يرفعها المشرف تنتظر الحفظ التالي لتُرسل معه في الطلب نفسه =====
@@ -352,13 +354,15 @@ export async function withdrawChange(change: PendingChange): Promise<void> {
 
 // ===== الأدوار =====
 /** دور الداخل: مشرف إن وُجد له مستند فعّال في admin_roles، وإلا فهو المالك. */
-export async function loadRoleFor(uid: string): Promise<{ role: 'owner' | 'moderator'; name: string | null }> {
+export async function loadRoleFor(uid: string): Promise<{ role: 'owner' | 'moderator'; name: string | null; personKey?: string | null }> {
   try {
     const snap = await getDoc(doc(ROLES_COL, uid));
     if (snap.exists()) {
       const d = snap.data() as ModeratorRole;
       if (d.role === 'moderator') {
-        return d.active === false ? { role: 'moderator', name: null } : { role: 'moderator', name: d.name || 'مشرف' };
+        return d.active === false
+          ? { role: 'moderator', name: null }
+          : { role: 'moderator', name: d.name || 'مشرف', personKey: typeof d.personKey === 'string' ? d.personKey : null };
       }
     }
   } catch {

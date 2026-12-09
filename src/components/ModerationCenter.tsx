@@ -38,6 +38,7 @@ function stableSig(r: any): string {
   return JSON.stringify(norm({ k: r.k, m: r.m, mo: r.mo, ph: r.ph, ov: r.ov, sp: r.sp, mt: r.mt, rm: !!r.rm, dp: r.dp }));
 }
 import { describeChange } from '../utils/changeDiff';
+import { MemberAvatar } from './MemberAvatar';
 import { subscribeModeratorNotes, addModeratorNote, deleteModeratorNote, setModeratorNoteDone, noteStatus, EMPTY_NOTES, type ModeratorNotesDoc, type ModeratorNote } from '../firebase/moderatorNotes';
 import { formatGregorianAr, formatHijriAr } from '../utils/hijri';
 
@@ -518,7 +519,7 @@ const ModeratorTasks: React.FC<{ mod: ModeratorRole; onShowToast: Props['onShowT
 };
 
 // ===== إدارة المشرفين =====
-const ModeratorsAdmin: React.FC<{ onShowToast: Props['onShowToast']; mods: ModeratorRole[] }> = ({ onShowToast, mods }) => {
+const ModeratorsAdmin: React.FC<{ onShowToast: Props['onShowToast']; mods: ModeratorRole[]; registry?: FamilyTreeProcessed }> = ({ onShowToast, mods, registry }) => {
   const [uid, setUid] = useState('');
   const [name, setName] = useState('');
   const [busy, setBusy] = useState(false);
@@ -592,6 +593,17 @@ const ModeratorsAdmin: React.FC<{ onShowToast: Props['onShowToast']; mods: Moder
               className="min-w-0 flex-1 text-right min-h-[44px] flex items-center gap-2 cursor-pointer group"
               title="صفحة المهام والمذكرات"
             >
+              {m.personKey && registry?.people.get(m.personKey) && (
+                <span className="w-11 h-11 rounded-xl overflow-hidden ring-2 ring-amber-300 flex-shrink-0">
+                  <MemberAvatar
+                    src={registry.people.get(m.personKey)!.photo}
+                    personKey={m.personKey}
+                    name={m.name}
+                    gender={registry.people.get(m.personKey)!.gender}
+                    imgClassName="w-full h-full object-cover"
+                  />
+                </span>
+              )}
               <ChevronDown className={`w-4 h-4 text-emerald-700 flex-shrink-0 transition-transform ${openUid === m.uid ? 'rotate-180' : ''}`} />
               <span className="min-w-0">
                 <span className="block font-bold text-slate-900 text-sm group-hover:text-emerald-800">{m.name}</span>
@@ -844,7 +856,7 @@ export const ModerationCenter: React.FC<Props> = ({ isOpen, onClose, role, myNam
               </>
             ))}
 
-          {tab === 'moderators' && <ModeratorsAdmin onShowToast={onShowToast} mods={mods} />}
+          {tab === 'moderators' && <ModeratorsAdmin onShowToast={onShowToast} mods={mods} registry={registry} />}
         </div>
       </div>
     </div>

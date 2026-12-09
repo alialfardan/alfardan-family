@@ -128,6 +128,7 @@ export default function App() {
   const [isModerationOpen, setIsModerationOpen] = useState(false);
   const [avatarPreviews, setAvatarPreviews] = useState<Record<string, string>>({});
   const [showModWelcome, setShowModWelcome] = useState(false);
+  const [moderatorPersonKey, setModeratorPersonKey] = useState<string | null>(null);
   const roleToastRef = useRef<((m: string, t?: 'success' | 'info' | 'warning') => void) | null>(null);
 
   useEffect(() => {
@@ -165,6 +166,7 @@ export default function App() {
         }
       }
       setModeratorName(r.name);
+      setModeratorPersonKey(r.personKey || null);
       setAuthUid(user.uid);
       setIsAuthorized(true);
     });
@@ -3195,6 +3197,9 @@ export default function App() {
         <ModeratorWelcomeModal
           uid={authUid}
           name={moderatorName || 'المشرف'}
+          personKey={moderatorPersonKey}
+          photo={moderatorPersonKey ? registry.people.get(moderatorPersonKey)?.photo || null : null}
+          gender={moderatorPersonKey ? registry.people.get(moderatorPersonKey)?.gender : undefined}
           pendingCount={moderationChanges.filter((c) => c.status === 'pending').length}
           onClose={() => setShowModWelcome(false)}
         />
