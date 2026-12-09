@@ -70,6 +70,13 @@ interface FamilyExplorerViewProps {
 
 const PROTECTED_TRUNK_KEYS = new Set(['ot0', 'ot1', 'ot2', 'am_mvzm8u6pyafp', 'ot3', 'oF']);
 
+// بطاقات فروع العائلة الرئيسية: تدرج بلون الفرع في الشجرة
+const BRANCH_CARD_GRADIENTS: Record<string, { bg: string; shadow: string; ring: string }> = {
+  b1: { bg: 'from-emerald-600 via-emerald-800 to-slate-900', shadow: 'shadow-emerald-900/25', ring: 'ring-emerald-300/60' },
+  b2: { bg: 'from-blue-600 via-blue-800 to-slate-900', shadow: 'shadow-blue-900/25', ring: 'ring-blue-300/60' },
+  b3: { bg: 'from-violet-600 via-purple-800 to-slate-900', shadow: 'shadow-purple-900/25', ring: 'ring-violet-300/60' }
+};
+
 export const FamilyExplorerView: React.FC<FamilyExplorerViewProps> = ({
   registry,
   currentPersonKey,
@@ -754,29 +761,6 @@ export const FamilyExplorerView: React.FC<FamilyExplorerViewProps> = ({
               </p>
             </div>
 
-            <p className="text-sm text-slate-600 max-w-md mx-auto leading-relaxed">
-              اختر أحد الفرعين التأسيسيين أو ادخل إلى عمود النسب الكامل لاستعراض جميع الآباء والأبناء جيلاً بعد جيل.
-            </p>
-
-            <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-1">
-              <button
-                onClick={() => handleOpenPerson('am_mvzm8u6pyafp')}
-                className="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 px-6 py-3.5 bg-gradient-to-r from-emerald-800 to-slate-900 hover:from-emerald-900 hover:to-black text-white text-sm font-bold rounded-2xl shadow-xl transition-all transform active:scale-98 cursor-pointer"
-              >
-                <Users className="w-4 h-4 text-amber-400" />
-                <span>ذرية الجد فردان (فرعا محمد وحسين)</span>
-                <ChevronLeft className="w-4 h-4" />
-              </button>
-
-              <button
-                onClick={() => handleOpenPerson('ot3')}
-                className="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 px-6 py-3.5 bg-gradient-to-r from-amber-700 to-slate-900 hover:from-amber-800 hover:to-black text-white text-sm font-bold rounded-2xl shadow-xl transition-all transform active:scale-98 cursor-pointer"
-              >
-                <Users className="w-4 h-4 text-amber-300" />
-                <span>ذرية أيوب بن عبد الحسين</span>
-                <ChevronLeft className="w-4 h-4" />
-              </button>
-            </div>
           </div>
 
           {/* Quick Access to Main Branches */}
@@ -795,21 +779,18 @@ export const FamilyExplorerView: React.FC<FamilyExplorerViewProps> = ({
                 const count = branchStat ? branchStat.count : 0;
                 const headLineageText = formatLineageString(head.key, registry.people);
 
+                // كل فرع بلونه في الشجرة: محمد أخضر، أيوب أزرق، حسين بنفسجي — بطاقة متدرجة فخمة
+                const branchGradient = BRANCH_CARD_GRADIENTS[head.branch] || BRANCH_CARD_GRADIENTS.b1;
+
                 return (
                   <button
                     key={`head-card-${head.key}`}
                     onClick={() => handleOpenPerson(head.key)}
-                    className="flex items-center justify-between p-4 bg-white hover:bg-slate-50 border border-slate-200/90 hover:border-emerald-600 rounded-2xl shadow-sm hover:shadow-md transition-all text-right group"
+                    className={`relative overflow-hidden flex items-center justify-between p-4 min-h-[88px] bg-gradient-to-l ${branchGradient.bg} rounded-2xl shadow-lg ${branchGradient.shadow} hover:shadow-xl hover:-translate-y-0.5 active:scale-[0.98] transition-all text-right group cursor-pointer`}
                   >
-                    <div className="flex items-center gap-3.5 min-w-0">
-                      <div
-                        className="w-12 h-12 rounded-2xl flex items-center justify-center font-bold text-lg flex-shrink-0 group-hover:scale-105 transition-transform"
-                        style={{
-                          backgroundColor: branchInfo.bg,
-                          color: branchInfo.accent,
-                          border: `1.5px solid ${branchInfo.border}`
-                        }}
-                      >
+                    <div aria-hidden className="absolute inset-0 opacity-[0.07] bg-[radial-gradient(circle_at_1px_1px,white_1px,transparent_0)] bg-[length:14px_14px]" />
+                    <div className="relative flex items-center gap-3.5 min-w-0">
+                      <div className={`w-12 h-12 rounded-2xl flex items-center justify-center flex-shrink-0 overflow-hidden ring-2 ${branchGradient.ring} shadow-md group-hover:scale-105 transition-transform bg-white/10`}>
                         <MemberAvatar
                           src={head.photo}
                           personKey={head.key}
@@ -820,24 +801,24 @@ export const FamilyExplorerView: React.FC<FamilyExplorerViewProps> = ({
                       </div>
 
                       <div className="min-w-0">
-                        <h4 className="font-bold text-slate-900 text-base font-['Alexandria'] group-hover:text-emerald-700 transition-colors">
+                        <h4 className="font-bold text-white text-base font-['Alexandria']">
                           ذرية {head.name}
                         </h4>
-                        <p className="text-[11px] text-emerald-800 font-semibold truncate mt-0.5">
+                        <p className="text-[11px] text-amber-200 font-semibold truncate mt-0.5">
                           {headLineageText}
                         </p>
                         {hasHistoricalRootsSubtitle(head.key, registry.people) && (
-                          <span className="text-[11px] text-stone-400 dark:text-slate-500 font-normal mt-0.5 block">
+                          <span className="text-[11px] text-white/60 font-normal mt-0.5 block">
                             {HISTORICAL_ROOTS_LINE}
                           </span>
                         )}
-                        <p className="text-xs text-slate-500 mt-0.5">
+                        <p className="text-xs text-white/80 mt-0.5">
                           {head.childrenKeys.length} أبناء مباشرين · {count} من الذرية
                         </p>
                       </div>
                     </div>
 
-                    <div className="p-2 text-slate-400 group-hover:text-emerald-700 transition-colors">
+                    <div className="relative p-2 text-amber-300 group-hover:-translate-x-0.5 transition-transform">
                       <ChevronLeft className="w-5 h-5" />
                     </div>
                   </button>
