@@ -102,6 +102,8 @@ export interface DeathRecordPatch {
 interface FamilyGravesViewProps {
   registry: FamilyTreeProcessed;
   isAuthorized?: boolean;
+  /** المشاركة لأفراد العائلة والمشرفين فقط (لا للزائر) */
+  canShare?: boolean;
   isPrivacyRestricted?: boolean;
   onSelectPerson: (key: string, opts?: { reveal?: boolean; center?: boolean }) => void;
   onOpenPersonDetail: (key: string) => void;
@@ -177,6 +179,7 @@ function getDeathSortValue(person: ProcessedPerson): number | null {
 export const FamilyGravesView: React.FC<FamilyGravesViewProps> = ({
   registry,
   isAuthorized = false,
+  canShare = false,
   isPrivacyRestricted = false,
   onSelectPerson,
   onSwitchToHub,
@@ -1301,7 +1304,7 @@ export const FamilyGravesView: React.FC<FamilyGravesViewProps> = ({
                   </div>
                 )}
 
-                {!isRestrictedFemale && (
+                {canShare && !isRestrictedFemale && (
                   <button
                     type="button"
                     onClick={() => setShareInfo(buildMemorialInfo(person, registry))}

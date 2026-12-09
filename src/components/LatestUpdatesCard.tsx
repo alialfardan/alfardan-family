@@ -27,6 +27,8 @@ interface Props {
   onRequestUnlock: () => void;
   onOpenMemories?: () => void;
   onOpenGraves?: (personKey: string) => void;
+  /** المشاركة لأفراد العائلة والمشرفين فقط (لا للزائر) */
+  canShare?: boolean;
 }
 
 const ITEM_MS = 6000;
@@ -52,7 +54,7 @@ function useReducedMotion(): boolean {
   return r;
 }
 
-export default function LatestUpdatesCard({ registry, archivalPhotos, isAuthorized, isPrivacyRestricted, onRequestUnlock, onOpenMemories, onOpenGraves }: Props) {
+export default function LatestUpdatesCard({ registry, archivalPhotos, isAuthorized, isPrivacyRestricted, onRequestUnlock, onOpenMemories, onOpenGraves, canShare = false }: Props) {
   const reduced = useReducedMotion();
 
   // ===== الصور: آخر 4 من «الصور والذكريات» =====
@@ -296,6 +298,7 @@ export default function LatestUpdatesCard({ registry, archivalPhotos, isAuthoriz
             </span>
             <ChevronLeft className="w-5 h-5 text-slate-400 flex-shrink-0" />
           </button>
+          {canShare && (
           <button
             type="button"
             onClick={() => {
@@ -306,6 +309,7 @@ export default function LatestUpdatesCard({ registry, archivalPhotos, isAuthoriz
           >
             🕯️ مشاركة الذكرى في واتساب
           </button>
+          )}
           <Dots n={departed.length} i={idx} onPick={(i) => { pauseByTouch(); setIdx(i); }} label="الذكرى" />
         </div>
       )}

@@ -2949,6 +2949,7 @@ export default function App() {
             <FamilyGravesView
               registry={registry}
               isAuthorized={isAuthorized}
+              canShare={isFamilyMember || isAuthorized}
               isPrivacyRestricted={isPrivacyRestricted}
               onSelectPerson={(key, opts) => {
                 setCurrentTab('tree');

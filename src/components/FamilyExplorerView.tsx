@@ -638,6 +638,7 @@ export const FamilyExplorerView: React.FC<FamilyExplorerViewProps> = ({
                 onRequestUnlock={() => setIsFamilyPassModalOpen(true)}
                 onOpenMemories={onOpenMemories}
                 onOpenGraves={onOpenGraves}
+                canShare={isFamilyMember || isAuthorized}
               />
             </div>
 
@@ -1533,6 +1534,7 @@ export const FamilyExplorerView: React.FC<FamilyExplorerViewProps> = ({
                 onOpenCertificate(personKey);
               }}
               isAuthorized={isAuthorized}
+              canShare={isFamilyMember || isAuthorized}
               isPrivacyRestricted={isPrivacyRestricted}
               onSaveSpouse={onSaveSpouse}
               onDeleteSpouse={onDeleteSpouse}
