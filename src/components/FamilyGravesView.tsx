@@ -22,6 +22,9 @@ import {
   computeAgeAtDeath,
 } from '../data/treeManager';
 import { MemberAvatar, getSilhouetteDataUri } from './MemberAvatar';
+import MemorialShareModal from './MemorialShareModal';
+import { buildMemorialInfo } from '../utils/memorialInfo';
+import type { MemorialInfo } from '../utils/memorialShare';
 import { Search, X, Camera, Image as ImageIcon, ZoomIn } from 'lucide-react';
 import { isLazyGraveUrl, loadGravePhoto, deleteGravePhoto, parseGraveUrl, saveGravePhoto } from '../firebase/gravePhotoStore';
 
@@ -197,6 +200,7 @@ export const FamilyGravesView: React.FC<FamilyGravesViewProps> = ({
   const [onlyWithPhoto, setOnlyWithPhoto] = useState<boolean>(false);
   const [sortBy, setSortBy] = useState<'newest' | 'oldest' | 'name' | 'age'>('newest');
   const [visibleCount, setVisibleCount] = useState<number>(30);
+  const [shareInfo, setShareInfo] = useState<MemorialInfo | null>(null);
   const [highlightedKey, setHighlightedKey] = useState<string | null>(null);
   const [pendingScrollKey, setPendingScrollKey] = useState<string | null>(null);
   const [showMap, setShowMap] = useState(false);
@@ -1300,6 +1304,16 @@ export const FamilyGravesView: React.FC<FamilyGravesViewProps> = ({
                 {!isRestrictedFemale && (
                   <button
                     type="button"
+                    onClick={() => setShareInfo(buildMemorialInfo(person, registry))}
+                    className="w-full min-h-[44px] px-4 py-2 bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 rounded-2xl text-xs sm:text-sm font-bold transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+                  >
+                    <span>🕯️ مشاركة الذكرى في واتساب</span>
+                  </button>
+                )}
+
+                {!isRestrictedFemale && (
+                  <button
+                    type="button"
                     onClick={() => onSelectPerson(person.spouseOwnerKey || person.key, { reveal: true, center: true })}
                     className="w-full min-h-[44px] px-4 py-2 bg-white hover:bg-emerald-50 text-emerald-900 border border-emerald-200 rounded-2xl text-xs sm:text-sm font-bold transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
                   >
@@ -1347,6 +1361,7 @@ export const FamilyGravesView: React.FC<FamilyGravesViewProps> = ({
       )}
 
       {/* نافذة تكبير صورة القبر */}
+      {shareInfo && <MemorialShareModal info={shareInfo} onClose={() => setShareInfo(null)} />}
       {lightboxImage && (
         <div
           onClick={() => setLightboxImage(null)}

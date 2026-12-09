@@ -71,6 +71,7 @@ import { AvatarGalleryModal } from './components/AvatarGalleryModal';
 import { ContactCreditsModal } from './components/ContactCreditsModal';
 import { apiFetch, isStaticProductionHost, getAuthHeaders } from './utils/apiClient';
 import { parsePersonPath } from './utils/personLink';
+import { parseGravePath } from './utils/memorialShare';
 import { fastCompressAvatar } from './utils/imageDownload';
 import {
   getNotificationPermission,
@@ -902,6 +903,23 @@ export default function App() {
   const pendingPersonLinkRef = useRef<string | null>(
     typeof window !== 'undefined' ? parsePersonPath(window.location.pathname) : null
   );
+  // رابط الذكرى /r/<مفتاح>: يفتح سجل الراحلين على بطاقة الشخص
+  const pendingGraveLinkRef = useRef<string | null>(
+    typeof window !== 'undefined' ? parseGravePath(window.location.pathname) : null
+  );
+  useEffect(() => {
+    const key = pendingGraveLinkRef.current;
+    if (!key) return;
+    if (!registry.people.get(key) && !key.startsWith('xs~')) return; // ننتظر اكتمال تحميل الشجرة
+    pendingGraveLinkRef.current = null;
+    try {
+      window.history.replaceState(null, '', '/');
+    } catch {
+      /* تجاهل */
+    }
+    setGravesFocusKey(key);
+    setCurrentTab('graves');
+  }, [registry]);
   useEffect(() => {
     const key = pendingPersonLinkRef.current;
     if (!key) return;
