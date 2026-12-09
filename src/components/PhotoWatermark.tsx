@@ -74,9 +74,16 @@ export default function PhotoWatermark({ className = '' }: { className?: string 
 
   return (
     <div ref={ref} aria-hidden="true" className={`photo-watermark pointer-events-none select-none absolute inset-0 z-[5] ${className}`}>
+      {/* النص المائي على الصورة نفسها فقط (لا يمتد خارجها) */}
       <div
-        className="absolute inset-0"
-        style={{ backgroundImage: BG, backgroundRepeat: 'repeat', backgroundSize: '300px 170px', opacity: 0.5 }}
+        className="absolute overflow-hidden"
+        style={{
+          ...(box ? { left: box.left, top: box.top, width: box.width, height: box.height } : { inset: 0 }),
+          backgroundImage: BG,
+          backgroundRepeat: 'repeat',
+          backgroundSize: '300px 170px',
+          opacity: 0.5
+        }}
       />
       {box && size > 0 && (
         <img

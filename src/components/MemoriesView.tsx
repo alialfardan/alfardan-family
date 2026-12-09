@@ -153,7 +153,7 @@ export const MemoriesView: React.FC<Props> = ({
       )}
 
       {open && createPortal(
-        <div className="fixed inset-0 z-[60] bg-slate-950/90 flex flex-col" dir="rtl" onClick={() => setOpenIndex(null)}>
+        <div className="fixed inset-0 z-[100000] bg-slate-950 flex flex-col" dir="rtl" onClick={() => setOpenIndex(null)}>
           <div
             className="flex items-center justify-between gap-2 p-3"
             style={{ paddingTop: 'calc(env(safe-area-inset-top, 0px) + 12px)' }}
