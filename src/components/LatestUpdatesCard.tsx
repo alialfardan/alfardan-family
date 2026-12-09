@@ -310,7 +310,7 @@ export default function LatestUpdatesCard({ registry, archivalPhotos, isAuthoriz
         </div>
       )}
 
-      {shareInfo && <MemorialShareModal info={shareInfo} onClose={() => setShareInfo(null)} />}
+      {shareInfo && <MemorialShareModal info={shareInfo} canEdit={!!isAuthorized} onClose={() => setShareInfo(null)} />}
       <style>{`@keyframes luProgress{from{width:0}to{width:100%}}@keyframes luFade{from{opacity:0;transform:translateX(8%)}to{opacity:1;transform:none}}`}</style>
     </section>
   );

@@ -9,6 +9,8 @@ import { buildMemorialText, renderMemorialCard, shareMemorial, type MemorialInfo
 
 interface Props {
   info: MemorialInfo;
+  /** المشرف العام والمشرفون: تعديل النص قبل الإرسال. الزائر: مشاركة مباشرة فقط */
+  canEdit?: boolean;
   onClose: () => void;
 }
 
@@ -18,12 +20,14 @@ const WhatsAppIcon = () => (
   </svg>
 );
 
-export default function MemorialShareModal({ info, onClose }: Props) {
+export default function MemorialShareModal({ info, canEdit = false, onClose }: Props) {
   const [card, setCard] = useState<Blob | null>(null);
   const [cardUrl, setCardUrl] = useState<string | null>(null);
   const [busy, setBusy] = useState(true);
   const [copied, setCopied] = useState(false);
-  const text = useMemo(() => buildMemorialText(info), [info]);
+  const initialText = useMemo(() => buildMemorialText(info), [info]);
+  const [text, setText] = useState(initialText);
+  useEffect(() => setText(initialText), [initialText]);
 
   useEffect(() => {
     let url: string | null = null;
@@ -81,19 +85,33 @@ export default function MemorialShareModal({ info, onClose }: Props) {
             )}
           </div>
 
-          <details className="rounded-2xl border border-slate-200 p-3 text-sm">
-            <summary className="cursor-pointer font-bold text-slate-800 min-h-[32px] flex items-center">نص الرسالة (الفاتحة والاسم والتاريخ والرابط)</summary>
-            <pre className="mt-2 whitespace-pre-wrap break-words font-['Readex_Pro'] text-[13px] leading-relaxed text-slate-700" dir="rtl">{text}</pre>
-          </details>
+          {canEdit && (
+            <label className="block space-y-1.5">
+              <span className="text-xs font-bold text-slate-700">نص الرسالة (يمكنك تعديله قبل الإرسال)</span>
+              <textarea
+                value={text}
+                onChange={(e) => setText(e.target.value)}
+                rows={8}
+                dir="rtl"
+                className="w-full rounded-2xl border border-slate-300 p-3 text-sm leading-relaxed text-slate-800 bg-white"
+              />
+              {text !== initialText && (
+                <button type="button" onClick={() => setText(initialText)} className="min-h-[36px] text-xs font-bold text-emerald-800 cursor-pointer">
+                  إرجاع النص الأصلي
+                </button>
+              )}
+            </label>
+          )}
 
           <button
             type="button"
             disabled={busy}
-            onClick={() => shareMemorial(info, card)}
+            onClick={() => shareMemorial(info, card, text)}
             className="w-full min-h-[52px] rounded-2xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold font-['Alexandria'] flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
           >
             <WhatsAppIcon /> مشاركة في واتساب
           </button>
+          {canEdit && (
           <button
             type="button"
             onClick={copy}
@@ -102,6 +120,7 @@ export default function MemorialShareModal({ info, onClose }: Props) {
             {copied ? <Check className="w-5 h-5" /> : <Copy className="w-5 h-5" />}
             {copied ? 'نُسخ النص' : 'نسخ النص'}
           </button>
+          )}
           <p className="text-[11px] text-slate-500 text-center leading-relaxed">
             من الجوال تُرسل الصورة مع النص؛ اختر قروب العائلة من قائمة المشاركة.
           </p>

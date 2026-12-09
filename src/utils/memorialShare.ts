@@ -39,7 +39,10 @@ export interface MemorialInfo {
   female: boolean;
   deathDate?: string | null;
   deathYear?: number | null;
-  anniversary?: string | null; // مثل «الذكرى 22 — بعد 8 أيام»
+  anniversary?: string | null; // مثل «الذكرى 22 — بعد 8 أيام» (للبطاقة)
+  anniversaryTitle?: string | null; // مثل «الذكرى الهجرية الأولى لوفاة»
+  anniversaryWhen?: string | null; // مثل «تحل اليوم» / «بعد 8 أيام»
+  shortName?: string | null; // مثل «محمد بن جعفر الفردان»
   burialPlace?: string | null;
   mapUrl?: string | null;
   photoUrl?: string | null;
@@ -54,36 +57,21 @@ export function memorialDates(info: MemorialInfo): { hijri: string | null; grego
   };
 }
 
+/**
+ * نص الرسالة المختصر (البطاقة المصوّرة تحمل الاسم والتاريخين والصورتين):
+ * رقم الذكرى، وموقع القبر، ورابط سجل الراحلين، ودعاء الختام.
+ */
 export function buildMemorialText(info: MemorialInfo): string {
-  const { hijri, gregorian } = memorialDates(info);
   const honor = info.female ? 'المرحومة' : 'المرحوم';
-  const ref = info.female ? 'روحها' : 'روحه';
   const lines: string[] = [];
-  lines.push('🕯️ *ذكرى وفاة*');
-  if (info.anniversary) lines.push(info.anniversary);
+  const title = info.anniversaryTitle || 'ذكرى وفاة';
+  lines.push(`🕯️ *${title} ${honor} ${info.shortName || info.fullName}*`);
+  if (info.anniversaryWhen) lines.push(info.anniversaryWhen);
   lines.push('');
-  lines.push(`${honor}:`);
-  lines.push(`*${info.fullName}*`);
-  lines.push('');
-  if (hijri || gregorian) {
-    lines.push('📅 تاريخ الوفاة:');
-    if (hijri) lines.push(`   ${hijri}`);
-    if (gregorian) lines.push(`   ${gregorian}`);
-  }
-  if (info.burialPlace) lines.push(`🕌 المقبرة: ${info.burialPlace}`);
   if (info.mapUrl) lines.push(`📍 موقع القبر: ${info.mapUrl}`);
+  lines.push(`🌿 سجل الراحلين: ${buildGraveUrl(info.key)}`);
   lines.push('');
-  lines.push(`نسألكم قراءة سورة الفاتحة إلى ${ref}:`);
-  lines.push('');
-  for (const v of FATIHA) lines.push(`﴿ ${v} ﴾`);
-  lines.push('');
-  lines.push(`رحم الله ${honor} وجميع موتى المؤمنين والمؤمنات.`);
-  lines.push('');
-  lines.push(`🌿 سجل الراحلين — شجرة عائلة الفردان:`);
-  lines.push(buildGraveUrl(info.key));
-  lines.push('');
-  lines.push('لمعرفة المزيد .. زوروا موقع الفردان الرسمي:');
-  lines.push(SITE_ORIGIN.replace(/^https:\/\//, ''));
+  lines.push(`رحم الله من قرأ سورة الفاتحة وأهدى ثوابها إلى ${info.female ? 'روح المتوفاة' : 'روح المتوفى'}.`);
   return lines.join('\n');
 }
 
@@ -280,8 +268,8 @@ export async function renderMemorialCard(info: MemorialInfo): Promise<Blob | nul
 }
 
 /** المشاركة: من الجوال صورة + نص عبر قائمة المشاركة؛ وإلا يفتح واتساب بالنص. */
-export async function shareMemorial(info: MemorialInfo, card: Blob | null): Promise<'shared' | 'whatsapp' | 'cancelled'> {
-  const text = buildMemorialText(info);
+export async function shareMemorial(info: MemorialInfo, card: Blob | null, textOverride?: string): Promise<'shared' | 'whatsapp' | 'cancelled'> {
+  const text = (textOverride ?? '').trim() || buildMemorialText(info);
   const nav = navigator as Navigator & { canShare?: (d: ShareData) => boolean };
   if (card && nav.share && nav.canShare) {
     const file = new File([card], `ذكرى-${info.key}.png`, { type: 'image/png' });

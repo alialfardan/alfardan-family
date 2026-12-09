@@ -8,10 +8,21 @@ const directUrl = (u?: string | null) => (typeof u === 'string' && (/^https?:\/\
 
 export function buildMemorialInfo(person: ProcessedPerson, registry: FamilyTreeProcessed, hidePhoto = false): MemorialInfo {
   let anniversary: string | null = null;
+  let anniversaryTitle: string | null = null;
+  let anniversaryWhen: string | null = null;
   if (person.deathDate) {
-    const a = nextHijriAnniversary(person.deathDate, buildHijriLookahead(todayYMD(), 60));
-    if (a) anniversary = `${anniversaryOrdinal(a.years)} الهجرية — ${daysUntilLabel(a.daysUntil)}`;
+    // الذكرى الهجرية القادمة (خلال سنة)، ورقمها
+    const a = nextHijriAnniversary(person.deathDate, buildHijriLookahead(todayYMD(), 360));
+    if (a) {
+      const ord = anniversaryOrdinal(a.years).replace(/^الذكرى /, '');
+      anniversaryTitle = /^\d/.test(ord) ? `الذكرى الهجرية ${ord} لوفاة` : `الذكرى الهجرية ${ord} لوفاة`;
+      anniversaryWhen = a.daysUntil === 0 ? 'تحلّ اليوم' : `تحلّ ${daysUntilLabel(a.daysUntil)}`;
+      if (a.daysUntil <= 60) anniversary = `${anniversaryOrdinal(a.years)} الهجرية — ${daysUntilLabel(a.daysUntil)}`;
+    }
   }
+  // الاسم المختصر: الاسم + اسم الأب + الفردان
+  const father = person.parentKey ? registry.people.get(person.parentKey) : undefined;
+  const shortName = `${person.name}${father ? ` ${person.gender === 'f' ? 'بنت' : 'بن'} ${father.name}` : ''} الفردان`;
   return {
     key: person.key,
     fullName: formatLineageString(person.key, registry.people) || person.name,
@@ -19,6 +30,9 @@ export function buildMemorialInfo(person: ProcessedPerson, registry: FamilyTreeP
     deathDate: person.deathDate || null,
     deathYear: (person as any).deathYear ?? null,
     anniversary,
+    anniversaryTitle,
+    anniversaryWhen,
+    shortName,
     burialPlace: (person as any).burialPlace || null,
     mapUrl: getGraveMapLink((person as any).graveMapUrl),
     photoUrl: hidePhoto ? null : directUrl(person.photo),
