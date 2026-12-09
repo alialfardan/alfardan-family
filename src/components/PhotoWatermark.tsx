@@ -22,7 +22,7 @@ export default function PhotoWatermark({ className = '' }: { className?: string 
     <div
       aria-hidden="true"
       className={`photo-watermark pointer-events-none select-none absolute inset-0 z-[5] ${className}`}
-      style={{ backgroundImage: BG, backgroundRepeat: 'repeat', backgroundSize: '300px 170px', opacity: 0.55 }}
+      style={{ backgroundImage: BG, backgroundRepeat: 'repeat', backgroundSize: '300px 170px', opacity: 0.38 }}
     />
   );
 }
