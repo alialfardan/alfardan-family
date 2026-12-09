@@ -197,18 +197,19 @@ export default function ModeratorWelcomeModal({ uid, name, personKey, photo, gen
                           <button
                             type="button"
                             onClick={() => setStatus(n.id, st === 'progress' ? 'open' : 'progress')}
-                            className={`min-h-[44px] rounded-xl text-xs font-bold border flex items-center justify-center gap-1.5 cursor-pointer ${
+                            className={`min-h-[44px] px-1.5 rounded-xl text-xs font-bold border flex items-center justify-center gap-1.5 cursor-pointer ${
                               st === 'progress' ? 'bg-amber-500 text-emerald-950 border-amber-500' : 'bg-white text-amber-800 border-amber-300 hover:bg-amber-50'
                             }`}
                           >
-                            <Hourglass className="w-4 h-4" /> العمل تحت الإنجاز
+                            <Hourglass className="w-4 h-4 flex-shrink-0" />
+                <span><span className="hidden min-[360px]:inline">العمل </span>تحت الإنجاز</span>
                           </button>
                           <button
                             type="button"
                             onClick={() => setStatus(n.id, 'done')}
                             className="min-h-[44px] rounded-xl text-xs font-bold bg-emerald-700 hover:bg-emerald-800 text-white flex items-center justify-center gap-1.5 cursor-pointer"
                           >
-                            <CheckCircle2 className="w-4 h-4" /> أُنجز العمل
+                            <CheckCircle2 className="w-4 h-4 flex-shrink-0" /> أُنجز العمل
                           </button>
                         </div>
                       </li>
