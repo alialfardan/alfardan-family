@@ -73,13 +73,15 @@ export const MemoriesView: React.FC<Props> = ({
 
   return (
     <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-5 font-['Readex_Pro',sans-serif]">
-      <button
-        type="button"
-        onClick={onBack}
-        className="min-h-[44px] px-4 py-2 bg-white hover:bg-emerald-50 border border-emerald-200 text-emerald-900 font-bold rounded-2xl text-xs sm:text-sm inline-flex items-center justify-center transition-colors cursor-pointer"
-      >
-        → الرجوع إلى أعلام العائلة
-      </button>
+      <div className="sticky top-2 z-30 pointer-events-none">
+        <button
+          type="button"
+          onClick={onBack}
+          className="pointer-events-auto min-h-[44px] px-4 py-2 bg-white hover:bg-emerald-50 border border-emerald-200 text-emerald-900 font-bold rounded-2xl text-xs sm:text-sm inline-flex items-center justify-center transition-colors cursor-pointer shadow-lg shadow-emerald-900/10"
+        >
+          → الرجوع إلى أعلام العائلة
+        </button>
+      </div>
 
       <div className="relative bg-gradient-to-b from-emerald-900 via-emerald-800 to-slate-900 rounded-3xl p-6 sm:p-8 text-center overflow-hidden shadow-lg border border-emerald-950/50">
         <div
