@@ -81,6 +81,9 @@ export function buildMemorialText(info: MemorialInfo): string {
   lines.push('');
   lines.push(`🌿 سجل الراحلين — شجرة عائلة الفردان:`);
   lines.push(buildGraveUrl(info.key));
+  lines.push('');
+  lines.push('لمعرفة المزيد .. زوروا موقع الفردان الرسمي:');
+  lines.push(SITE_ORIGIN.replace(/^https:\/\//, ''));
   return lines.join('\n');
 }
 
@@ -250,13 +253,22 @@ export async function renderMemorialCard(info: MemorialInfo): Promise<Blob | nul
   // الفاتحة
   ctx.fillStyle = '#fef3c7';
   ctx.font = '700 40px Amiri, "Noto Naskh Arabic", serif';
-  ctx.fillText(`الفاتحة إلى ${info.female ? 'روحها' : 'روحه'} الطاهرة`, W / 2, Math.max(y + 30, H - 130));
+  ctx.fillText(`الفاتحة إلى ${info.female ? 'روحها' : 'روحه'} الطاهرة`, W / 2, Math.min(Math.max(y + 24, H - 205), H - 175));
 
-  // الموقع
-  ctx.fillStyle = 'rgba(255,255,255,0.75)';
-  ctx.font = '500 26px "Readex Pro", sans-serif';
+  // أسفل البطاقة: دعوة لزيارة الموقع الرسمي
+  ctx.strokeStyle = 'rgba(251,191,36,0.45)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(W / 2 - 220, H - 148);
+  ctx.lineTo(W / 2 + 220, H - 148);
+  ctx.stroke();
+  ctx.fillStyle = '#ecfdf5';
+  ctx.font = '600 30px "Readex Pro", sans-serif';
+  ctx.fillText('لمعرفة المزيد .. زوروا موقع الفردان الرسمي', W / 2, H - 105);
+  ctx.fillStyle = '#fcd34d';
+  ctx.font = '700 34px "Readex Pro", sans-serif';
   ctx.direction = 'ltr';
-  ctx.fillText('alfardanfamily.com', W / 2, H - 70);
+  ctx.fillText('alfardanfamily.com', W / 2, H - 60);
 
   return new Promise((resolve) => {
     try {
