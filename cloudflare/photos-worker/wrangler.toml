@@ -12,4 +12,4 @@ bucket_name = "alfardan-photos"
 [vars]
 FIREBASE_PROJECT_ID = "alfardan-family"
 FIRESTORE_DATABASE = "(default)"
-ALLOWED_ORIGINS = "https://alfardanfamily.com"
+ALLOWED_ORIGINS = "https://alfardanfamily.com,https://www.alfardanfamily.com"

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
+import PhotoWatermark from './PhotoWatermark';
 import {
   X,
   ZoomIn,
@@ -366,6 +367,7 @@ export const PersonPhotoLightboxModal: React.FC<PersonPhotoLightboxModalProps> =
                   filter: 'drop-shadow(0 20px 30px rgba(0,0,0,0.6))'
                 }}
               />
+              <PhotoWatermark />
             </div>
           )}
 

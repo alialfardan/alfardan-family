@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect, useRef, Suspense } from 'react';
+import PhotoWatermark from './PhotoWatermark';
 import {
   formatHijriAr,
   hijriYearRangeAr,
@@ -1355,7 +1356,7 @@ export const FamilyGravesView: React.FC<FamilyGravesViewProps> = ({
             onClick={(e) => e.stopPropagation()}
             className="relative w-full max-w-3xl max-h-[94dvh] bg-slate-900 border border-slate-700 rounded-3xl overflow-y-auto shadow-2xl p-3 sm:p-5 flex flex-col items-center"
           >
-            <div className="w-full flex items-center justify-between gap-2 pb-3 mb-3 border-b border-slate-800">
+            <div className="relative w-full flex items-center justify-between gap-2 pb-3 mb-3 border-b border-slate-800">
               <h3 className="text-sm sm:text-base font-bold font-['Alexandria'] text-white truncate">
                 صورة القبر — {lightboxImage.name}
               </h3>
@@ -1368,11 +1369,14 @@ export const FamilyGravesView: React.FC<FamilyGravesViewProps> = ({
                 ✕
               </button>
             </div>
-            <img
-              src={lightboxImage.url}
-              alt={lightboxImage.name}
-              className="max-w-full max-h-[78dvh] object-contain rounded-2xl"
-            />
+            <div className="relative max-w-full">
+              <img
+                src={lightboxImage.url}
+                alt={lightboxImage.name}
+                className="max-w-full max-h-[78dvh] object-contain rounded-2xl"
+              />
+              <PhotoWatermark className="rounded-2xl" />
+            </div>
           </div>
         </div>
       )}

@@ -175,9 +175,39 @@ async function handleNotify(req, env, c) {
   return json({ ok: r.ok }, r.ok ? 200 : 502, c.headers);
 }
 
+/**
+ * حماية روابط الصور: تُعرض فقط داخل صفحات الموقع.
+ * - فتح الرابط مباشرة في المتصفح (صفحة مستقلة) يُرفض.
+ * - عرضه داخل موقع آخر يُرفض (Referer من خارج الموقع).
+ * - صورة بلا Referer داخل صفحة (بعض متصفحات الخصوصية تحذفه) تُسمح حتى لا تختفي الصور عن أصحابها.
+ */
+function photoAllowed(req, env) {
+  const allowed = String(env.ALLOWED_ORIGINS || '').split(',').map((s) => s.trim()).filter(Boolean);
+  const site = (u) => {
+    try {
+      const o = new URL(u).origin;
+      return allowed.includes(o) || allowed.includes(o.replace('://www.', '://'));
+    } catch {
+      return false;
+    }
+  };
+  const referer = req.headers.get('Referer');
+  if (referer) return site(referer);
+  const origin = req.headers.get('Origin');
+  if (origin) return site(origin);
+  const dest = req.headers.get('Sec-Fetch-Dest');
+  return dest !== 'document' && dest !== 'iframe';
+}
+
 async function handleGet(req, env, ctx, path) {
   const key = path.slice(3); // بعد /p/
   if (!/^(avatars|graves|archive|notables)\/[a-f0-9]{32}\.(jpg|png|webp)$/.test(key)) return new Response('not found', { status: 404 });
+  if (!photoAllowed(req, env)) {
+    return new Response('الصور متاحة داخل موقع عائلة الفردان فقط — alfardanfamily.com', {
+      status: 403,
+      headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' }
+    });
+  }
   const cache = caches.default;
   const hit = await cache.match(req);
   if (hit) return hit;
@@ -187,7 +217,8 @@ async function handleGet(req, env, ctx, path) {
   obj.writeHttpMetadata(h);
   h.set('Cache-Control', 'public, max-age=31536000, immutable');
   h.set('ETag', obj.httpEtag);
-  h.set('Access-Control-Allow-Origin', '*');
+  h.set('Access-Control-Allow-Origin', String(env.ALLOWED_ORIGINS || '').split(',')[0].trim() || 'https://alfardanfamily.com');
+  h.set('Vary', 'Origin');
   h.set('X-Robots-Tag', 'noindex');
   h.set('X-Content-Type-Options', 'nosniff');
   const res = new Response(obj.body, { headers: h });

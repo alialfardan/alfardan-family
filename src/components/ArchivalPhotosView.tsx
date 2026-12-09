@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useRef } from 'react';
+import PhotoWatermark from './PhotoWatermark';
 import { createPortal } from 'react-dom';
 import { ArchivalPhoto, FamilyTreeProcessed } from '../types/family';
 import { formatLineageString, HISTORICAL_ROOTS_LINE, hasHistoricalRootsSubtitle } from '../data/treeManager';
@@ -750,6 +751,7 @@ export const ArchivalPhotosView: React.FC<ArchivalPhotosViewProps> = ({
                         onError={e => handleImageError(e, currentPhoto.url)}
                         className="max-h-full max-w-full object-contain select-none pointer-events-none"
                       />
+                      <PhotoWatermark />
                     </div>
 
                     {/* Next / Prev Navigation Arrows */}

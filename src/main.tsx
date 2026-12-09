@@ -20,5 +20,15 @@ window.addEventListener('pageshow', resetWindowShift);
 window.addEventListener('orientationchange', resetWindowShift);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) resetWindowShift(); });
 
+// حماية الصور: لا قائمة «حفظ/نسخ الصورة» بالزر الأيمن، ولا سحب الصورة خارج الموقع
+const isImageTarget = (t: EventTarget | null) =>
+  t instanceof Element && (t.tagName === 'IMG' || t.tagName === 'PICTURE' || t.tagName === 'svg' || !!t.closest('picture') || getComputedStyle(t).backgroundImage.startsWith('url('));
+document.addEventListener('contextmenu', (e) => { if (isImageTarget(e.target)) e.preventDefault(); }, { capture: true });
+document.addEventListener('dragstart', (e) => { if (isImageTarget(e.target)) e.preventDefault(); }, { capture: true });
+document.addEventListener('copy', (e) => {
+  const sel = document.getSelection();
+  if (sel && sel.rangeCount && sel.getRangeAt(0).cloneContents().querySelector('img')) e.preventDefault();
+}, { capture: true });
+
 createRoot(document.getElementById('root')!).render(<App />);
 

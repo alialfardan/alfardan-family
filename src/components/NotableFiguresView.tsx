@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useRef } from 'react';
+import PhotoWatermark from './PhotoWatermark';
 import { createPortal } from 'react-dom';
 import {
   Award,
@@ -25,7 +26,7 @@ import {
 import { NotableFigure, NotableManuscript } from '../types/family';
 import { FamilyTreeProcessed, DEFAULT_NOTABLE_FIGURES, formatLineageString, normalizeArabic, HISTORICAL_ROOTS_LINE, hasHistoricalRootsSubtitle } from '../data/treeManager';
 import { MemberAvatar } from './MemberAvatar';
-import { downloadImageSmoothly, compressImageFile, fastCompressAvatar } from '../utils/imageDownload';
+import { compressImageFile, fastCompressAvatar } from '../utils/imageDownload';
 
 interface NotableFiguresViewProps {
   notableFigures?: NotableFigure[];
@@ -852,13 +853,6 @@ export const NotableFiguresView: React.FC<NotableFiguresViewProps> = ({
 
                 <div className="flex items-center gap-1.5 shrink-0">
                   <button
-                    onClick={() => downloadImageSmoothly(activeManuscript.url, `${activeManuscript.title}.jpg`, onShowToast)}
-                    className="min-h-[44px] px-3 py-2 rounded-full bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 transition-colors cursor-pointer flex items-center justify-center"
-                    title="تنزيل المخطوطة"
-                  >
-                    <Download className="w-4 h-4" />
-                  </button>
-                  <button
                     type="button"
                     onClick={() => setActiveManuscript(null)}
                     aria-label="إغلاق المخطوطة"
@@ -873,7 +867,7 @@ export const NotableFiguresView: React.FC<NotableFiguresViewProps> = ({
 
               <div className="doc-viewer-stage-full flex-1 flex flex-col bg-slate-950 overflow-hidden min-h-0">
                 <div
-                  className="flex-1 overflow-auto flex items-center justify-center p-4"
+                  className="relative flex-1 overflow-auto flex items-center justify-center p-4"
                   onClick={(e) => e.stopPropagation()}
                 >
                   <img
@@ -882,6 +876,7 @@ export const NotableFiguresView: React.FC<NotableFiguresViewProps> = ({
                     style={{ transform: `scale(${msZoom})`, transformOrigin: 'center center' }}
                     className="max-w-full max-h-full object-contain transition-transform duration-150 rounded-xl shadow-2xl"
                   />
+                  <PhotoWatermark />
                 </div>
 
                 <div

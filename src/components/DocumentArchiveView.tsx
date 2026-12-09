@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useRef } from 'react';
+import PhotoWatermark from './PhotoWatermark';
 import { createPortal } from 'react-dom';
 import { ArchivalPhoto, FamilyTreeProcessed } from '../types/family';
 import { formatLineageString, HISTORICAL_ROOTS_LINE, hasHistoricalRootsSubtitle } from '../data/treeManager';
@@ -755,6 +756,7 @@ export const DocumentArchiveView: React.FC<DocumentArchiveViewProps> = ({
                 onError={e => handleImageError(e, primaryDocUrl)}
                 className="w-full h-auto max-h-[78vh] object-contain rounded-lg shadow-2xl bg-white select-none pointer-events-none"
               />
+              <PhotoWatermark />
             </div>
           </div>
 
@@ -840,6 +842,7 @@ export const DocumentArchiveView: React.FC<DocumentArchiveViewProps> = ({
                           onError={e => handleImageError(e, primaryDocUrl)}
                           className="max-w-full max-h-full object-contain rounded-lg shadow-2xl bg-white select-none pointer-events-none"
                         />
+                        <PhotoWatermark />
                       </div>
                     </div>
 
@@ -1419,6 +1422,7 @@ export const DocumentArchiveView: React.FC<DocumentArchiveViewProps> = ({
                         onError={e => handleImageError(e, currentPhoto.url)}
                         className="max-h-full max-w-full object-contain select-none pointer-events-none"
                       />
+                      <PhotoWatermark />
                     </div>
 
                     {filteredPhotos.length > 1 && (

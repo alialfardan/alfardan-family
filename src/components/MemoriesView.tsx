@@ -4,6 +4,7 @@
  * والإضافة والتعديل والحذف تمر بالمسار نفسه (والمشرفون عبر الموافقة).
  */
 import React, { useEffect, useMemo, useState } from 'react';
+import PhotoWatermark from './PhotoWatermark';
 import { Images, Plus, X, Pencil, Trash2, MapPin, CalendarDays, Users, ChevronRight, ChevronLeft } from 'lucide-react';
 import type { ArchivalPhoto, FamilyTreeProcessed } from '../types/family';
 import { isMemoryPhoto } from '../utils/memories';
@@ -194,6 +195,7 @@ export const MemoriesView: React.FC<Props> = ({
 
           <div className="relative flex-1 min-h-0 flex items-center justify-center px-2">
             <img src={open.url} alt={open.title} className="max-w-full max-h-full object-contain rounded-2xl" onClick={(e) => e.stopPropagation()} />
+            <PhotoWatermark />
             {openIndex! > 0 && (
               <button
                 type="button"
