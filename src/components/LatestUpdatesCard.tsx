@@ -2,7 +2,7 @@
  * «آخر التحديثات» في الصفحة الرئيسية: دورة تلقائية بين ثلاثة أقسام:
  *  1) الأخبار (كما هي، بإدارة المشرفين)  2) آخر 4 صور من «الصور والذكريات»
  *  3) الراحلون: أقرب 3 ذكريات سنوية (وإن لم توجد: أحدث الراحلين)
- * كل صورة/ذكرى 4 ثوانٍ. يتوقف عند اللمس أو المرور بالفأرة، ويتوقف حين لا تكون الصفحة ظاهرة.
+ * كل صورة/ذكرى 6 ثوانٍ. يتوقف عند اللمس أو المرور بالفأرة، ويتوقف حين لا تكون الصفحة ظاهرة.
  * بلا أي قراءة إضافية من Firebase: البيانات محمّلة أصلاً في الصفحة.
  */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -26,7 +26,7 @@ interface Props {
   onOpenGraves?: (personKey: string) => void;
 }
 
-const ITEM_MS = 4000;
+const ITEM_MS = 6000;
 const NEWS_ITEM_MS = 9000;
 const RESUME_AFTER_TOUCH_MS = 10000;
 
@@ -245,13 +245,15 @@ export default function LatestUpdatesCard({ registry, archivalPhotos, isAuthoriz
             className="group relative block w-full h-48 sm:h-56 rounded-2xl overflow-hidden bg-slate-900 cursor-pointer"
             aria-label={`${photo.title} — افتح قسم الصور`}
           >
+            {/* خلفية ضبابية من الصورة نفسها تملأ المربع، والصورة كاملة فوقها بلا قص */}
+            <img key={`bg-${photo.id}`} src={photo.url} alt="" aria-hidden draggable={false} className="absolute inset-0 w-full h-full object-cover scale-110 blur-xl opacity-50" />
             <img
               key={photo.id}
               src={photo.url}
               alt={photo.title}
               loading="lazy"
               draggable={false}
-              className="absolute inset-0 w-full h-full object-cover"
+              className="absolute inset-0 w-full h-full object-contain"
               style={reduced ? undefined : { animation: 'luFade .6s ease-out' }}
             />
             <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 via-black/30 to-transparent p-3 pt-10 text-right">
