@@ -38,7 +38,7 @@ function stableSig(r: any): string {
   return JSON.stringify(norm({ k: r.k, m: r.m, mo: r.mo, ph: r.ph, ov: r.ov, sp: r.sp, mt: r.mt, rm: !!r.rm, dp: r.dp }));
 }
 import { describeChange } from '../utils/changeDiff';
-import { subscribeModeratorNotes, addModeratorNote, deleteModeratorNote, setModeratorNoteDone, type ModeratorNotesDoc, type ModeratorNote } from '../firebase/moderatorNotes';
+import { subscribeModeratorNotes, addModeratorNote, deleteModeratorNote, setModeratorNoteDone, noteStatus, EMPTY_NOTES, type ModeratorNotesDoc, type ModeratorNote } from '../firebase/moderatorNotes';
 import { formatGregorianAr, formatHijriAr } from '../utils/hijri';
 
 type Tab = 'pending' | 'mine' | 'reports' | 'moderators';
@@ -403,7 +403,7 @@ const ModeratorTasks: React.FC<{ mod: ModeratorRole; onShowToast: Props['onShowT
   const [notes, setNotes] = useState<ModeratorNotesDoc | null>(null);
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
-  useEffect(() => subscribeModeratorNotes(mod.uid, setNotes, () => setNotes({ items: [], done: {} })), [mod.uid]);
+  useEffect(() => subscribeModeratorNotes(mod.uid, setNotes, () => setNotes(EMPTY_NOTES)), [mod.uid]);
 
   const add = async () => {
     if (!text.trim()) return;
@@ -444,7 +444,7 @@ const ModeratorTasks: React.FC<{ mod: ModeratorRole; onShowToast: Props['onShowT
         </h4>
         {items.length > 0 && (
           <span className="text-[11px] px-2 py-0.5 rounded-full bg-amber-50 text-amber-900 border border-amber-200 font-bold">
-            {open} مفتوحة من {items.length}
+            {open} لم تُنجز من {items.length}
           </span>
         )}
       </div>
@@ -488,6 +488,17 @@ const ModeratorTasks: React.FC<{ mod: ModeratorRole; onShowToast: Props['onShowT
                     {when(n.createdAt)}
                     {doneAt ? ` · ✓ أنجزها ${when(doneAt)}` : ''}
                   </p>
+                  <span
+                    className={`inline-block mt-1.5 text-[11px] px-2 py-0.5 rounded-full font-bold border ${
+                      noteStatus(notes, n.id) === 'done'
+                        ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
+                        : noteStatus(notes, n.id) === 'progress'
+                          ? 'bg-amber-100 text-amber-900 border-amber-300'
+                          : 'bg-slate-100 text-slate-700 border-slate-200'
+                    }`}
+                  >
+                    {noteStatus(notes, n.id) === 'done' ? '✓ أُنجز العمل' : noteStatus(notes, n.id) === 'progress' ? '⏳ العمل تحت الإنجاز' : 'لم يبدأ بعد'}
+                  </span>
                 </div>
                 <button
                   type="button"

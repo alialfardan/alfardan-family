@@ -1,7 +1,7 @@
 /**
  * مذكرات ومهام المشرفين: يكتبها المشرف العام لكل مشرف، وتظهر للمشرف في رسالة الترحيب عند فتح الموقع.
- * المستند: moderator_notes/{uid} = { items: [{ id, text, createdAt }], done: { [id]: وقت الإنجاز }, updatedAt }
- * القواعد: يقرؤه المالك وصاحبه فقط؛ يكتبه المالك؛ والمشرف يعلّم «تم» فقط (حقل done).
+ * المستند: moderator_notes/{uid} = { items: [{ id, text, createdAt }], progress: { [id]: وقت البدء }, done: { [id]: وقت الإنجاز }, updatedAt }
+ * القواعد: يقرؤه المالك وصاحبه فقط؛ يكتبه المالك؛ والمشرف يغيّر حالة المهمة فقط (progress و done).
  */
 import { doc, getDoc, onSnapshot, setDoc, updateDoc, arrayUnion, arrayRemove, deleteField } from 'firebase/firestore';
 import { db } from './config';
@@ -17,17 +17,26 @@ export interface ModeratorNote {
 export interface ModeratorNotesDoc {
   items: ModeratorNote[];
   done: Record<string, number>;
+  progress: Record<string, number>;
   updatedAt?: number;
 }
 
-const EMPTY: ModeratorNotesDoc = { items: [], done: {} };
+export type NoteStatus = 'open' | 'progress' | 'done';
+
+export const EMPTY_NOTES: ModeratorNotesDoc = { items: [], done: {}, progress: {} };
+const EMPTY = EMPTY_NOTES;
+
+export function noteStatus(d: ModeratorNotesDoc, id: string): NoteStatus {
+  return d.done[id] ? 'done' : d.progress[id] ? 'progress' : 'open';
+}
 
 function normalize(d: any): ModeratorNotesDoc {
   const items: ModeratorNote[] = Array.isArray(d?.items)
     ? d.items.filter((x: any) => x && typeof x.id === 'string' && typeof x.text === 'string')
     : [];
   items.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-  return { items, done: d?.done && typeof d.done === 'object' ? d.done : {}, updatedAt: d?.updatedAt };
+  const map = (x: any) => (x && typeof x === 'object' ? x : {});
+  return { items, done: map(d?.done), progress: map(d?.progress), updatedAt: d?.updatedAt };
 }
 
 /** قراءة واحدة (للمشرف عند فتح الموقع). */
@@ -55,10 +64,23 @@ export async function addModeratorNote(uid: string, text: string): Promise<void>
 
 /** المشرف العام: حذف مذكرة. */
 export async function deleteModeratorNote(uid: string, note: ModeratorNote): Promise<void> {
-  await updateDoc(doc(db, NOTES_COLLECTION, uid), { items: arrayRemove(note), [`done.${note.id}`]: deleteField(), updatedAt: Date.now() });
+  await updateDoc(doc(db, NOTES_COLLECTION, uid), {
+    items: arrayRemove(note),
+    [`done.${note.id}`]: deleteField(),
+    [`progress.${note.id}`]: deleteField(),
+    updatedAt: Date.now()
+  });
 }
 
-/** المشرف (أو المالك): تعليم مذكرة «تم» أو إلغاؤه. */
+/** المشرف (أو المالك): حالة المهمة — مفتوحة، أو جاري الإنجاز، أو أُنجزت. */
+export async function setModeratorNoteStatus(uid: string, noteId: string, status: NoteStatus): Promise<void> {
+  const now = Date.now();
+  await updateDoc(doc(db, NOTES_COLLECTION, uid), {
+    [`progress.${noteId}`]: status === 'progress' ? now : deleteField(),
+    [`done.${noteId}`]: status === 'done' ? now : deleteField()
+  });
+}
+
 export async function setModeratorNoteDone(uid: string, noteId: string, done: boolean): Promise<void> {
-  await updateDoc(doc(db, NOTES_COLLECTION, uid), { [`done.${noteId}`]: done ? Date.now() : deleteField() });
+  return setModeratorNoteStatus(uid, noteId, done ? 'done' : 'open');
 }

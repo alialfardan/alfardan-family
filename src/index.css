@@ -251,3 +251,8 @@ html.dark .branch-card {
 html.dark .branch-card.is-female {
   background-color: color-mix(in srgb, #ec4899 14%, #10231c) !important;
 }
+
+/* شريط اختفاء رسالة ترحيب المشرف (بلا مهام) */
+@keyframes modWelcomeTimer { from { width: 100%; } to { width: 0%; } }
+.mod-welcome-timer { width: 100%; animation-name: modWelcomeTimer; animation-timing-function: linear; animation-fill-mode: forwards; }
+@media (prefers-reduced-motion: reduce) { .mod-welcome-timer { animation: none; } }

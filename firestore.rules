@@ -69,12 +69,12 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/admin_roles/$(request.auth.uid)).data.active == true;
     }
 
-    // مذكرات ومهام المشرفين: يكتبها المالك، ويقرؤها صاحبها، ويعلّم «تم» فقط (حقل done)
+    // مذكرات ومهام المشرفين: يكتبها المالك، ويقرؤها صاحبها، ويغيّر حالتها فقط (progress و done)
     match /moderator_notes/{uid} {
       allow read: if isAdmin() || (request.auth != null && request.auth.uid == uid);
       allow write: if isAdmin();
       allow update: if isModerator() && request.auth.uid == uid
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['done']);
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['done', 'progress']);
     }
 
     match /admin_roles/{uid} {

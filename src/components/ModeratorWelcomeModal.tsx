@@ -1,11 +1,14 @@
 /**
  * رسالة ترحيب للمشرف عند فتح الموقع: اسمه الكامل، وتاريخ اليوم (هجري وميلادي)،
- * ومهامه ومذكراته التي كتبها المشرف العام، مع زر «تم» لكل مهمة.
+ * ومهامه التي كتبها المشرف العام.
+ *  - لكل مهمة زران: «جاري الإنجاز» و«أُنجز العمل». المنجزة تختفي من القائمة.
+ *  - إن لم تكن عنده مهام: ترحيب قصير يختفي وحده بعد ثوانٍ.
+ *  - إن كانت عنده مهام: تبقى الرسالة مفتوحة حتى يضغط «ابدأ العمل».
  */
 import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { CheckCircle2, NotebookPen, ShieldCheck, X } from 'lucide-react';
-import { loadModeratorNotes, setModeratorNoteDone, type ModeratorNotesDoc } from '../firebase/moderatorNotes';
+import { CheckCircle2, Hourglass, NotebookPen, ShieldCheck, X } from 'lucide-react';
+import { loadModeratorNotes, setModeratorNoteStatus, noteStatus, EMPTY_NOTES, type ModeratorNotesDoc, type NoteStatus } from '../firebase/moderatorNotes';
 import { formatGregorianAr, formatHijriAr } from '../utils/hijri';
 
 interface Props {
@@ -15,50 +18,67 @@ interface Props {
   onClose: () => void;
 }
 
+const AUTO_CLOSE_MS = 4000;
+
 const todayIso = () => {
   const d = new Date();
   const p = (n: number) => String(n).padStart(2, '0');
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
 };
 
-function greeting(): string {
-  const h = new Date().getHours();
-  return h < 12 ? 'صباح الخير' : 'مساء الخير';
-}
+const greeting = () => (new Date().getHours() < 12 ? 'صباح الخير' : 'مساء الخير');
 
 export default function ModeratorWelcomeModal({ uid, name, pendingCount, onClose }: Props) {
   const [notes, setNotes] = useState<ModeratorNotesDoc | null>(null);
+  const [justDone, setJustDone] = useState(0);
 
   useEffect(() => {
     let alive = true;
     loadModeratorNotes(uid)
       .then((d) => alive && setNotes(d))
-      .catch(() => alive && setNotes({ items: [], done: {} }));
+      .catch(() => alive && setNotes(EMPTY_NOTES));
     return () => {
       alive = false;
     };
   }, [uid]);
 
-  const toggle = async (id: string) => {
+  const open = notes ? notes.items.filter((n) => noteStatus(notes, n.id) !== 'done') : [];
+  const hasTasks = open.length > 0;
+  const noTasksAtAll = notes !== null && !hasTasks && justDone === 0;
+
+  // بلا مهام: ترحيب قصير يختفي وحده
+  useEffect(() => {
+    if (!noTasksAtAll) return;
+    const t = setTimeout(onClose, AUTO_CLOSE_MS);
+    return () => clearTimeout(t);
+  }, [noTasksAtAll, onClose]);
+
+  const setStatus = async (id: string, status: NoteStatus) => {
     if (!notes) return;
-    const done = !notes.done[id];
-    const next = { ...notes.done };
-    if (done) next[id] = Date.now();
-    else delete next[id];
-    setNotes({ ...notes, done: next });
+    const now = Date.now();
+    const done = { ...notes.done };
+    const progress = { ...notes.progress };
+    delete done[id];
+    delete progress[id];
+    if (status === 'done') done[id] = now;
+    if (status === 'progress') progress[id] = now;
+    setNotes({ ...notes, done, progress });
+    if (status === 'done') setJustDone((n) => n + 1);
     try {
-      await setModeratorNoteDone(uid, id, done);
+      await setModeratorNoteStatus(uid, id, status);
     } catch {
       /* تبقى الحالة محلياً؛ تُصحح عند الفتح القادم */
     }
   };
 
   const iso = todayIso();
-  const open = notes ? notes.items.filter((n) => !notes.done[n.id]) : [];
-  const finished = notes ? notes.items.filter((n) => notes.done[n.id]) : [];
+  const canDismiss = !hasTasks;
 
   return createPortal(
-    <div className="fixed inset-0 z-[200000] bg-slate-950/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4" onClick={onClose}>
+    <div
+      className="fixed inset-0 z-[200000] bg-slate-950/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4"
+      onClick={canDismiss ? onClose : undefined}
+    >
       <div
         role="dialog"
         aria-modal="true"
@@ -66,16 +86,18 @@ export default function ModeratorWelcomeModal({ uid, name, pendingCount, onClose
         onClick={(e) => e.stopPropagation()}
         className="w-full sm:max-w-lg max-h-[92dvh] overflow-y-auto bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl"
       >
-        <div className="relative bg-gradient-to-br from-emerald-900 via-emerald-800 to-slate-900 text-white p-5 sm:p-6 rounded-t-3xl overflow-hidden">
+        <div className={`relative bg-gradient-to-br from-emerald-900 via-emerald-800 to-slate-900 text-white p-5 sm:p-6 overflow-hidden ${noTasksAtAll ? 'rounded-3xl' : 'rounded-t-3xl'}`}>
           <div aria-hidden className="absolute inset-0 opacity-[0.08] bg-[radial-gradient(circle_at_1px_1px,white_1px,transparent_0)] bg-[length:14px_14px]" />
-          <button
-            type="button"
-            onClick={onClose}
-            className="absolute top-3 left-3 w-11 h-11 rounded-2xl bg-white/10 hover:bg-white/20 flex items-center justify-center cursor-pointer"
-            aria-label="إغلاق"
-          >
-            <X className="w-5 h-5" />
-          </button>
+          {canDismiss && (
+            <button
+              type="button"
+              onClick={onClose}
+              className="absolute top-3 left-3 w-11 h-11 rounded-2xl bg-white/10 hover:bg-white/20 flex items-center justify-center cursor-pointer z-10"
+              aria-label="إغلاق"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          )}
           <div className="relative flex items-center gap-3">
             <div className="w-14 h-14 rounded-2xl bg-amber-400/15 ring-2 ring-amber-300/60 flex items-center justify-center flex-shrink-0">
               <ShieldCheck className="w-7 h-7 text-amber-300" />
@@ -88,68 +110,89 @@ export default function ModeratorWelcomeModal({ uid, name, pendingCount, onClose
           <p className="relative text-xs text-emerald-100/90 mt-3">
             {formatGregorianAr(iso)} · {formatHijriAr(iso)}
           </p>
+          {noTasksAtAll && (
+            <>
+              <p className="relative text-sm text-emerald-50 mt-3">لا توجد مهام جديدة اليوم — بالتوفيق في عملك.</p>
+              <div className="relative h-1 mt-4 rounded-full bg-white/15 overflow-hidden">
+                <div className="h-full bg-amber-300 mod-welcome-timer" style={{ animationDuration: `${AUTO_CLOSE_MS}ms` }} />
+              </div>
+            </>
+          )}
         </div>
 
-        <div className="p-5 sm:p-6 space-y-4">
-          <section className="space-y-2.5">
-            <h3 className="font-bold text-slate-900 flex items-center gap-1.5 font-['Alexandria']">
-              <NotebookPen className="w-4 h-4 text-amber-600" /> مهامك اليوم
-            </h3>
-            {notes === null ? (
-              <p className="text-sm text-slate-500">جارٍ التحميل…</p>
-            ) : open.length === 0 ? (
-              <p className="text-sm text-slate-600 bg-emerald-50 border border-emerald-200 rounded-2xl p-3">
-                {notes.items.length ? '✓ أنجزت كل المهام، بارك الله فيك.' : 'لا توجد مهام جديدة من المشرف العام اليوم.'}
-              </p>
-            ) : (
-              <ul className="space-y-2">
-                {open.map((n) => (
-                  <li key={n.id} className="rounded-2xl border border-amber-200 bg-amber-50/60 p-3 flex items-start gap-2.5">
-                    <button
-                      type="button"
-                      onClick={() => toggle(n.id)}
-                      className="min-w-[44px] min-h-[44px] -m-2 flex items-center justify-center cursor-pointer flex-shrink-0"
-                      title="تعليم «تم»"
-                    >
-                      <CheckCircle2 className="w-6 h-6 text-slate-300 hover:text-emerald-600" />
-                    </button>
-                    <p className="text-sm text-slate-900 leading-relaxed whitespace-pre-wrap break-words flex-1">{n.text}</p>
-                  </li>
-                ))}
-              </ul>
-            )}
-            {finished.length > 0 && (
-              <details className="text-xs text-slate-500">
-                <summary className="cursor-pointer min-h-[32px] flex items-center">المهام المنجزة ({finished.length})</summary>
-                <ul className="space-y-1.5 mt-1.5">
-                  {finished.map((n) => (
-                    <li key={n.id} className="flex items-start gap-2">
-                      <button type="button" onClick={() => toggle(n.id)} className="flex-shrink-0 cursor-pointer" title="إلغاء «تم»">
-                        <CheckCircle2 className="w-4 h-4 text-emerald-600 mt-0.5" />
-                      </button>
-                      <span className="line-through whitespace-pre-wrap break-words">{n.text}</span>
-                    </li>
-                  ))}
+        {!noTasksAtAll && (
+          <div className="p-5 sm:p-6 space-y-4">
+            <section className="space-y-2.5">
+              <h3 className="font-bold text-slate-900 flex items-center gap-1.5 font-['Alexandria']">
+                <NotebookPen className="w-4 h-4 text-amber-600" /> مهامك من المشرف العام
+                {hasTasks && <span className="text-xs font-bold text-amber-800">({open.length})</span>}
+              </h3>
+              {notes === null ? (
+                <p className="text-sm text-slate-500">جارٍ التحميل…</p>
+              ) : !hasTasks ? (
+                <p className="text-sm text-emerald-900 bg-emerald-50 border border-emerald-200 rounded-2xl p-3 font-bold">
+                  ✓ أنجزت كل المهام، بارك الله فيك.
+                </p>
+              ) : (
+                <ul className="space-y-2.5">
+                  {open.map((n) => {
+                    const st = noteStatus(notes, n.id);
+                    return (
+                      <li
+                        key={n.id}
+                        className={`rounded-2xl border p-3 space-y-2.5 ${st === 'progress' ? 'border-amber-300 bg-amber-50/70' : 'border-slate-200 bg-white'}`}
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <p className="text-sm text-slate-900 leading-relaxed whitespace-pre-wrap break-words flex-1">{n.text}</p>
+                          <span
+                            className={`text-[11px] px-2 py-0.5 rounded-full font-bold flex-shrink-0 ${
+                              st === 'progress' ? 'bg-amber-100 text-amber-900 border border-amber-300' : 'bg-emerald-50 text-emerald-800 border border-emerald-200'
+                            }`}
+                          >
+                            {st === 'progress' ? '⏳ جاري الإنجاز' : 'جديدة'}
+                          </span>
+                        </div>
+                        <div className="grid grid-cols-2 gap-2">
+                          <button
+                            type="button"
+                            onClick={() => setStatus(n.id, st === 'progress' ? 'open' : 'progress')}
+                            className={`min-h-[44px] rounded-xl text-xs font-bold border flex items-center justify-center gap-1.5 cursor-pointer ${
+                              st === 'progress' ? 'bg-amber-500 text-emerald-950 border-amber-500' : 'bg-white text-amber-800 border-amber-300 hover:bg-amber-50'
+                            }`}
+                          >
+                            <Hourglass className="w-4 h-4" /> العمل تحت الإنجاز
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setStatus(n.id, 'done')}
+                            className="min-h-[44px] rounded-xl text-xs font-bold bg-emerald-700 hover:bg-emerald-800 text-white flex items-center justify-center gap-1.5 cursor-pointer"
+                          >
+                            <CheckCircle2 className="w-4 h-4" /> أُنجز العمل
+                          </button>
+                        </div>
+                      </li>
+                    );
+                  })}
                 </ul>
-              </details>
-            )}
-          </section>
+              )}
+            </section>
 
-          <section className="rounded-2xl border border-slate-200 p-3 text-xs text-slate-700 leading-relaxed space-y-1">
-            <p className="font-bold text-slate-900 text-sm">تذكير بصلاحياتك</p>
-            <p>✓ تنشر مباشرة: أعلام العائلة، ومرئيات العائلة، والصور والذكريات، والأخبار، وريلز إنستغرام.</p>
-            <p>⏳ تُرسل للمراجعة: تعديل الأشخاص في الشجرة والوثائق.</p>
-            {pendingCount > 0 && <p className="text-amber-800 font-bold">لديك {pendingCount} طلب ينتظر موافقة المشرف العام.</p>}
-          </section>
+            <section className="rounded-2xl border border-slate-200 p-3 text-xs text-slate-700 leading-relaxed space-y-1">
+              <p className="font-bold text-slate-900 text-sm">تذكير بصلاحياتك</p>
+              <p>✓ تنشر مباشرة: أعلام العائلة، ومرئيات العائلة، والصور والذكريات، والأخبار، وريلز إنستغرام.</p>
+              <p>⏳ تُرسل للمراجعة: تعديل الأشخاص في الشجرة والوثائق.</p>
+              {pendingCount > 0 && <p className="text-amber-800 font-bold">لديك {pendingCount} طلب ينتظر موافقة المشرف العام.</p>}
+            </section>
 
-          <button
-            type="button"
-            onClick={onClose}
-            className="w-full min-h-[48px] rounded-2xl bg-emerald-800 hover:bg-emerald-900 text-white font-bold font-['Alexandria'] cursor-pointer"
-          >
-            ابدأ العمل
-          </button>
-        </div>
+            <button
+              type="button"
+              onClick={onClose}
+              className="w-full min-h-[48px] rounded-2xl bg-emerald-800 hover:bg-emerald-900 text-white font-bold font-['Alexandria'] cursor-pointer"
+            >
+              ابدأ العمل
+            </button>
+          </div>
+        )}
       </div>
     </div>,
     document.body
