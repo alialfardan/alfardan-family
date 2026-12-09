@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom';
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import PhotoWatermark from './PhotoWatermark';
 import {
@@ -266,7 +267,7 @@ export const PersonPhotoLightboxModal: React.FC<PersonPhotoLightboxModalProps> =
 
   if (!isOpen || !photoUrl) return null;
 
-  return (
+  return createPortal(
     <div
       className="fixed inset-0 z-[999999] flex items-end sm:items-center justify-center pt-[max(env(safe-area-inset-top,44px),48px)] sm:pt-6 p-0 sm:p-6 bg-slate-950/90 backdrop-blur-md animate-in fade-in select-none"
       onClick={onClose}
@@ -432,7 +433,8 @@ export const PersonPhotoLightboxModal: React.FC<PersonPhotoLightboxModalProps> =
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };
 

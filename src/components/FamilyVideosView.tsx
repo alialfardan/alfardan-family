@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Clapperboard,
   Play,
@@ -514,10 +515,10 @@ export const FamilyVideosView: React.FC<FamilyVideosViewProps> = ({
       )}
 
       {/* 5) نافذة المشغّل (Modal) */}
-      {activeVideo && validActiveYoutubeId && (
+      {activeVideo && validActiveYoutubeId && createPortal(
         <div
           onClick={() => setActiveVideo(null)}
-          className="fixed inset-0 z-50 bg-black/80 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6 overflow-y-auto"
+          className="fixed inset-0 z-[100000] bg-black/80 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6 overflow-y-auto"
           style={{ paddingBottom: 'calc(12px + env(safe-area-inset-bottom))' }}
         >
           <div
@@ -631,14 +632,15 @@ export const FamilyVideosView: React.FC<FamilyVideosViewProps> = ({
               )}
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       {/* 6) نافذة الإضافة/التعديل (للمشرف) */}
-      {isFormModalOpen && isAuthorized && (
+      {isFormModalOpen && isAuthorized && createPortal(
         <div
           onClick={() => !isSaving && setIsFormModalOpen(false)}
-          className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6 overflow-y-auto"
+          className="fixed inset-0 z-[100000] bg-black/70 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6 overflow-y-auto"
           style={{ paddingBottom: 'calc(12px + env(safe-area-inset-bottom))' }}
         >
           <div
@@ -886,7 +888,8 @@ export const FamilyVideosView: React.FC<FamilyVideosViewProps> = ({
               </div>
             </form>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   );
