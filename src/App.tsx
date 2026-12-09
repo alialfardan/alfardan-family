@@ -84,6 +84,7 @@ import { CheckCircle2, AlertTriangle } from 'lucide-react';
 import { onAuthStateChanged, signOut } from 'firebase/auth';
 import { auth } from './firebase/config';
 import { setAdminRole, isModeratorMode, onModeratorDirectSave } from './firebase/role';
+import ModeratorWelcomeModal from './components/ModeratorWelcomeModal';
 import { isR2Enabled, uploadPhotoToR2 } from './firebase/r2Photos';
 import { setNotifyNameResolver } from './firebase/moderatorNotify';
 import { R2MigrationPanel, type R2Mapping } from './components/R2MigrationPanel';
@@ -126,6 +127,7 @@ export default function App() {
   const [moderationChanges, setModerationChanges] = useState<PendingChange[]>([]);
   const [isModerationOpen, setIsModerationOpen] = useState(false);
   const [avatarPreviews, setAvatarPreviews] = useState<Record<string, string>>({});
+  const [showModWelcome, setShowModWelcome] = useState(false);
   const roleToastRef = useRef<((m: string, t?: 'success' | 'info' | 'warning') => void) | null>(null);
 
   useEffect(() => {
@@ -150,6 +152,18 @@ export default function App() {
       }
       setAdminRole({ role: r.role, uid: user.uid, name: r.name });
       setAdminRoleState(r.role);
+      // ترحيب المشرف مرة واحدة في كل فتح للموقع (لا يتكرر عند تجديد الدخول في الصفحة نفسها)
+      if (r.role === 'moderator') {
+        try {
+          const k = `alfardan_mod_welcome_${user.uid}`;
+          if (!sessionStorage.getItem(k)) {
+            sessionStorage.setItem(k, '1');
+            setShowModWelcome(true);
+          }
+        } catch {
+          setShowModWelcome(true);
+        }
+      }
       setModeratorName(r.name);
       setAuthUid(user.uid);
       setIsAuthorized(true);
@@ -3177,6 +3191,14 @@ export default function App() {
       />
 
       {/* مركز المراجعة: المشرف العام والمشرفون */}
+      {showModWelcome && adminRole === 'moderator' && authUid && (
+        <ModeratorWelcomeModal
+          uid={authUid}
+          name={moderatorName || 'المشرف'}
+          pendingCount={moderationChanges.filter((c) => c.status === 'pending').length}
+          onClose={() => setShowModWelcome(false)}
+        />
+      )}
       {isModerationOpen && adminRole && (
         <React.Suspense fallback={null}>
           <ModerationCenter

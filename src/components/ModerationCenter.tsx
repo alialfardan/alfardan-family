@@ -17,7 +17,10 @@ import {
   BarChart3,
   Loader2,
   Eye,
-  Trash2
+  Trash2,
+  ChevronDown,
+  NotebookPen,
+  CheckCircle2
 } from 'lucide-react';
 import type { FamilyTreeProcessed } from '../types/family';
 import type { PendingChange, ModeratorRole } from '../firebase/moderation';
@@ -35,6 +38,7 @@ function stableSig(r: any): string {
   return JSON.stringify(norm({ k: r.k, m: r.m, mo: r.mo, ph: r.ph, ov: r.ov, sp: r.sp, mt: r.mt, rm: !!r.rm, dp: r.dp }));
 }
 import { describeChange } from '../utils/changeDiff';
+import { subscribeModeratorNotes, addModeratorNote, deleteModeratorNote, setModeratorNoteDone, type ModeratorNotesDoc, type ModeratorNote } from '../firebase/moderatorNotes';
 import { formatGregorianAr, formatHijriAr } from '../utils/hijri';
 
 type Tab = 'pending' | 'mine' | 'reports' | 'moderators';
@@ -393,11 +397,121 @@ const ModeratorReport: React.FC<{ name: string; list: PendingChange[]; inactive?
   );
 };
 
+
+// ===== مهام ومذكرات المشرف (يكتبها المشرف العام، وتظهر للمشرف عند فتح الموقع) =====
+const ModeratorTasks: React.FC<{ mod: ModeratorRole; onShowToast: Props['onShowToast'] }> = ({ mod, onShowToast }) => {
+  const [notes, setNotes] = useState<ModeratorNotesDoc | null>(null);
+  const [text, setText] = useState('');
+  const [busy, setBusy] = useState(false);
+  useEffect(() => subscribeModeratorNotes(mod.uid, setNotes, () => setNotes({ items: [], done: {} })), [mod.uid]);
+
+  const add = async () => {
+    if (!text.trim()) return;
+    setBusy(true);
+    try {
+      await addModeratorNote(mod.uid, text);
+      setText('');
+      onShowToast(`✓ أُضيفت المذكرة، وستظهر لـ«${mod.name}» عند فتحه الموقع`);
+    } catch (e: any) {
+      onShowToast(`تعذّرت الإضافة: ${e?.code || e?.message}`, 'warning');
+    } finally {
+      setBusy(false);
+    }
+  };
+  const remove = async (n: ModeratorNote) => {
+    try {
+      await deleteModeratorNote(mod.uid, n);
+    } catch (e: any) {
+      onShowToast(`تعذّر الحذف: ${e?.code || e?.message}`, 'warning');
+    }
+  };
+  const toggle = async (n: ModeratorNote) => {
+    try {
+      await setModeratorNoteDone(mod.uid, n.id, !notes?.done[n.id]);
+    } catch (e: any) {
+      onShowToast(`تعذّر التحديث: ${e?.code || e?.message}`, 'warning');
+    }
+  };
+
+  const items = notes?.items || [];
+  const open = items.filter((n) => !notes?.done[n.id]).length;
+
+  return (
+    <div className="mt-3 pt-3 border-t border-slate-200 space-y-3">
+      <div className="flex items-center justify-between gap-2">
+        <h4 className="font-bold text-sm text-slate-900 flex items-center gap-1.5 font-['Alexandria']">
+          <NotebookPen className="w-4 h-4 text-amber-600" /> مهام ومذكرات {mod.name}
+        </h4>
+        {items.length > 0 && (
+          <span className="text-[11px] px-2 py-0.5 rounded-full bg-amber-50 text-amber-900 border border-amber-200 font-bold">
+            {open} مفتوحة من {items.length}
+          </span>
+        )}
+      </div>
+      <textarea
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        rows={3}
+        maxLength={1000}
+        placeholder={`اكتب مذكرة أو مهمة لـ${mod.name}… تظهر له في رسالة الترحيب عند فتح الموقع`}
+        className="w-full rounded-2xl border border-slate-300 px-3 py-2 text-sm bg-white text-slate-900 leading-relaxed"
+      />
+      <button
+        type="button"
+        disabled={busy || !text.trim()}
+        onClick={add}
+        className="min-h-[44px] w-full rounded-2xl bg-amber-500 hover:bg-amber-600 text-emerald-950 text-sm font-bold cursor-pointer disabled:opacity-50"
+      >
+        {busy ? 'جارٍ الحفظ…' : 'إضافة المذكرة'}
+      </button>
+      {notes === null ? (
+        <p className="text-xs text-slate-500 flex items-center gap-1.5"><Loader2 className="w-3.5 h-3.5 animate-spin" /> جارٍ التحميل…</p>
+      ) : items.length === 0 ? (
+        <p className="text-xs text-slate-500">لا توجد مذكرات بعد.</p>
+      ) : (
+        <ul className="space-y-2">
+          {items.map((n) => {
+            const doneAt = notes.done[n.id];
+            return (
+              <li key={n.id} className={`rounded-2xl border p-3 flex items-start gap-2.5 ${doneAt ? 'bg-emerald-50/60 border-emerald-200' : 'bg-amber-50/50 border-amber-200'}`}>
+                <button
+                  type="button"
+                  onClick={() => toggle(n)}
+                  className="min-w-[44px] min-h-[44px] -m-2 flex items-center justify-center cursor-pointer flex-shrink-0"
+                  title={doneAt ? 'إلغاء «تم»' : 'تعليم «تم»'}
+                >
+                  <CheckCircle2 className={`w-5 h-5 ${doneAt ? 'text-emerald-600' : 'text-slate-300'}`} />
+                </button>
+                <div className="min-w-0 flex-1">
+                  <p className={`text-sm leading-relaxed whitespace-pre-wrap break-words ${doneAt ? 'text-slate-500 line-through' : 'text-slate-900'}`}>{n.text}</p>
+                  <p className="text-[11px] text-slate-500 mt-1">
+                    {when(n.createdAt)}
+                    {doneAt ? ` · ✓ أنجزها ${when(doneAt)}` : ''}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => remove(n)}
+                  className="min-w-[44px] min-h-[44px] -m-2 flex items-center justify-center text-rose-500 hover:text-rose-700 cursor-pointer flex-shrink-0"
+                  title="حذف المذكرة"
+                >
+                  <Trash2 className="w-4 h-4" />
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
+  );
+};
+
 // ===== إدارة المشرفين =====
 const ModeratorsAdmin: React.FC<{ onShowToast: Props['onShowToast']; mods: ModeratorRole[] }> = ({ onShowToast, mods }) => {
   const [uid, setUid] = useState('');
   const [name, setName] = useState('');
   const [busy, setBusy] = useState(false);
+  const [openUid, setOpenUid] = useState<string | null>(null);
 
   const add = async () => {
     if (!name.trim()) {
@@ -459,22 +573,31 @@ const ModeratorsAdmin: React.FC<{ onShowToast: Props['onShowToast']; mods: Moder
         </button>
       </section>
       {mods.map((m) => (
-        <section key={m.uid} className="bg-white rounded-3xl border border-slate-200 shadow-sm p-4 flex items-center justify-between gap-3">
-          <div className="min-w-0">
-            <p className="font-bold text-slate-900 text-sm">{m.name}</p>
-            <p className="text-[11px] text-slate-500 font-mono truncate" dir="ltr">
-              {m.uid}
-            </p>
+        <section key={m.uid} className="bg-white rounded-3xl border border-slate-200 shadow-sm p-4">
+          <div className="flex items-center justify-between gap-3">
+            <button
+              type="button"
+              onClick={() => setOpenUid(openUid === m.uid ? null : m.uid)}
+              className="min-w-0 flex-1 text-right min-h-[44px] flex items-center gap-2 cursor-pointer group"
+              title="صفحة المهام والمذكرات"
+            >
+              <ChevronDown className={`w-4 h-4 text-emerald-700 flex-shrink-0 transition-transform ${openUid === m.uid ? 'rotate-180' : ''}`} />
+              <span className="min-w-0">
+                <span className="block font-bold text-slate-900 text-sm group-hover:text-emerald-800">{m.name}</span>
+                <span className="block text-[11px] text-emerald-700 font-semibold">المهام والمذكرات ←</span>
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={() => toggle(m)}
+              className={`min-h-[44px] px-3 rounded-2xl text-xs font-bold border cursor-pointer flex-shrink-0 ${
+                m.active ? 'border-rose-300 text-rose-700 hover:bg-rose-50' : 'border-emerald-300 text-emerald-800 hover:bg-emerald-50'
+              }`}
+            >
+              {m.active ? 'إيقاف' : 'تفعيل'}
+            </button>
           </div>
-          <button
-            type="button"
-            onClick={() => toggle(m)}
-            className={`min-h-[44px] px-3 rounded-2xl text-xs font-bold border cursor-pointer flex-shrink-0 ${
-              m.active ? 'border-rose-300 text-rose-700 hover:bg-rose-50' : 'border-emerald-300 text-emerald-800 hover:bg-emerald-50'
-            }`}
-          >
-            {m.active ? 'إيقاف' : 'تفعيل'}
-          </button>
+          {openUid === m.uid && <ModeratorTasks mod={m} onShowToast={onShowToast} />}
         </section>
       ))}
     </div>
