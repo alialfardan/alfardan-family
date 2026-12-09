@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect, useRef, Suspense } from 'react';
+import { createPortal } from 'react-dom';
 import PhotoWatermark from './PhotoWatermark';
 import {
   formatHijriAr,
@@ -1365,10 +1366,10 @@ export const FamilyGravesView: React.FC<FamilyGravesViewProps> = ({
 
       {/* نافذة تكبير صورة القبر */}
       {shareInfo && <MemorialShareModal info={shareInfo} canEdit={!!isAuthorized} onClose={() => setShareInfo(null)} />}
-      {lightboxImage && (
+      {lightboxImage && createPortal(
         <div
           onClick={() => setLightboxImage(null)}
-          className="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-xs flex items-center justify-center p-2 sm:p-6 overflow-y-auto"
+          className="fixed inset-0 z-[100000] bg-slate-950/85 backdrop-blur-xs flex items-center justify-center p-2 sm:p-6 overflow-y-auto"
         >
           <div
             onClick={(e) => e.stopPropagation()}
@@ -1396,14 +1397,15 @@ export const FamilyGravesView: React.FC<FamilyGravesViewProps> = ({
               <PhotoWatermark className="rounded-2xl" />
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       {/* 7. نافذة تعديل بيانات الوفاة والقبر (للمشرف فقط) */}
-      {isAuthorized && editingPerson && (
+      {isAuthorized && editingPerson && createPortal(
         <div
           onClick={() => setEditingPersonKey(null)}
-          className="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4 overflow-y-auto"
+          className="fixed inset-0 z-[100000] bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4 overflow-y-auto"
         >
           <div
             onClick={(e) => e.stopPropagation()}
@@ -1631,7 +1633,8 @@ export const FamilyGravesView: React.FC<FamilyGravesViewProps> = ({
               </button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       {/* زر عائم: العودة للبحث */}

@@ -927,9 +927,9 @@ export const NotableFiguresView: React.FC<NotableFiguresViewProps> = ({
         )}
 
       {/* Admin Add / Edit Notable Figure Modal */}
-      {isEditorOpen && isAuthorized && (
+      {isEditorOpen && isAuthorized && createPortal(
         <div
-          className="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6 overflow-y-auto"
+          className="fixed inset-0 z-[100000] bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6 overflow-y-auto"
           onClick={() => setIsEditorOpen(false)}
         >
           <div
@@ -1229,7 +1229,8 @@ export const NotableFiguresView: React.FC<NotableFiguresViewProps> = ({
               </div>
             </form>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   );
