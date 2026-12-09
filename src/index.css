@@ -236,3 +236,18 @@
 html.dark .drawer-hero {
   background: linear-gradient(135deg, #123a2d 0%, #0f1f19 80%) !important;
 }
+
+/* ألوان الذرية في صفحة الاستعراض (FamilyExplorerView): لون الفرع، والنساء بالوردي مع إطار الفرع */
+.branch-card {
+  background-color: var(--br-bg);
+  border-color: var(--br-accent) !important;
+}
+.branch-card:hover {
+  background-color: color-mix(in srgb, var(--br-accent) 9%, var(--br-bg));
+}
+html.dark .branch-card {
+  background-color: color-mix(in srgb, var(--br-accent) 16%, #10231c) !important;
+}
+html.dark .branch-card.is-female {
+  background-color: color-mix(in srgb, #ec4899 14%, #10231c) !important;
+}

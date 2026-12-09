@@ -77,6 +77,18 @@ const BRANCH_CARD_GRADIENTS: Record<string, { bg: string; shadow: string; ring: 
   b3: { bg: 'from-violet-600 via-purple-800 to-slate-900', shadow: 'shadow-purple-900/25', ring: 'ring-violet-300/60' }
 };
 
+// ألوان الذرية في صفحة الاستعراض: كل من بعد الجد (محمد/أيوب/حسين) بلون فرعه في الشجرة،
+// والنساء بالوردي مع إطار بلون الفرع. الأجداد قبل الفروع (b0) بلا لون.
+function branchCard(p: { branch?: string; gender?: string } | null | undefined): { className: string; style?: React.CSSProperties } {
+  const b = p?.branch && p.branch !== 'b0' ? BRANCH_COLORS[p.branch] : null;
+  if (!b) return { className: '' };
+  const female = p?.gender === 'f';
+  return {
+    className: `branch-card${female ? ' is-female' : ''}`,
+    style: { ['--br-accent' as any]: b.accent, ['--br-bg' as any]: female ? '#FDF2F8' : b.bg }
+  };
+}
+
 export const FamilyExplorerView: React.FC<FamilyExplorerViewProps> = ({
   registry,
   currentPersonKey,
@@ -964,8 +976,9 @@ export const FamilyExplorerView: React.FC<FamilyExplorerViewProps> = ({
       <div className="max-w-4xl mx-auto px-4 py-6 space-y-6">
         {/* Current Person Header Card */}
         <div
-          className="bg-white border border-slate-200/90 rounded-3xl p-6 shadow-md transition-all space-y-4"
+          className={`${branchCard(currentPerson).className ? `${branchCard(currentPerson).className} border-2` : 'bg-white border border-slate-200/90'} rounded-3xl p-6 shadow-md transition-all space-y-4`}
           style={{
+            ...branchCard(currentPerson).style,
             borderRight: `6px solid ${branchInfo.accent}`
           }}
         >
@@ -1177,11 +1190,13 @@ export const FamilyExplorerView: React.FC<FamilyExplorerViewProps> = ({
                     : son.childrenKeys.length;
                   const hasChildren = visibleSonChildrenCount > 0;
 
+                  const sonCard = branchCard(son);
                   return (
                     <div
                       key={`son-${son.key}`}
                       onClick={() => handleOpenPerson(son.key)}
-                      className="group bg-white hover:bg-emerald-50/40 border border-slate-200 hover:border-emerald-500 rounded-2xl p-4 shadow-2xs hover:shadow-md transition-all cursor-pointer flex items-center justify-between gap-3"
+                      style={sonCard.style}
+                      className={`group ${sonCard.className ? `${sonCard.className} border-2` : 'bg-white hover:bg-emerald-50/40 border border-slate-200 hover:border-emerald-500'} rounded-2xl p-4 shadow-2xs hover:shadow-md transition-all cursor-pointer flex items-center justify-between gap-3`}
                     >
                       <div className="flex items-center gap-3 min-w-0">
                         {/* Avatar */}
@@ -1217,7 +1232,7 @@ export const FamilyExplorerView: React.FC<FamilyExplorerViewProps> = ({
 
                           <p className="text-xs text-slate-500 mt-0.5">
                             {hasChildren ? (
-                              <span className="font-semibold text-emerald-700">
+                              <span className="font-semibold text-emerald-700" style={sonCard.style ? { color: 'var(--br-accent)' } : undefined}>
                                 لديه {visibleSonChildrenCount} من الأبناء (اضغط للاستعراض)
                               </span>
                             ) : (
@@ -1287,11 +1302,13 @@ export const FamilyExplorerView: React.FC<FamilyExplorerViewProps> = ({
                   {daughters.map(dau => {
                     const hasChildren = dau.childrenKeys.length > 0;
 
+                    const dauCard = branchCard(dau);
                     return (
                       <div
                         key={`dau-${dau.key}`}
                         onClick={() => handleOpenPerson(dau.key)}
-                        className="group bg-white hover:bg-rose-50/40 border border-slate-200 hover:border-rose-400 rounded-2xl p-4 shadow-2xs hover:shadow-md transition-all cursor-pointer flex items-center justify-between gap-3"
+                        style={dauCard.style}
+                        className={`group ${dauCard.className ? `${dauCard.className} border-2` : 'bg-white hover:bg-rose-50/40 border border-slate-200 hover:border-rose-400'} rounded-2xl p-4 shadow-2xs hover:shadow-md transition-all cursor-pointer flex items-center justify-between gap-3`}
                       >
                         <div className="flex items-center gap-3 min-w-0">
                           <div className="w-12 h-12 rounded-xl flex items-center justify-center font-bold text-base flex-shrink-0 overflow-hidden bg-rose-50 text-rose-700 border border-rose-200 group-hover:scale-105 transition-transform">
