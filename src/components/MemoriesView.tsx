@@ -5,6 +5,7 @@
  */
 import React, { useEffect, useMemo, useState } from 'react';
 import PhotoWatermark from './PhotoWatermark';
+import { usePinchZoom } from '../hooks/usePinchZoom';
 import { Images, Plus, X, Pencil, Trash2, MapPin, CalendarDays, Users, ChevronRight, ChevronLeft } from 'lucide-react';
 import type { ArchivalPhoto, FamilyTreeProcessed } from '../types/family';
 import { isMemoryPhoto } from '../utils/memories';
@@ -48,6 +49,11 @@ export const MemoriesView: React.FC<Props> = ({
   );
   const shown = useMemo(() => (filter === 'all' ? memories : memories.filter((p) => p.category === filter)), [memories, filter]);
   const open = openIndex !== null ? shown[openIndex] : null;
+  const zoom = usePinchZoom({
+    resetKey: openIndex,
+    onSwipeNext: () => setOpenIndex((i) => (i !== null && i < shown.length - 1 ? i + 1 : i)),
+    onSwipePrev: () => setOpenIndex((i) => (i !== null && i > 0 ? i - 1 : i))
+  });
 
   useEffect(() => {
     if (openIndex === null) return;
@@ -193,9 +199,20 @@ export const MemoriesView: React.FC<Props> = ({
             )}
           </div>
 
-          <div className="relative flex-1 min-h-0 flex items-center justify-center px-2">
-            <img src={open.url} alt={open.title} className="max-w-full max-h-full object-contain rounded-2xl" onClick={(e) => e.stopPropagation()} />
-            <PhotoWatermark />
+          <div className="relative flex-1 min-h-0 overflow-hidden px-2" onClick={(e) => e.stopPropagation()}>
+            <div className="relative w-full h-full flex items-center justify-center select-none" style={zoom.style} {...zoom.bind}>
+              <img src={open.url} alt={open.title} draggable={false} className="max-w-full max-h-full object-contain rounded-2xl pointer-events-none" />
+              <PhotoWatermark />
+            </div>
+            {zoom.zoomed && (
+              <button
+                type="button"
+                onClick={zoom.reset}
+                className="absolute bottom-2 left-1/2 -translate-x-1/2 min-h-[44px] px-4 rounded-full bg-black/55 text-white text-xs font-bold cursor-pointer z-10"
+              >
+                إرجاع الحجم
+              </button>
+            )}
             {openIndex! > 0 && (
               <button
                 type="button"
