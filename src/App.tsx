@@ -2949,6 +2949,7 @@ export default function App() {
             <FamilyGravesView
               registry={registry}
               isAuthorized={isAuthorized}
+              canShare={isFamilyMember || isAuthorized}
               isPrivacyRestricted={isPrivacyRestricted}
               onSelectPerson={(key, opts) => {
                 setCurrentTab('tree');
@@ -3157,7 +3158,7 @@ export default function App() {
       )}
 
       {/* Standalone Certificate Modal (Rendered at Root Level to prevent margin clipping) */}
-      {(certificateModal.isOpen || currentTab === 'certificate') && (
+      {(certificateModal.isOpen || currentTab === 'certificate') && (isFamilyMember || isAuthorized) && (
         <PedigreeCertificateModal
           isOpen={true}
           onClose={() => {
@@ -3226,6 +3227,7 @@ export default function App() {
         onOpenCertificate={(key) => {
           setCertificateModal({ isOpen: true, personKey: key });
         }}
+        canOpenCertificate={isFamilyMember || isAuthorized}
         onGoToTree={(key) => {
           setCurrentTab('tree');
           handleSelectPerson(key, { reveal: true, center: true });

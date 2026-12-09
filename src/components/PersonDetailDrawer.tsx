@@ -865,13 +865,16 @@ function getSpouseOrdinal(index: number, isFemaleUser: boolean): string {
               <span className="text-xs text-slate-500 font-normal mt-1 block">{HISTORICAL_ROOTS_LINE}</span>
             )}
             <div className="flex flex-wrap gap-2 mt-3.5">
-              <button
-                onClick={() => onOpenCertificate(person.key)}
-                className="flex-1 min-w-[8rem] min-h-[44px] flex items-center justify-center gap-1.5 px-3 bg-amber-600 hover:bg-amber-700 text-white rounded-2xl text-xs font-bold shadow-sm transition-colors cursor-pointer"
-              >
-                <FileText className="w-4 h-4" />
-                <span>وثيقة النسب</span>
-              </button>
+              {/* وثيقة النسب لأفراد العائلة والمشرفين فقط */}
+              {canShare && (
+                <button
+                  onClick={() => onOpenCertificate(person.key)}
+                  className="flex-1 min-w-[8rem] min-h-[44px] flex items-center justify-center gap-1.5 px-3 bg-amber-600 hover:bg-amber-700 text-white rounded-2xl text-xs font-bold shadow-sm transition-colors cursor-pointer"
+                >
+                  <FileText className="w-4 h-4" />
+                  <span>وثيقة النسب</span>
+                </button>
+              )}
               <button
                 onClick={handleCopyLineage}
                 className="min-h-[44px] inline-flex items-center justify-center gap-1.5 px-3.5 bg-white hover:bg-amber-50 text-amber-900 border border-amber-200 rounded-2xl text-xs font-bold transition-colors cursor-pointer"

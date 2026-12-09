@@ -29,6 +29,8 @@ interface SearchResultsModalProps {
   onSelectPerson: (key: string, opts?: { reveal?: boolean; center?: boolean }) => void;
   onOpenPersonDetail: (key: string) => void;
   onOpenCertificate: (key: string) => void;
+  /** وثيقة النسب لأفراد العائلة والمشرفين فقط */
+  canOpenCertificate?: boolean;
   onGoToTree: (key: string) => void;
   isAuthorized?: boolean;
   isPrivacyRestricted?: boolean;
@@ -47,6 +49,7 @@ export const SearchResultsModal: React.FC<SearchResultsModalProps> = ({
   onSelectPerson,
   onOpenPersonDetail,
   onOpenCertificate,
+  canOpenCertificate = false,
   onGoToTree,
   isAuthorized = false,
   isPrivacyRestricted = false,
@@ -344,6 +347,7 @@ export const SearchResultsModal: React.FC<SearchResultsModalProps> = ({
                         <span>التفاصيل</span>
                       </button>
 
+                      {canOpenCertificate && (
                       <button
                         onClick={() => {
                           onClose();
@@ -355,6 +359,7 @@ export const SearchResultsModal: React.FC<SearchResultsModalProps> = ({
                         <Award className="w-3.5 h-3.5 text-amber-700" />
                         <span>شهادة النسب</span>
                       </button>
+                      )}
 
                       {isAuthorized && onOpenAddModal && (
                         <button
