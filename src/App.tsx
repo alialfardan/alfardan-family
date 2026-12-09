@@ -2890,11 +2890,11 @@ export default function App() {
             className="w-full h-full overflow-y-auto overscroll-contain touch-pan-y"
             style={{ overscrollBehavior: 'contain', WebkitOverflowScrolling: 'touch' }}
           >
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6">
+            <div className="sticky top-2 z-30 pointer-events-none max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-6">
               <button
                 type="button"
                 onClick={() => setCurrentTab('record')}
-                className="min-h-[44px] px-4 py-2 bg-white hover:bg-emerald-50 border border-emerald-200 text-emerald-900 font-bold rounded-2xl text-xs sm:text-sm inline-flex items-center justify-center transition-colors cursor-pointer"
+                className="pointer-events-auto min-h-[44px] px-4 py-2 bg-white hover:bg-emerald-50 border border-emerald-200 text-emerald-900 font-bold rounded-2xl text-xs sm:text-sm inline-flex items-center justify-center transition-colors cursor-pointer shadow-lg shadow-emerald-900/10"
               >
                 → الرجوع إلى سجل العائلة
               </button>
@@ -3062,11 +3062,11 @@ export default function App() {
             className="w-full h-full overflow-y-auto overscroll-contain touch-pan-y"
             style={{ overscrollBehavior: 'contain', WebkitOverflowScrolling: 'touch' }}
           >
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6">
+            <div className="sticky top-2 z-30 pointer-events-none max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-6">
               <button
                 type="button"
                 onClick={() => setCurrentTab('heritage')}
-                className="min-h-[44px] px-4 py-2 bg-white hover:bg-emerald-50 border border-emerald-200 text-emerald-900 font-bold rounded-2xl text-xs sm:text-sm inline-flex items-center justify-center transition-colors cursor-pointer"
+                className="pointer-events-auto min-h-[44px] px-4 py-2 bg-white hover:bg-emerald-50 border border-emerald-200 text-emerald-900 font-bold rounded-2xl text-xs sm:text-sm inline-flex items-center justify-center transition-colors cursor-pointer shadow-lg shadow-emerald-900/10"
               >
                 → الرجوع إلى أعلام العائلة
               </button>
@@ -3092,11 +3092,11 @@ export default function App() {
             className="w-full h-full overflow-y-auto overscroll-contain touch-pan-y"
             style={{ overscrollBehavior: 'contain', WebkitOverflowScrolling: 'touch' }}
           >
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6">
+            <div className="sticky top-2 z-30 pointer-events-none max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-6">
               <button
                 type="button"
                 onClick={() => setCurrentTab('record')}
-                className="min-h-[44px] px-4 py-2 bg-white hover:bg-emerald-50 border border-emerald-200 text-emerald-900 font-bold rounded-2xl text-xs sm:text-sm inline-flex items-center justify-center transition-colors cursor-pointer"
+                className="pointer-events-auto min-h-[44px] px-4 py-2 bg-white hover:bg-emerald-50 border border-emerald-200 text-emerald-900 font-bold rounded-2xl text-xs sm:text-sm inline-flex items-center justify-center transition-colors cursor-pointer shadow-lg shadow-emerald-900/10"
               >
                 → الرجوع إلى سجل العائلة
               </button>

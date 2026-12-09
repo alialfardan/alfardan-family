@@ -700,13 +700,13 @@ export const FamilyGravesView: React.FC<FamilyGravesViewProps> = ({
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6 font-['Readex_Pro',sans-serif] overflow-x-hidden">
+    <div className="max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6 font-['Readex_Pro',sans-serif] overflow-x-clip">
       {/* 2. زر الرجوع إلى سجل العائلة (واحد فقط بدون تكرار) */}
-      <div>
+      <div className="sticky top-2 z-30 pointer-events-none">
         <button
           type="button"
           onClick={onSwitchToHub}
-          className="min-h-[44px] px-4 py-2 bg-white hover:bg-emerald-50 border border-emerald-200 text-emerald-900 font-bold rounded-2xl text-xs sm:text-sm inline-flex items-center justify-center transition-colors cursor-pointer shadow-2xs"
+          className="pointer-events-auto min-h-[44px] px-4 py-2 bg-white hover:bg-emerald-50 border border-emerald-200 text-emerald-900 font-bold rounded-2xl text-xs sm:text-sm inline-flex items-center justify-center transition-colors cursor-pointer shadow-lg shadow-emerald-900/10"
         >
           → الرجوع إلى سجل العائلة
         </button>
