@@ -32,7 +32,7 @@ import {
 } from 'lucide-react';
 import { KinshipFinder } from './KinshipFinder';
 import { SmartVoiceAdvisor } from './SmartVoiceAdvisor';
-import { FamilyNewsCard } from './FamilyNewsCard';
+import LatestUpdatesCard from './LatestUpdatesCard';
 import { FamilyInstagramCard } from './FamilyInstagramCard';
 import { InstallAppButton } from './InstallAppButton';
 import { TermsOfUseModal } from './TermsOfUseModal';
@@ -65,6 +65,7 @@ interface FamilyExplorerViewProps {
   onUpdateBirthDate?: (personKey: string, birthDate: string | null, year: number | null) => void;
   archivalPhotos?: ArchivalPhoto[];
   onOpenGraves?: (personKey: string) => void;
+  onOpenMemories?: () => void;
 }
 
 const PROTECTED_TRUNK_KEYS = new Set(['ot0', 'ot1', 'ot2', 'am_mvzm8u6pyafp', 'ot3', 'oF']);
@@ -116,6 +117,7 @@ export const FamilyExplorerView: React.FC<FamilyExplorerViewProps> = ({
   onUpdateBirthDate,
   archivalPhotos = [],
   onOpenGraves,
+  onOpenMemories,
 }) => {
   // Navigation mode: 'home' or 'person'
   const [isHome, setIsHome] = useState<boolean>(() => currentPersonKey === 'home');
@@ -626,12 +628,16 @@ export const FamilyExplorerView: React.FC<FamilyExplorerViewProps> = ({
               )}
             </div>
 
-            {/* Family news: a calm rotating card (admin manages it) */}
+            {/* «آخر التحديثات»: دورة بين الأخبار وآخر الصور والذكرى السنوية للراحلين */}
             <div className="pt-3">
-              <FamilyNewsCard
+              <LatestUpdatesCard
+                registry={registry}
+                archivalPhotos={archivalPhotos}
                 isAuthorized={isAuthorized}
                 isPrivacyRestricted={isPrivacyRestricted}
                 onRequestUnlock={() => setIsFamilyPassModalOpen(true)}
+                onOpenMemories={onOpenMemories}
+                onOpenGraves={onOpenGraves}
               />
             </div>
 

@@ -14,6 +14,12 @@ interface FamilyNewsCardProps {
   isAuthorized?: boolean;
   isPrivacyRestricted?: boolean;
   onRequestUnlock?: () => void;
+  /** داخل بطاقة «آخر التحديثات»: بلا إطار ولا عنوان، وتُبلغ عند انتهاء آخر خبر */
+  embedded?: boolean;
+  rotateMs?: number;
+  onCycleDone?: () => void;
+  /** يُبلغ بعدد الأخبار الظاهرة (لتخطي القسم إن كان فارغاً) */
+  onCount?: (count: number, loaded: boolean) => void;
 }
 
 const ROTATE_MS = 25000; // كل خبر يبقى 25 ثانية ثم ينزلق الخبر التالي من اليمين إلى اليسار
@@ -459,7 +465,7 @@ const NewsAdmin: React.FC<{ items: FamilyNewsItem[]; onClose: () => void }> = ({
 };
 
 // ---------- البطاقة الرئيسية ----------
-export const FamilyNewsCard: React.FC<FamilyNewsCardProps> = ({ isAuthorized = false, isPrivacyRestricted = false, onRequestUnlock }) => {
+export const FamilyNewsCard: React.FC<FamilyNewsCardProps> = ({ isAuthorized = false, isPrivacyRestricted = false, onRequestUnlock, embedded = false, rotateMs = ROTATE_MS, onCycleDone, onCount }) => {
   const [allItems, setAllItems] = useState<FamilyNewsItem[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [index, setIndex] = useState(0);
@@ -499,13 +505,24 @@ export const FamilyNewsCard: React.FC<FamilyNewsCardProps> = ({ isAuthorized = f
   const paused = hovered || Date.now() < touchPausedUntil || showAll || showAdmin;
 
   useEffect(() => {
-    if (count < 2 || paused) return;
+    onCount?.(count, loaded);
+  }, [count, loaded, onCount]);
+
+  useEffect(() => {
+    if (paused) return;
+    if (!embedded && count < 2) return;
+    if (embedded && count === 0) return;
     const t = window.setTimeout(() => {
+      // داخل «آخر التحديثات»: بعد آخر خبر ننتقل إلى القسم التالي
+      if (embedded && onCycleDone && safeIndex === count - 1) {
+        onCycleDone();
+        return;
+      }
       setDir(1);
       setIndex(i => (i + 1) % count);
-    }, ROTATE_MS);
+    }, rotateMs);
     return () => window.clearTimeout(t);
-  }, [count, paused, safeIndex, tick]);
+  }, [count, paused, safeIndex, tick, embedded, onCycleDone, rotateMs]);
 
   // عند انتهاء مدة الإيقاف بعد اللمس: إعادة التشغيل
   useEffect(() => {
@@ -525,8 +542,8 @@ export const FamilyNewsCard: React.FC<FamilyNewsCardProps> = ({ isAuthorized = f
     setIndex(i => (((i + delta) % count) + count) % count);
   }, [count, pauseByTouch]);
 
-  if (!loaded && !isAuthorized) return null;
-  if (count === 0 && !isAuthorized && hiddenFamilyCount === 0) return null;
+  if (!loaded && !isAuthorized && !embedded) return null;
+  if (count === 0 && !isAuthorized && hiddenFamilyCount === 0 && !embedded) return null;
 
   const meta = current ? TYPE_META[current.type] : null;
 
@@ -535,7 +552,7 @@ export const FamilyNewsCard: React.FC<FamilyNewsCardProps> = ({ isAuthorized = f
       dir="rtl"
       aria-label="آخر أخبار العائلة"
       aria-roledescription="carousel"
-      className="max-w-2xl mx-auto w-full bg-white/95 border-2 border-amber-200 rounded-3xl shadow-sm overflow-hidden text-right"
+      className={embedded ? 'w-full overflow-hidden text-right' : 'max-w-2xl mx-auto w-full bg-white/95 border-2 border-amber-200 rounded-3xl shadow-sm overflow-hidden text-right'}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
       onFocusCapture={() => setHovered(true)}
@@ -553,19 +570,25 @@ export const FamilyNewsCard: React.FC<FamilyNewsCardProps> = ({ isAuthorized = f
       {/* شريط ملون رفيع حسب نوع الخبر */}
       <div className={`relative h-1.5 ${meta ? meta.bar : 'bg-amber-300'} transition-colors duration-500`}>
         {/* شريط يمتلئ خلال 25 ثانية ليعرف الزائر متى يأتي الخبر التالي */}
-        {count > 1 && !paused && !reducedMotion && (
+        {(count > 1 || (embedded && count > 0)) && !paused && !reducedMotion && (
           <div
             key={`${safeIndex}-${tick}`}
             className="absolute inset-y-0 right-0 bg-emerald-900/40"
-            style={{ animation: `newsProgress ${ROTATE_MS}ms linear forwards` }}
+            style={{ animation: `newsProgress ${rotateMs}ms linear forwards` }}
           />
         )}
       </div>
 
       <div className="flex items-center gap-2 px-4 pt-3">
-        <Newspaper className="w-5 h-5 text-emerald-800 flex-shrink-0" />
-        <h2 className="flex-1 min-w-0 text-base sm:text-lg font-extrabold text-emerald-900 font-['Alexandria']">آخر الأخبار</h2>
-        {count > 1 && (
+        {embedded ? (
+          <span className="flex-1" />
+        ) : (
+          <>
+            <Newspaper className="w-5 h-5 text-emerald-800 flex-shrink-0" />
+            <h2 className="flex-1 min-w-0 text-base sm:text-lg font-extrabold text-emerald-900 font-['Alexandria']">آخر الأخبار</h2>
+          </>
+        )}
+        {(count > 1 || (embedded && count > 0)) && (
           <button
             type="button"
             onClick={() => setShowAll(true)}
@@ -597,7 +620,7 @@ export const FamilyNewsCard: React.FC<FamilyNewsCardProps> = ({ isAuthorized = f
           </div>
         ) : (
           <div className="py-3 text-base text-slate-500">
-            {isAuthorized ? 'لا توجد أخبار بعد. اضغط «إدارة» لإضافة أول خبر.' : null}
+            {isAuthorized ? 'لا توجد أخبار بعد. اضغط «إدارة» لإضافة أول خبر.' : embedded ? 'لا توجد أخبار حالياً.' : null}
           </div>
         )}
 
