@@ -2801,6 +2801,7 @@ export default function App() {
                 setGravesFocusKey(key);
                 setCurrentTab('graves');
               }}
+              onOpenMemories={() => setCurrentTab('memories')}
             />
           </div>
         )}
