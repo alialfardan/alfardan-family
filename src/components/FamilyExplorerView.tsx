@@ -13,7 +13,6 @@ import {
   Users,
   Search,
   Plus,
-  Award,
   Sparkles,
   Calendar,
   Home,
@@ -1073,15 +1072,6 @@ export const FamilyExplorerView: React.FC<FamilyExplorerViewProps> = ({
                 title="الانتقال مباشرة إلى قسم الشجرة مع التركيز التلقائي على موقع هذا الفرد"
               >
                 <span>🌲 موقعه في الشجرة</span>
-              </button>
-
-              <button
-                onClick={() => onOpenCertificate(currentPerson.key)}
-                className="flex items-center gap-1.5 px-3 py-2 bg-amber-600 hover:bg-amber-700 text-white rounded-xl text-xs font-bold shadow-md transition-colors cursor-pointer"
-                title="إصدار وثيقة النسب"
-              >
-                <Award className="w-4 h-4" />
-                <span className="hidden sm:inline">وثيقة النسب</span>
               </button>
 
               {isAuthorized && (
