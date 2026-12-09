@@ -246,6 +246,8 @@ export function getPhotoVersion(url?: string): number {
   const m = url.match(/[?&]v=(\d+)/);
   if (m) return parseInt(m[1], 10) || 0;
   if (url.trim().startsWith('data:image/')) return Number.MAX_SAFE_INTEGER;
+  // صور R2 مشتقة من المحتوى (كل صورة جديدة رابطها جديد)، فلا تُعامل كنسخة قديمة أمام وقت الحذف
+  if (/^https:\/\/[^/]+\/p\/(avatars|graves|archive|notables)\//.test(url.trim())) return Number.MAX_SAFE_INTEGER;
   return 0;
 }
 
