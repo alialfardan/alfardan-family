@@ -11,6 +11,7 @@ import { CheckCircle2, Hourglass, NotebookPen, ShieldCheck, X } from 'lucide-rea
 import { loadModeratorNotes, setModeratorNoteStatus, noteStatus, EMPTY_NOTES, type ModeratorNotesDoc, type NoteStatus } from '../firebase/moderatorNotes';
 import { formatGregorianAr, formatHijriAr } from '../utils/hijri';
 import { MemberAvatar } from './MemberAvatar';
+import { loadOwnerProfile, type OwnerProfile } from '../firebase/ownerProfile';
 
 interface Props {
   uid: string;
@@ -18,6 +19,8 @@ interface Props {
   personKey?: string | null;
   photo?: string | null;
   gender?: string;
+  /** صورة شخص في الشجرة بمفتاحه (لصورة المشرف العام) */
+  photoOf?: (key: string) => string | null;
   pendingCount: number;
   onClose: () => void;
 }
@@ -32,9 +35,13 @@ const todayIso = () => {
 
 const greeting = () => (new Date().getHours() < 12 ? 'صباح الخير' : 'مساء الخير');
 
-export default function ModeratorWelcomeModal({ uid, name, personKey, photo, gender, pendingCount, onClose }: Props) {
+export default function ModeratorWelcomeModal({ uid, name, personKey, photo, gender, photoOf, pendingCount, onClose }: Props) {
   const [notes, setNotes] = useState<ModeratorNotesDoc | null>(null);
   const [justDone, setJustDone] = useState(0);
+  const [owner, setOwner] = useState<OwnerProfile | null>(null);
+  useEffect(() => {
+    loadOwnerProfile().then(setOwner);
+  }, []);
 
   useEffect(() => {
     let alive = true;
@@ -138,10 +145,21 @@ export default function ModeratorWelcomeModal({ uid, name, personKey, photo, gen
         {!noTasksAtAll && (
           <div className="p-5 sm:p-6 space-y-4">
             <section className="space-y-2.5">
-              <h3 className="font-bold text-slate-900 flex items-center gap-1.5 font-['Alexandria']">
-                <NotebookPen className="w-4 h-4 text-amber-600" /> مهامك من المشرف العام
-                {hasTasks && <span className="text-xs font-bold text-amber-800">({open.length})</span>}
-              </h3>
+              <div className="flex items-center gap-2.5">
+                {owner?.personKey ? (
+                  <span className="w-11 h-11 rounded-xl overflow-hidden ring-2 ring-amber-300 flex-shrink-0 shadow-sm">
+                    <MemberAvatar src={photoOf?.(owner.personKey) || undefined} personKey={owner.personKey} name={owner.name} gender="m" imgClassName="w-full h-full object-cover" />
+                  </span>
+                ) : (
+                  <NotebookPen className="w-5 h-5 text-amber-600 flex-shrink-0" />
+                )}
+                <div className="min-w-0">
+                  <h3 className="font-bold text-slate-900 font-['Alexandria'] leading-snug">
+                    مهامك من المشرف العام {hasTasks && <span className="text-xs font-bold text-amber-800">({open.length})</span>}
+                  </h3>
+                  {owner?.name && <p className="text-xs text-emerald-800 font-semibold">{owner.name}</p>}
+                </div>
+              </div>
               {notes === null ? (
                 <p className="text-sm text-slate-500">جارٍ التحميل…</p>
               ) : !hasTasks ? (

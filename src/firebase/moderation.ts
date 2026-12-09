@@ -374,7 +374,13 @@ export async function loadRoleFor(uid: string): Promise<{ role: 'owner' | 'moder
 export function subscribeModerators(cb: (list: ModeratorRole[]) => void, onError?: (e: any) => void): () => void {
   return onSnapshot(
     ROLES_COL,
-    (qs) => cb(qs.docs.map((d) => ({ ...(d.data() as ModeratorRole), uid: d.id })).sort((a, b) => a.name.localeCompare(b.name, 'ar'))),
+    (qs) =>
+      cb(
+        qs.docs
+          .map((d) => ({ ...(d.data() as ModeratorRole), uid: d.id }))
+          .filter((m) => m.role === 'moderator')
+          .sort((a, b) => (a.name || '').localeCompare(b.name || '', 'ar'))
+      ),
     (e) => onError?.(e)
   );
 }
