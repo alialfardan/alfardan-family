@@ -29,7 +29,8 @@ interface ModSummary {
   done: number;
 }
 
-const AUTO_CLOSE_MS = 5000;
+/** مدة مرحلة الترحيب وحدها قبل ظهور ملخص الطلبات ومهام المشرفين */
+const GREET_MS = 5000;
 
 const todayIso = () => {
   const d = new Date();
@@ -62,18 +63,18 @@ export default function OwnerWelcomeModal({ pendingCount, photoOf, onOpenReviews
   }, []);
 
   const waiting = pendingCount > 0;
+  const [greeting_, setGreeting] = useState(true);
   useEffect(() => {
-    if (waiting) return;
-    const t = setTimeout(onClose, AUTO_CLOSE_MS);
+    const t = setTimeout(() => setGreeting(false), GREET_MS);
     return () => clearTimeout(t);
-  }, [waiting, onClose]);
+  }, []);
 
   const iso = todayIso();
   const name = owner?.name || 'المشرف العام';
   const h = new Date().getHours();
 
   return createPortal(
-    <div className="fixed inset-0 z-[200000] bg-slate-950/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4" onClick={onClose}>
+    <div className="fixed inset-0 z-[200000] bg-slate-950/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4" onClick={() => (greeting_ ? setGreeting(false) : onClose())}>
       <div
         role="dialog"
         aria-modal="true"
@@ -81,11 +82,11 @@ export default function OwnerWelcomeModal({ pendingCount, photoOf, onOpenReviews
         onClick={(e) => e.stopPropagation()}
         className="w-full sm:max-w-lg max-h-[92dvh] overflow-y-auto bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl"
       >
-        <div className="relative bg-gradient-to-br from-emerald-900 via-emerald-800 to-slate-900 text-white p-5 sm:p-6 rounded-t-3xl overflow-hidden">
+        <div className={`relative bg-gradient-to-br from-emerald-900 via-emerald-800 to-slate-900 text-white p-5 sm:p-6 overflow-hidden ${greeting_ ? 'rounded-3xl' : 'rounded-t-3xl'}`}>
           <div aria-hidden className="absolute inset-0 opacity-[0.08] bg-[radial-gradient(circle_at_1px_1px,white_1px,transparent_0)] bg-[length:14px_14px]" />
           <button
             type="button"
-            onClick={onClose}
+            onClick={() => (greeting_ ? setGreeting(false) : onClose())}
             className="absolute top-3 left-3 w-11 h-11 rounded-2xl bg-white/10 hover:bg-white/20 flex items-center justify-center cursor-pointer z-10"
             aria-label="إغلاق"
           >
@@ -115,13 +116,17 @@ export default function OwnerWelcomeModal({ pendingCount, photoOf, onOpenReviews
           <p className="relative text-xs text-emerald-100/90 mt-3">
             {formatGregorianAr(iso)} · {formatHijriAr(iso)}
           </p>
-          {!waiting && (
-            <div className="relative h-1 mt-4 rounded-full bg-white/15 overflow-hidden">
-              <div className="h-full bg-amber-300 mod-welcome-timer" style={{ animationDuration: `${AUTO_CLOSE_MS}ms` }} />
-            </div>
+          {greeting_ && (
+            <>
+              <p className="relative text-sm text-emerald-50 mt-3">جارٍ تجهيز ملخص اليوم: الطلبات ومهام المشرفين…</p>
+              <div className="relative h-1 mt-4 rounded-full bg-white/15 overflow-hidden">
+                <div className="h-full bg-amber-300 mod-welcome-timer" style={{ animationDuration: `${GREET_MS}ms` }} />
+              </div>
+            </>
           )}
         </div>
 
+        {!greeting_ && (
         <div className="p-5 sm:p-6 space-y-3">
           <div className={`rounded-2xl border p-3 flex items-center justify-between gap-3 ${waiting ? 'border-amber-300 bg-amber-50' : 'border-emerald-200 bg-emerald-50'}`}>
             <div className="flex items-center gap-2 min-w-0">
@@ -180,6 +185,7 @@ export default function OwnerWelcomeModal({ pendingCount, photoOf, onOpenReviews
             متابعة
           </button>
         </div>
+        )}
       </div>
     </div>,
     document.body

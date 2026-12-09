@@ -25,7 +25,8 @@ interface Props {
   onClose: () => void;
 }
 
-const AUTO_CLOSE_MS = 4000;
+/** مدة مرحلة الترحيب وحدها قبل ظهور المهام (أو الإغلاق إن لم توجد مهام) */
+const GREET_MS = 5000;
 
 const todayIso = () => {
   const d = new Date();
@@ -55,14 +56,17 @@ export default function ModeratorWelcomeModal({ uid, name, personKey, photo, gen
 
   const open = notes ? notes.items.filter((n) => noteStatus(notes, n.id) !== 'done') : [];
   const hasTasks = open.length > 0;
-  const noTasksAtAll = notes !== null && !hasTasks && justDone === 0;
-
-  // بلا مهام: ترحيب قصير يختفي وحده
+  // المرحلة الأولى: الترحيب وحده 5 ثوانٍ؛ ثم تظهر المهام، أو تُغلق الرسالة إن لم توجد مهام
+  const [greetDone, setGreetDone] = useState(false);
   useEffect(() => {
-    if (!noTasksAtAll) return;
-    const t = setTimeout(onClose, AUTO_CLOSE_MS);
+    const t = setTimeout(() => setGreetDone(true), GREET_MS);
     return () => clearTimeout(t);
-  }, [noTasksAtAll, onClose]);
+  }, []);
+  const greeting_ = !greetDone || notes === null;
+  const noTasksAtAll = notes !== null && !hasTasks && justDone === 0;
+  useEffect(() => {
+    if (greetDone && noTasksAtAll) onClose();
+  }, [greetDone, noTasksAtAll, onClose]);
 
   const setStatus = async (id: string, status: NoteStatus) => {
     if (!notes) return;
@@ -83,12 +87,14 @@ export default function ModeratorWelcomeModal({ uid, name, personKey, photo, gen
   };
 
   const iso = todayIso();
-  const canDismiss = !hasTasks;
+  const canDismiss = greeting_ || !hasTasks;
+  // أثناء الترحيب: الإغلاق مع وجود مهام ينقل إلى المهام بدل إخفائها
+  const dismiss = () => (greeting_ && notes && hasTasks ? setGreetDone(true) : onClose());
 
   return createPortal(
     <div
       className="fixed inset-0 z-[200000] bg-slate-950/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4"
-      onClick={canDismiss ? onClose : undefined}
+      onClick={canDismiss ? dismiss : undefined}
     >
       <div
         role="dialog"
@@ -97,12 +103,12 @@ export default function ModeratorWelcomeModal({ uid, name, personKey, photo, gen
         onClick={(e) => e.stopPropagation()}
         className="w-full sm:max-w-lg max-h-[92dvh] overflow-y-auto bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl"
       >
-        <div className={`relative bg-gradient-to-br from-emerald-900 via-emerald-800 to-slate-900 text-white p-5 sm:p-6 overflow-hidden ${noTasksAtAll ? 'rounded-3xl' : 'rounded-t-3xl'}`}>
+        <div className={`relative bg-gradient-to-br from-emerald-900 via-emerald-800 to-slate-900 text-white p-5 sm:p-6 overflow-hidden ${greeting_ ? 'rounded-3xl' : 'rounded-t-3xl'}`}>
           <div aria-hidden className="absolute inset-0 opacity-[0.08] bg-[radial-gradient(circle_at_1px_1px,white_1px,transparent_0)] bg-[length:14px_14px]" />
           {canDismiss && (
             <button
               type="button"
-              onClick={onClose}
+              onClick={dismiss}
               className="absolute top-3 left-3 w-11 h-11 rounded-2xl bg-white/10 hover:bg-white/20 flex items-center justify-center cursor-pointer z-10"
               aria-label="إغلاق"
             >
@@ -132,17 +138,19 @@ export default function ModeratorWelcomeModal({ uid, name, personKey, photo, gen
           <p className="relative text-xs text-emerald-100/90 mt-3">
             {formatGregorianAr(iso)} · {formatHijriAr(iso)}
           </p>
-          {noTasksAtAll && (
+          {greeting_ && (
             <>
-              <p className="relative text-sm text-emerald-50 mt-3">لا توجد مهام جديدة اليوم — بالتوفيق في عملك.</p>
+              <p className="relative text-sm text-emerald-50 mt-3">
+                {notes && hasTasks ? `لديك ${open.length} من المهام — تظهر بعد لحظات…` : 'نسأل الله لك التوفيق في خدمة شجرة العائلة.'}
+              </p>
               <div className="relative h-1 mt-4 rounded-full bg-white/15 overflow-hidden">
-                <div className="h-full bg-amber-300 mod-welcome-timer" style={{ animationDuration: `${AUTO_CLOSE_MS}ms` }} />
+                <div className="h-full bg-amber-300 mod-welcome-timer" style={{ animationDuration: `${GREET_MS}ms` }} />
               </div>
             </>
           )}
         </div>
 
-        {!noTasksAtAll && (
+        {!greeting_ && !noTasksAtAll && (
           <div className="p-5 sm:p-6 space-y-4">
             <section className="space-y-2.5">
               <div className="flex items-center gap-2.5">
