@@ -13,6 +13,9 @@ import { MemberAvatar } from './MemberAvatar';
 import { isMemoryPhoto } from '../utils/memories';
 import { todayYMD, buildHijriLookahead, nextHijriAnniversary, daysUntilLabel, anniversaryOrdinal, formatHijriAr } from '../utils/hijri';
 import { formatLineageString } from '../data/treeManager';
+import MemorialShareModal from './MemorialShareModal';
+import { buildMemorialInfo } from '../utils/memorialInfo';
+import type { MemorialInfo } from '../utils/memorialShare';
 
 type Seg = 'news' | 'photos' | 'departed';
 
@@ -100,6 +103,7 @@ export default function LatestUpdatesCard({ registry, archivalPhotos, isAuthoriz
   const [visible, setVisible] = useState(true);
   const [tick, setTick] = useState(0);
   const touchX = useRef<number | null>(null);
+  const [shareInfo, setShareInfo] = useState<MemorialInfo | null>(null);
 
   useEffect(() => {
     if (!segs.includes(seg)) {
@@ -114,7 +118,7 @@ export default function LatestUpdatesCard({ registry, archivalPhotos, isAuthoriz
     return () => document.removeEventListener('visibilitychange', on);
   }, []);
 
-  const paused = hover || !visible || Date.now() < pausedUntil || reduced;
+  const paused = hover || !visible || Date.now() < pausedUntil || reduced || !!shareInfo;
   const pauseByTouch = useCallback(() => setPausedUntil(Date.now() + RESUME_AFTER_TOUCH_MS), []);
   useEffect(() => {
     if (!pausedUntil) return;
@@ -292,10 +296,21 @@ export default function LatestUpdatesCard({ registry, archivalPhotos, isAuthoriz
             </span>
             <ChevronLeft className="w-5 h-5 text-slate-400 flex-shrink-0" />
           </button>
+          <button
+            type="button"
+            onClick={() => {
+              pauseByTouch();
+              setShareInfo(buildMemorialInfo(dep.person, registry));
+            }}
+            className="mt-2 w-full min-h-[44px] rounded-2xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 cursor-pointer"
+          >
+            🕯️ مشاركة الذكرى في واتساب
+          </button>
           <Dots n={departed.length} i={idx} onPick={(i) => { pauseByTouch(); setIdx(i); }} label="الذكرى" />
         </div>
       )}
 
+      {shareInfo && <MemorialShareModal info={shareInfo} onClose={() => setShareInfo(null)} />}
       <style>{`@keyframes luProgress{from{width:0}to{width:100%}}@keyframes luFade{from{opacity:0;transform:translateX(8%)}to{opacity:1;transform:none}}`}</style>
     </section>
   );

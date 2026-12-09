@@ -1,0 +1,113 @@
+/**
+ * نافذة مشاركة ذكرى الوفاة: تعرض البطاقة المصوّرة والنص (الفاتحة، الاسم الكامل، التاريخان،
+ * موقع القبر، والرابط المباشر)، ثم تشاركها في واتساب.
+ */
+import React, { useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { Copy, Check, Loader2, X } from 'lucide-react';
+import { buildMemorialText, renderMemorialCard, shareMemorial, type MemorialInfo } from '../utils/memorialShare';
+
+interface Props {
+  info: MemorialInfo;
+  onClose: () => void;
+}
+
+const WhatsAppIcon = () => (
+  <svg viewBox="0 0 24 24" className="w-5 h-5" fill="currentColor" aria-hidden>
+    <path d="M17.5 14.4c-.3-.1-1.8-.9-2-1-.3-.1-.5-.1-.7.1-.2.3-.8 1-.9 1.2-.2.2-.3.2-.6.1-.3-.1-1.3-.5-2.4-1.5-.9-.8-1.5-1.8-1.7-2.1-.2-.3 0-.5.1-.6l.4-.5c.2-.2.2-.3.3-.5.1-.2 0-.4 0-.5l-.9-2.2c-.2-.6-.5-.5-.7-.5h-.6c-.2 0-.5.1-.8.4-.3.3-1 1-1 2.5s1.1 2.9 1.2 3.1c.1.2 2.1 3.2 5.1 4.5.7.3 1.3.5 1.7.6.7.2 1.4.2 1.9.1.6-.1 1.8-.7 2-1.4.2-.7.2-1.3.2-1.4-.1-.2-.3-.3-.6-.4zM12 21.8c-1.8 0-3.5-.5-5-1.4l-.4-.2-3.7 1 1-3.6-.2-.4C2.7 15.6 2.2 13.8 2.2 12 2.2 6.6 6.6 2.2 12 2.2c2.6 0 5.1 1 6.9 2.9 1.8 1.8 2.9 4.3 2.9 6.9 0 5.4-4.4 9.8-9.8 9.8z" />
+  </svg>
+);
+
+export default function MemorialShareModal({ info, onClose }: Props) {
+  const [card, setCard] = useState<Blob | null>(null);
+  const [cardUrl, setCardUrl] = useState<string | null>(null);
+  const [busy, setBusy] = useState(true);
+  const [copied, setCopied] = useState(false);
+  const text = useMemo(() => buildMemorialText(info), [info]);
+
+  useEffect(() => {
+    let url: string | null = null;
+    let alive = true;
+    renderMemorialCard(info)
+      .then((b) => {
+        if (!alive) return;
+        setCard(b);
+        if (b) {
+          url = URL.createObjectURL(b);
+          setCardUrl(url);
+        }
+      })
+      .finally(() => alive && setBusy(false));
+    return () => {
+      alive = false;
+      if (url) URL.revokeObjectURL(url);
+    };
+  }, [info]);
+
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2500);
+    } catch {
+      /* تجاهل */
+    }
+  };
+
+  return createPortal(
+    <div className="fixed inset-0 z-[200002] bg-slate-950/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4" onClick={onClose}>
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="مشاركة الذكرى"
+        onClick={(e) => e.stopPropagation()}
+        className="w-full sm:max-w-md max-h-[94dvh] overflow-y-auto bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl"
+      >
+        <div className="sticky top-0 z-10 bg-white/95 backdrop-blur px-4 py-3 border-b border-slate-100 flex items-center justify-between gap-2">
+          <h2 className="font-bold font-['Alexandria'] text-slate-900">مشاركة الذكرى في واتساب</h2>
+          <button type="button" onClick={onClose} aria-label="إغلاق" className="w-11 h-11 rounded-2xl hover:bg-slate-100 flex items-center justify-center cursor-pointer">
+            <X className="w-5 h-5" />
+          </button>
+        </div>
+
+        <div className="p-4 space-y-4">
+          <div className="rounded-2xl overflow-hidden bg-emerald-950 aspect-[4/5] flex items-center justify-center">
+            {busy ? (
+              <Loader2 className="w-8 h-8 text-amber-300 animate-spin" />
+            ) : cardUrl ? (
+              <img src={cardUrl} alt="بطاقة الذكرى" className="w-full h-full object-contain" />
+            ) : (
+              <p className="text-amber-100 text-sm p-4 text-center">تعذّر تجهيز الصورة، ستُرسل الرسالة نصاً.</p>
+            )}
+          </div>
+
+          <details className="rounded-2xl border border-slate-200 p-3 text-sm">
+            <summary className="cursor-pointer font-bold text-slate-800 min-h-[32px] flex items-center">نص الرسالة (الفاتحة والاسم والتاريخ والرابط)</summary>
+            <pre className="mt-2 whitespace-pre-wrap break-words font-['Readex_Pro'] text-[13px] leading-relaxed text-slate-700" dir="rtl">{text}</pre>
+          </details>
+
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => shareMemorial(info, card)}
+            className="w-full min-h-[52px] rounded-2xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold font-['Alexandria'] flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+          >
+            <WhatsAppIcon /> مشاركة في واتساب
+          </button>
+          <button
+            type="button"
+            onClick={copy}
+            className="w-full min-h-[48px] rounded-2xl border-2 border-emerald-700 text-emerald-800 font-bold flex items-center justify-center gap-2 cursor-pointer hover:bg-emerald-50"
+          >
+            {copied ? <Check className="w-5 h-5" /> : <Copy className="w-5 h-5" />}
+            {copied ? 'نُسخ النص' : 'نسخ النص'}
+          </button>
+          <p className="text-[11px] text-slate-500 text-center leading-relaxed">
+            من الجوال تُرسل الصورة مع النص؛ اختر قروب العائلة من قائمة المشاركة.
+          </p>
+        </div>
+      </div>
+    </div>,
+    document.body
+  );
+}
