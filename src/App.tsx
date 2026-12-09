@@ -83,7 +83,7 @@ import { WelcomeDisclaimerModal } from './components/WelcomeDisclaimerModal';
 import { CheckCircle2, AlertTriangle } from 'lucide-react';
 import { onAuthStateChanged, signOut } from 'firebase/auth';
 import { auth } from './firebase/config';
-import { setAdminRole, isModeratorMode } from './firebase/role';
+import { setAdminRole, isModeratorMode, onModeratorDirectSave } from './firebase/role';
 import { isR2Enabled, uploadPhotoToR2 } from './firebase/r2Photos';
 import { setNotifyNameResolver } from './firebase/moderatorNotify';
 import { R2MigrationPanel, type R2Mapping } from './components/R2MigrationPanel';
@@ -694,6 +694,21 @@ export default function App() {
       }),
     []
   );
+  // المشرف: أعلام العائلة ومرئياتها وصورها تُنشر مباشرة بلا مراجعة
+  useEffect(() => {
+    let t: ReturnType<typeof setTimeout> | null = null;
+    const off = onModeratorDirectSave(() => {
+      if (t) clearTimeout(t);
+      t = setTimeout(() => {
+        setToast({ message: '✓ نُشر للجميع مباشرة', type: 'success' });
+        setTimeout(() => setToast(null), 3500);
+      }, 400);
+    });
+    return () => {
+      off();
+      if (t) clearTimeout(t);
+    };
+  }, []);
   useEffect(
     () =>
       onFlushError((e) => {
@@ -1961,7 +1976,7 @@ export default function App() {
       return;
     }
 
-    deleteArchivalPhotoFromCloud(photoId).catch(() => {});
+    deleteArchivalPhotoFromCloud(photoId, (familyState.archivalPhotos || []).find(p => p.id === photoId) || null).catch(() => {});
 
     setFamilyState(prev => {
       const nextTs = getMonotonicTimestamp(prev);

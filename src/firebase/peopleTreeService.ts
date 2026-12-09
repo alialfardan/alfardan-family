@@ -40,7 +40,8 @@ import {
   metaSignature,
   isEmptyRecord
 } from './peopleCodec';
-import { isModeratorMode, getAdminRole } from './role';
+import { isModeratorMode, getAdminRole, notifyModeratorDirectSave } from './role';
+import { splitModeratorMeta } from './moderatorMetaSplit';
 import {
   submitPendingChange,
   takeAttachments,
@@ -375,13 +376,38 @@ async function submitModeratorChange(state: FamilyState, deleted: string[]): Pro
     err.code = 'mass-change-guard';
     throw err;
   }
+  // «أعلام العائلة» (الأعلام وصور الذكريات) تُنشر مباشرة، وباقي المستند العام يمر بالمراجعة
+  let pendingMeta: MetaRecord | null = metaChanged;
+  if (metaChanged) {
+    const split = splitModeratorMeta(knownMeta, metaChanged);
+    pendingMeta = split.pending;
+    if (split.direct) await writeModeratorDirectMeta(knownMeta, split.direct);
+  }
+  if (changed.length === 0 && !pendingMeta && !hasStashedAttachments()) return;
   const people = changed.map(({ id, record }) => ({ id, before: baseline.get(id) || null, after: record }));
-  const meta = metaChanged ? { before: baselineMeta, after: metaChanged } : null;
+  const meta = pendingMeta ? { before: baselineMeta, after: pendingMeta } : null;
   const attachments = takeAttachments();
   // نسجّلها فوراً عند المشرف حتى لا تتكرر في الحفظ التالي
   for (const { id, record } of changed) overlay.set(id, record);
-  if (metaChanged) overlayMeta = metaChanged;
+  if (pendingMeta) overlayMeta = pendingMeta;
   await submitPendingChange({ people, meta, attachments });
+}
+
+/** يكتب الجزء المباشر فوق نسخة السحابة الحالية (دمج ثلاثي، فلا يضيع ما عدّله غيره). */
+async function writeModeratorDirectMeta(before: MetaRecord | null, direct: MetaRecord): Promise<void> {
+  const now = Date.now();
+  const merged = mergeMetaEdit(baselineMeta, before, direct);
+  const metaData: MetaDoc = { ...merged, updatedAt: now };
+  const prev = baselineMeta;
+  baselineMeta = metaData;
+  if (overlayMeta) overlayMeta = mergeMetaEdit(overlayMeta, before, direct);
+  try {
+    await setDoc(META_REF, { ...metaData, sv: serverTimestamp() });
+    notifyModeratorDirectSave();
+  } catch (err) {
+    baselineMeta = prev;
+    throw err;
+  }
 }
 
 /** طلبات المشرف المعلّقة (من اشتراكه) تُعرض فوق نسخة السحابة. المقبولة والمرفوضة تُزال. */

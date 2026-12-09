@@ -1,5 +1,6 @@
 import { doc, collection, onSnapshot, setDoc, getDoc, deleteDoc } from 'firebase/firestore';
-import { isModeratorMode } from './role';
+import { isModeratorMode, notifyModeratorDirectSave } from './role';
+import { isMemoryPhoto } from '../utils/memories';
 import { stashAttachment } from './moderation';
 import { db, isFirestoreQuotaExhausted, tripFirestoreCircuitBreaker } from './config';
 import { subscribeCollectionDelta } from './deltaSync';
@@ -187,7 +188,8 @@ export async function syncArchivalPhotoToCloud(photo: ArchivalPhoto): Promise<vo
       deleted: false,
       updatedAt: Date.now()
     });
-    if (isModeratorMode()) {
+    // المشرف: صور «الصور والذكريات» تُنشر مباشرة، والوثائق تمر بالمراجعة
+    if (isModeratorMode() && !isMemoryPhoto(photo)) {
       stashAttachment({ collection: 'archival_photos', key: photo.id, op: 'set', merge: true, data: payload });
       return;
     }
@@ -206,9 +208,9 @@ export async function syncArchivalPhotoToCloud(photo: ArchivalPhoto): Promise<vo
 /**
  * Delete or mark an archival photo as deleted in Firestore archival_photos/{id}.
  */
-export async function deleteArchivalPhotoFromCloud(photoId: string): Promise<void> {
+export async function deleteArchivalPhotoFromCloud(photoId: string, photo?: ArchivalPhoto | null): Promise<void> {
   if (isFirestoreQuotaExhausted() || !photoId) return;
-  if (isModeratorMode()) {
+  if (isModeratorMode() && !(photo && isMemoryPhoto(photo))) {
     stashAttachment({ collection: 'archival_photos', key: photoId, op: 'set', data: { id: photoId, deleted: true, updatedAt: Date.now() } });
     return;
   }
@@ -298,10 +300,6 @@ export async function syncNotableFigureToCloud(figure: NotableFigure): Promise<v
       deleted: figure.deleted === true,
       updatedAt: figure.updatedAt || Date.now()
     });
-    if (isModeratorMode()) {
-      stashAttachment({ collection: 'notable_figures', key: figure.id, op: 'set', merge: true, data: payload });
-      return;
-    }
     const writePromise = setDoc(doc(db, 'notable_figures', figure.id), payload, { merge: true });
     const timeoutPromise = new Promise((_, reject) =>
       setTimeout(() => reject(new Error('TIMEOUT_OR_BACKOFF')), 6000)
@@ -316,10 +314,6 @@ export async function syncNotableFigureToCloud(figure: NotableFigure): Promise<v
 
 export async function deleteNotableFigureFromCloud(figureId: string, deletedAt?: number): Promise<void> {
   if (isFirestoreQuotaExhausted() || !figureId) return;
-  if (isModeratorMode()) {
-    stashAttachment({ collection: 'notable_figures', key: figureId, op: 'set', merge: true, data: { id: figureId, deleted: true, updatedAt: deletedAt || Date.now() } });
-    return;
-  }
   try {
     const writePromise = setDoc(
       doc(db, 'notable_figures', figureId),

@@ -37,3 +37,28 @@ export function onAdminRoleChange(fn: (s: AdminRoleState) => void): () => void {
   listeners.add(fn);
   return () => listeners.delete(fn);
 }
+
+// ===== نشر مباشر للمشرف (أعلام العائلة ومرئياتها وصورها، والأخبار): يُظهر «نُشر للجميع» بدل «أُرسل للمراجعة» =====
+const directListeners = new Set<() => void>();
+let lastDirectSave = 0;
+
+export function notifyModeratorDirectSave(): void {
+  lastDirectSave = Date.now();
+  directListeners.forEach((fn) => {
+    try {
+      fn();
+    } catch {
+      /* تجاهل */
+    }
+  });
+}
+
+/** هل نشر المشرف شيئاً مباشرة خلال الثواني القليلة الماضية؟ */
+export function recentModeratorDirectSave(ms = 4000): boolean {
+  return Date.now() - lastDirectSave < ms;
+}
+
+export function onModeratorDirectSave(fn: () => void): () => void {
+  directListeners.add(fn);
+  return () => directListeners.delete(fn);
+}

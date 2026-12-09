@@ -7,17 +7,29 @@ service cloud.firestore {
         && request.auth.uid in ['4uU1cbuiMVeCNe7RvHM3vl08IR13'];
     }
 
+    // «أعلام العائلة»: الأعلام ومرئيات العائلة وصور «الصور والذكريات» ينشرها المشرفون مباشرة
+    // بلا موافقة (قرار المالك 9 ديسمبر 2026). باقي المستند العام (الوثائق، التواصل...) للمالك فقط.
+    function isMemoryCategory(c) {
+      return c in ['events', 'portraits'];
+    }
+
     match /family_tree/{docId} {
       allow read: if true;
-      allow write: if isAdmin();
+      allow write: if isAdmin()
+        || (isModerator() && docId == 'meta' && resource != null
+            && request.resource.data.diff(resource.data).affectedKeys()
+                 .hasOnly(['archivalPhotos', 'notableFigures', 'deletedArchivalIds', 'updatedAt', 'sv']));
     }
     match /archival_photos/{docId} {
       allow read: if true;
-      allow write: if isAdmin();
+      allow write: if isAdmin()
+        || (isModerator()
+            && (resource == null || isMemoryCategory(resource.data.get('category', '')))
+            && (isMemoryCategory(request.resource.data.get('category', '')) || request.resource.data.get('deleted', false) == true));
     }
     match /notable_figures/{docId} {
       allow read: if true;
-      allow write: if isAdmin();
+      allow write: if isAdmin() || isModerator();
     }
     match /settings/{docId} {
       allow read: if true;
@@ -38,7 +50,7 @@ service cloud.firestore {
     }
     match /family_videos/{docId} {
       allow read: if true;
-      allow write: if isAdmin();
+      allow write: if isAdmin() || isModerator();
     }
     match /grave_photos/{docId} {
       allow read: if true;
