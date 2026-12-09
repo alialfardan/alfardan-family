@@ -56,9 +56,26 @@ service cloud.firestore {
       allow read: if true;
       allow write: if isAdmin();
     }
+    // سجل الراحلين: المشرف يعدّل بيانات الوفاة والقبر فقط لشخص موجود، مباشرة بلا موافقة
+    // (قرار المالك 9 ديسمبر 2026). القائمة تطابق GRAVE_FIELDS في src/firebase/moderatorMetaSplit.ts
+    function graveFields() {
+      return ['isDeceased', 'deathDate', 'deathYear', 'deathPlace', 'burialPlace', 'ageAtDeath', 'graveMapUrl', 'graveImageUrl', 'at'];
+    }
+    function onlyGraveChanged(nextMap, prevMap) {
+      return nextMap == prevMap
+        || (nextMap is map
+            && (prevMap == null
+                  ? nextMap.keys().hasOnly(graveFields())
+                  : (prevMap is map && nextMap.diff(prevMap).affectedKeys().hasOnly(graveFields()))));
+    }
+
     match /tree_people/{docId} {
       allow read: if true;
-      allow write: if isAdmin();
+      allow write: if isAdmin()
+        || (isModerator() && resource != null
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ov', 'm', 'updatedAt', 'sv'])
+            && onlyGraveChanged(request.resource.data.get('ov', null), resource.data.get('ov', null))
+            && onlyGraveChanged(request.resource.data.get('m', null), resource.data.get('m', null)));
     }
 
     // المشرفون: دورهم في admin_roles/{uid}، يضيفه المالك فقط

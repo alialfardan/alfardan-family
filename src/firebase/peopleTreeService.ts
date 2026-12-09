@@ -41,7 +41,7 @@ import {
   isEmptyRecord
 } from './peopleCodec';
 import { isModeratorMode, getAdminRole, notifyModeratorDirectSave } from './role';
-import { splitModeratorMeta } from './moderatorMetaSplit';
+import { splitModeratorMeta, isGraveOnlyChange, applyGraveChange } from './moderatorMetaSplit';
 import {
   submitPendingChange,
   takeAttachments,
@@ -369,7 +369,9 @@ async function submitModeratorChange(state: FamilyState, deleted: string[]): Pro
   const known = new Map<string, PersonRecord>(baseline);
   for (const [id, rec] of overlay) known.set(id, rec);
   const knownMeta = overlayMeta || baselineMeta;
-  const { changed, metaChanged } = diffAgainstBaseline(state, deleted, known, knownMeta);
+  const diff = diffAgainstBaseline(state, deleted, known, knownMeta);
+  let changed = diff.changed;
+  const metaChanged = diff.metaChanged;
   if (changed.length === 0 && !metaChanged && !hasStashedAttachments()) return;
   if (changed.length > MAX_DOCS_PER_SYNC) {
     const err: any = new Error(`Refusing to submit ${changed.length} people in one save`);
@@ -383,6 +385,13 @@ async function submitModeratorChange(state: FamilyState, deleted: string[]): Pro
     pendingMeta = split.pending;
     if (split.direct) await writeModeratorDirectMeta(knownMeta, split.direct);
   }
+  // سجل الراحلين (بيانات الوفاة والقبر فقط) يُنشر مباشرة، وباقي تعديلات الأشخاص للمراجعة
+  const graveOnly = changed.filter(({ id, record }) => isGraveOnlyChange(known.get(id), record) && baseline.has(id));
+  if (graveOnly.length) {
+    await writeModeratorGraveRecords(graveOnly.map(({ id, record }) => ({ id, before: known.get(id)!, after: record })));
+    const direct = new Set(graveOnly.map((g) => g.id));
+    changed = changed.filter((c) => !direct.has(c.id));
+  }
   if (changed.length === 0 && !pendingMeta && !hasStashedAttachments()) return;
   const people = changed.map(({ id, record }) => ({ id, before: baseline.get(id) || null, after: record }));
   const meta = pendingMeta ? { before: baselineMeta, after: pendingMeta } : null;
@@ -391,6 +400,30 @@ async function submitModeratorChange(state: FamilyState, deleted: string[]): Pro
   for (const { id, record } of changed) overlay.set(id, record);
   if (pendingMeta) overlayMeta = pendingMeta;
   await submitPendingChange({ people, meta, attachments });
+}
+
+/** المشرف: يكتب تعديلات سجل الراحلين مباشرة فوق نسخة السحابة الحالية لكل شخص. */
+async function writeModeratorGraveRecords(items: Array<{ id: string; before: PersonRecord; after: PersonRecord }>): Promise<void> {
+  const now = Date.now();
+  const batch = writeBatch(db);
+  const prev = new Map<string, PersonDoc | undefined>();
+  for (const { id, before, after } of items) {
+    const cloud = baseline.get(id);
+    if (!cloud) continue;
+    const merged = applyGraveChange(cloud, before, after);
+    const docData: PersonDoc = { ...merged, updatedAt: now };
+    prev.set(id, cloud);
+    baseline.set(id, docData);
+    if (overlay.has(id)) overlay.set(id, applyGraveChange(overlay.get(id)!, before, after));
+    batch.set(doc(PEOPLE_COL, id), { ...docData, sv: serverTimestamp() });
+  }
+  try {
+    await batch.commit();
+    notifyModeratorDirectSave();
+  } catch (err) {
+    for (const [id, d] of prev) if (d) baseline.set(id, d);
+    throw err;
+  }
 }
 
 /** يكتب الجزء المباشر فوق نسخة السحابة الحالية (دمج ثلاثي، فلا يضيع ما عدّله غيره). */

@@ -2,7 +2,7 @@
  * فصل تعديل المشرف على المستند العام (family_tree/meta) بين ما يُنشر مباشرة وما يمر بالمراجعة.
  * دالة صافية بلا اتصال بـ Firebase (تُختبر وحدها).
  */
-import type { MetaRecord } from './peopleCodec';
+import type { MetaRecord, PersonRecord } from './peopleCodec';
 import { metaSignature } from './peopleCodec';
 import { isMemoryPhoto } from '../utils/memories';
 
@@ -68,4 +68,52 @@ export function splitModeratorMeta(before: MetaRecord | null, after: MetaRecord)
   };
   const pending = metaSignature(pendingFull) === metaSignature(b) ? null : pendingFull;
   return { direct: metaSignature(direct) === metaSignature(b) ? null : direct, pending };
+}
+
+// ===== سجل الراحلين: تعديل بيانات الوفاة والقبر يُنشر مباشرة (قرار المالك 9 ديسمبر 2026) =====
+
+/** حقول سجل الراحلين التي يعدّلها المشرف مباشرة (يجب أن تطابق القائمة في firestore.rules). */
+export const GRAVE_FIELDS = ['isDeceased', 'deathDate', 'deathYear', 'deathPlace', 'burialPlace', 'ageAtDeath', 'graveMapUrl', 'graveImageUrl'] as const;
+const GRAVE_SET = new Set<string>([...GRAVE_FIELDS, 'at']);
+
+function changedKeys(a: Record<string, unknown> | null | undefined, b: Record<string, unknown> | null | undefined): string[] {
+  const x = a || {};
+  const y = b || {};
+  const out: string[] = [];
+  for (const k of new Set([...Object.keys(x), ...Object.keys(y)])) {
+    if (JSON.stringify(x[k] ?? null) !== JSON.stringify(y[k] ?? null)) out.push(k);
+  }
+  return out;
+}
+
+/**
+ * هل التعديل على هذا الشخص محصور في بيانات الوفاة والقبر؟
+ * (شخص موجود، ولم يتغير إلا حقول سجل الراحلين في التعديلات ov أو في سجل الفرد المضاف m)
+ */
+export function isGraveOnlyChange(before: PersonRecord | null | undefined, after: PersonRecord): boolean {
+  if (!before) return false;
+  const same = (p: unknown, q: unknown) => JSON.stringify(p ?? null) === JSON.stringify(q ?? null);
+  if (before.k !== after.k || !same(before.ph, after.ph) || !same(before.sp, after.sp) || !same(before.mt, after.mt)) return false;
+  if (before.rm !== after.rm || !same(before.dp, after.dp) || !same(before.mo, after.mo)) return false;
+  if ((before.ov === null) !== (after.ov === null) && after.ov === null) return false;
+  if ((before.m === null) !== (after.m === null)) return false;
+  const ovKeys = changedKeys(before.ov as any, after.ov as any);
+  const mKeys = changedKeys(before.m as any, after.m as any);
+  if (!ovKeys.every((k) => GRAVE_SET.has(k)) || !mKeys.every((k) => GRAVE_SET.has(k))) return false;
+  return [...ovKeys, ...mKeys].some((k) => k !== 'at');
+}
+
+/** يطبّق تغييرات سجل الراحلين وحدها فوق نسخة السحابة الحالية (فلا يضيع ما عدّله غيره). */
+export function applyGraveChange(cloud: PersonRecord, before: PersonRecord, after: PersonRecord): PersonRecord {
+  const pick = (cur: any, b: any, a: any) => {
+    if (!a) return cur;
+    const out = { ...(cur || {}) };
+    for (const k of changedKeys(b, a)) {
+      if (!GRAVE_SET.has(k)) continue;
+      if (a[k] === undefined) delete out[k];
+      else out[k] = a[k];
+    }
+    return out;
+  };
+  return { ...cloud, ov: after.ov ? pick(cloud.ov, before.ov, after.ov) : cloud.ov, m: after.m ? pick(cloud.m, before.m, after.m) : cloud.m };
 }

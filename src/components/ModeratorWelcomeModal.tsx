@@ -212,8 +212,8 @@ export default function ModeratorWelcomeModal({ uid, name, personKey, photo, gen
 
             <section className="rounded-2xl border border-slate-200 p-3 text-xs text-slate-700 leading-relaxed space-y-1">
               <p className="font-bold text-slate-900 text-sm">تذكير بصلاحياتك</p>
-              <p>✓ تنشر مباشرة: أعلام العائلة، ومرئيات العائلة، والصور والذكريات، والأخبار، وريلز إنستغرام.</p>
-              <p>⏳ تُرسل للمراجعة: تعديل الأشخاص في الشجرة والوثائق.</p>
+              <p>✓ تنشر مباشرة: سجل الراحلين (الوفاة والقبور)، وأعلام العائلة، ومرئيات العائلة، والصور والذكريات، والأخبار، وريلز إنستغرام.</p>
+              <p>⏳ تُرسل للمراجعة: باقي تعديلات الأشخاص في الشجرة (الأسماء والإضافة والحذف)، والوثائق.</p>
               {pendingCount > 0 && <p className="text-amber-800 font-bold">لديك {pendingCount} طلب ينتظر موافقة المشرف العام.</p>}
             </section>
 
