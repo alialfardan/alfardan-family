@@ -10,7 +10,8 @@ import { isR2Enabled, uploadPhotoToR2 } from './r2Photos';
 export async function uploadAvatarPhoto(key: string, dataUrl: string, v: number): Promise<{ value: string; queued: boolean }> {
   if (isR2Enabled()) {
     const url = await uploadPhotoToR2(key.startsWith('grave_') ? 'graves' : 'avatars', dataUrl);
-    return { value: url, queued: false };
+    // رقم النسخة في الرابط: يميّز الصورة الجديدة عن وقت حذف القديمة
+    return { value: `${url}${url.includes('?') ? '&' : '?'}v=${v}`, queued: false };
   }
   const r = await saveAvatarToCloud(key, dataUrl);
   return { value: `cloud:${key}?v=${v}`, queued: r === 'queued' };
