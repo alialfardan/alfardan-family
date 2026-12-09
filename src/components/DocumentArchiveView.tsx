@@ -1,5 +1,6 @@
 import React, { useState, useMemo, useRef } from 'react';
 import PhotoWatermark from './PhotoWatermark';
+import { isMemoryPhoto, MEMORY_CATEGORIES } from '../utils/memories';
 import { createPortal } from 'react-dom';
 import { ArchivalPhoto, FamilyTreeProcessed } from '../types/family';
 import { formatLineageString, HISTORICAL_ROOTS_LINE, hasHistoricalRootsSubtitle } from '../data/treeManager';
@@ -482,7 +483,8 @@ export const DocumentArchiveView: React.FC<DocumentArchiveViewProps> = ({
 
   // Deduplicated gallery items: excludes the 2 duplicate original document cards while keeping the Emblem card and all other photos
   const galleryPhotos = useMemo(() => {
-    const baseList = Array.isArray(photos) ? photos.filter(p => p && !isDuplicateOriginalDocCard(p)) : [];
+    // صور المناسبات والصور التذكارية مكانها قسم «الصور والذكريات» فقط، فلا تتكرر هنا
+    const baseList = Array.isArray(photos) ? photos.filter(p => p && !isDuplicateOriginalDocCard(p) && !isMemoryPhoto(p)) : [];
     // Ensure the official emblem card is always present in the gallery
     const hasEmblem = baseList.some(p => p.id === 'photo_emblem');
     if (!hasEmblem) {
@@ -571,7 +573,7 @@ export const DocumentArchiveView: React.FC<DocumentArchiveViewProps> = ({
 
   const handleUploadTrigger = () => {
     if (!onOpenAddDocumentModal) return;
-    const defaultCat = activeCategory !== 'all' ? (activeCategory as ArchivalPhoto['category']) : 'portraits';
+    const defaultCat = activeCategory !== 'all' ? (activeCategory as ArchivalPhoto['category']) : 'documents';
     onOpenAddDocumentModal(defaultCat);
   };
 
@@ -1068,7 +1070,7 @@ export const DocumentArchiveView: React.FC<DocumentArchiveViewProps> = ({
         <div className="bg-white rounded-2xl p-3 sm:p-4 shadow-sm border border-slate-200/90 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
           {/* Category Filter Buttons */}
           <div className="flex items-center gap-1.5 overflow-x-auto pb-1 md:pb-0 scrollbar-none">
-            {Object.entries(CATEGORY_MAP).map(([key, info]) => {
+            {Object.entries(CATEGORY_MAP).filter(([key]) => !MEMORY_CATEGORIES.includes(key as NonNullable<ArchivalPhoto['category']>)).map(([key, info]) => {
               const count = categoryCounts[key] || 0;
               const isActive = activeCategory === key;
               return (
