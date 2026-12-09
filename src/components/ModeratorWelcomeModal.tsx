@@ -225,6 +225,7 @@ export default function ModeratorWelcomeModal({ uid, name, personKey, photo, gen
               {pendingCount > 0 && <p className="text-amber-800 font-bold">لديك {pendingCount} طلب ينتظر موافقة المشرف العام.</p>}
             </section>
 
+            {hasTasks && <p className="text-xs text-slate-500 text-center">📌 تبقى مهامك في قسم «تعديلاتي» حتى تنجزها.</p>}
             <button
               type="button"
               onClick={onClose}

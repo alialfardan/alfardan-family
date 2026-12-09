@@ -86,6 +86,8 @@ import { auth } from './firebase/config';
 import { setAdminRole, isModeratorMode, onModeratorDirectSave } from './firebase/role';
 import ModeratorWelcomeModal from './components/ModeratorWelcomeModal';
 import OwnerWelcomeModal from './components/OwnerWelcomeModal';
+import NewTaskAlert from './components/NewTaskAlert';
+import { subscribeModeratorNotes, type ModeratorNotesDoc, type ModeratorNote } from './firebase/moderatorNotes';
 import { isR2Enabled, uploadPhotoToR2 } from './firebase/r2Photos';
 import { setNotifyNameResolver } from './firebase/moderatorNotify';
 import { R2MigrationPanel, type R2Mapping } from './components/R2MigrationPanel';
@@ -130,6 +132,10 @@ export default function App() {
   const [avatarPreviews, setAvatarPreviews] = useState<Record<string, string>>({});
   const [showModWelcome, setShowModWelcome] = useState(false);
   const [showOwnerWelcome, setShowOwnerWelcome] = useState(false);
+  const [myTaskNotes, setMyTaskNotes] = useState<ModeratorNotesDoc | null>(null);
+  const [newTasks, setNewTasks] = useState<ModeratorNote[]>([]);
+  const knownTaskIdsRef = useRef<Set<string> | null>(null);
+  const showModWelcomeRef = useRef(false);
   const [moderatorPersonKey, setModeratorPersonKey] = useState<string | null>(null);
   const roleToastRef = useRef<((m: string, t?: 'success' | 'info' | 'warning') => void) | null>(null);
 
@@ -155,9 +161,12 @@ export default function App() {
       }
       setAdminRole({ role: r.role, uid: user.uid, name: r.name });
       setAdminRoleState(r.role);
-      // ترحيب المشرف والمشرف العام مرة واحدة في كل فتح للموقع (لا يتكرر عند تجديد الدخول في الصفحة نفسها)
-      {
-        const show = r.role === 'moderator' ? setShowModWelcome : setShowOwnerWelcome;
+      // المشرف: الترحيب والمهام عند كل فتح للموقع وعند كل دخول (حتى بعد الخروج والدخول من جديد)
+      // المشرف العام: مرة واحدة في كل فتح للموقع
+      if (r.role === 'moderator') {
+        setShowModWelcome(true);
+      } else {
+        const show = setShowOwnerWelcome;
         try {
           const k = `alfardan_welcome_${user.uid}`;
           if (!sessionStorage.getItem(k)) {
@@ -175,6 +184,30 @@ export default function App() {
     });
     return () => unsubscribe();
   }, []);
+
+  // المشرف: متابعة مهامه مباشرة؛ أي مهمة جديدة أثناء فتح الموقع تظهر في وسط الشاشة
+  useEffect(() => {
+    showModWelcomeRef.current = showModWelcome;
+  }, [showModWelcome]);
+  useEffect(() => {
+    knownTaskIdsRef.current = null;
+    setMyTaskNotes(null);
+    setNewTasks([]);
+    if (adminRole !== 'moderator' || !authUid) return;
+    return subscribeModeratorNotes(
+      authUid,
+      (d) => {
+        setMyTaskNotes(d);
+        const ids = new Set(d.items.map((n) => n.id));
+        const known = knownTaskIdsRef.current;
+        knownTaskIdsRef.current = ids;
+        if (!known || showModWelcomeRef.current) return; // الأولى تعرضها رسالة الترحيب
+        const fresh = d.items.filter((n) => !known.has(n.id) && !d.done[n.id]);
+        if (fresh.length) setNewTasks((prev) => [...prev.filter((p) => !fresh.some((f) => f.id === p.id)), ...fresh]);
+      },
+      () => {}
+    );
+  }, [adminRole, authUid]);
 
   // طلبات المراجعة: المشرف يرى طلباته (وتظهر له فوق الشجرة)، والمشرف العام يرى الكل
   useEffect(() => {
@@ -3196,6 +3229,20 @@ export default function App() {
       />
 
       {/* مركز المراجعة: المشرف العام والمشرفون */}
+      {newTasks.length > 0 && adminRole === 'moderator' && authUid && myTaskNotes && !showModWelcome && (
+        <NewTaskAlert
+          uid={authUid}
+          notes={myTaskNotes}
+          items={newTasks}
+          photoOf={(k) => registry.people.get(k)?.photo || null}
+          onLocalChange={setMyTaskNotes}
+          onOpenMine={() => {
+            setNewTasks([]);
+            setIsModerationOpen(true);
+          }}
+          onClose={() => setNewTasks([])}
+        />
+      )}
       {showOwnerWelcome && adminRole === 'owner' && (
         <OwnerWelcomeModal
           pendingCount={moderationChanges.filter((c) => c.status === 'pending').length}

@@ -39,6 +39,7 @@ function stableSig(r: any): string {
 }
 import { describeChange } from '../utils/changeDiff';
 import { MemberAvatar } from './MemberAvatar';
+import ModeratorTaskList from './ModeratorTaskList';
 import { subscribeModeratorNotes, addModeratorNote, deleteModeratorNote, setModeratorNoteDone, noteStatus, EMPTY_NOTES, type ModeratorNotesDoc, type ModeratorNote } from '../firebase/moderatorNotes';
 import { formatGregorianAr, formatHijriAr } from '../utils/hijri';
 
@@ -518,6 +519,26 @@ const ModeratorTasks: React.FC<{ mod: ModeratorRole; onShowToast: Props['onShowT
   );
 };
 
+
+// ===== مهام المشرف في «تعديلاتي»: تبقى ظاهرة حتى ينجزها =====
+const MyTasks: React.FC<{ uid: string }> = ({ uid }) => {
+  const [notes, setNotes] = useState<ModeratorNotesDoc | null>(null);
+  useEffect(() => subscribeModeratorNotes(uid, setNotes, () => setNotes(EMPTY_NOTES)), [uid]);
+  if (!notes || notes.items.length === 0) return null;
+  const open = notes.items.filter((n) => noteStatus(notes, n.id) !== 'done').length;
+  return (
+    <section className="bg-white rounded-3xl border-2 border-amber-300 shadow-sm p-4 space-y-3">
+      <h3 className="font-bold font-['Alexandria'] text-slate-900 flex items-center gap-1.5">
+        <NotebookPen className="w-4 h-4 text-amber-600" /> مهامي من المشرف العام
+        <span className={`text-[11px] px-2 py-0.5 rounded-full font-bold border ${open ? 'bg-amber-50 text-amber-900 border-amber-200' : 'bg-emerald-50 text-emerald-800 border-emerald-200'}`}>
+          {open ? `${open} لم تُنجز` : '✓ كلها منجزة'}
+        </span>
+      </h3>
+      <ModeratorTaskList uid={uid} notes={notes} onLocalChange={setNotes} />
+    </section>
+  );
+};
+
 // ===== إدارة المشرفين =====
 const ModeratorsAdmin: React.FC<{ onShowToast: Props['onShowToast']; mods: ModeratorRole[]; registry?: FamilyTreeProcessed }> = ({ onShowToast, mods, registry }) => {
   const [uid, setUid] = useState('');
@@ -824,6 +845,7 @@ export const ModerationCenter: React.FC<Props> = ({ isOpen, onClose, role, myNam
               </>
             ))}
 
+          {tab === 'mine' && role === 'moderator' && myUid && <MyTasks uid={myUid} />}
           {tab === 'mine' &&
             (changes.length === 0 ? (
               <Empty text="لم ترسل أي تعديل بعد. كل ما تعدّله في الشجرة يصل هنا وينتظر الموافقة." />
