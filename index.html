@@ -105,7 +105,69 @@
     />
   </head>
   <body class="bg-[#f8f9f6] text-[#121714] font-['Readex_Pro',sans-serif] antialiased overflow-hidden overscroll-none">
-    <div id="root"></div>
+    <div id="root">
+      <!-- شاشة البداية: تظهر فوراً قبل تحميل الموقع، ويستبدلها التطبيق عند جاهزيته.
+           إن تأخّر التحميل (غالباً أثناء نشر تحديث جديد) تظهر رسالة «الموقع قيد التحديث» ويُعاد التحميل تلقائياً. -->
+      <style>
+        #boot-splash{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#f8f9f6;color:#064e3b;font-family:'Readex Pro','Alexandria',system-ui,sans-serif;text-align:center;padding:24px;z-index:1}
+        html.dark #boot-splash{background:#0b1813;color:#a7f3d0}
+        #boot-splash .bs-logo{width:112px;height:112px;border-radius:50%;padding:5px;background:linear-gradient(135deg,#fbbf24,#fde68a,#f59e0b);box-shadow:0 10px 30px rgba(6,78,59,.18)}
+        #boot-splash .bs-logo img{width:100%;height:100%;border-radius:50%;object-fit:cover;background:#fff;display:block}
+        #boot-splash .bs-title{font-family:'Alexandria','Readex Pro',sans-serif;font-weight:800;font-size:22px;margin:4px 0 0}
+        #boot-splash .bs-spin{width:28px;height:28px;border-radius:50%;border:3px solid rgba(217,119,6,.25);border-top-color:#d97706;animation:bs-r 0.9s linear infinite}
+        @keyframes bs-r{to{transform:rotate(360deg)}}
+        @media (prefers-reduced-motion:reduce){#boot-splash .bs-spin{animation-duration:2.5s}}
+        #boot-splash .bs-msg{display:none;max-width:320px;background:#fffbeb;border:2px solid #fbbf24;color:#78350f;border-radius:20px;padding:14px 16px;font-size:14px;line-height:1.7;font-weight:600}
+        html.dark #boot-splash .bs-msg{background:#2a1f05;color:#fde68a;border-color:#b45309}
+        #boot-splash .bs-msg b{display:block;font-family:'Alexandria',sans-serif;font-size:16px;margin-bottom:4px}
+        #boot-splash .bs-btn{display:none;min-height:44px;padding:10px 22px;border-radius:16px;border:0;background:#065f46;color:#fff;font:700 14px 'Readex Pro',sans-serif;cursor:pointer}
+      </style>
+      <div id="boot-splash" role="status" aria-live="polite">
+        <div class="bs-logo"><img src="/fardan-logo.jpg" alt="" /></div>
+        <p class="bs-title">شجرة عائلة الفردان</p>
+        <div class="bs-spin" aria-hidden="true"></div>
+        <div class="bs-msg" id="bs-msg"></div>
+        <button type="button" class="bs-btn" id="bs-btn" onclick="location.reload()">إعادة المحاولة</button>
+      </div>
+      <script>
+        (function () {
+          var shown = false;
+          function el(id) { return document.getElementById(id); }
+          function stillLoading() { return !!el('boot-splash'); }
+          function show(html, withBtn) {
+            if (!stillLoading()) return;
+            var m = el('bs-msg'); m.innerHTML = html; m.style.display = 'block';
+            el('bs-btn').style.display = withBtn ? 'inline-block' : 'none';
+            shown = true;
+          }
+          function updating() {
+            show('<b>🛠️ الموقع قيد التحديث الآن</b>يُنشر تحديث جديد للموقع، ويعود خلال دقائق قليلة.<br>ستُفتح الصفحة تلقائياً عند الانتهاء.', false);
+            setTimeout(function () { if (stillLoading()) location.reload(); }, 20000);
+          }
+          function slow() {
+            show('<b>⏳ التحميل يستغرق وقتاً أطول من المعتاد</b>تأكد من اتصال الإنترنت، أو اضغط «إعادة المحاولة».', true);
+          }
+          function check() {
+            if (!stillLoading()) return;
+            // هل يوجد نشر جارٍ للموقع الآن؟ (واجهة GitHub العامة، بلا مفاتيح)
+            fetch('https://api.github.com/repos/alialfardan/alfardan-family/actions/workflows/deploy.yml/runs?per_page=1', { cache: 'no-store' })
+              .then(function (r) { return r.ok ? r.json() : null; })
+              .then(function (j) {
+                var run = j && j.workflow_runs && j.workflow_runs[0];
+                var recent = run && (Date.now() - Date.parse(run.updated_at || run.created_at)) < 3 * 60 * 1000;
+                if (run && (run.status !== 'completed' || recent)) updating(); else slow();
+              })
+              .catch(slow);
+          }
+          // ملف من ملفات الموقع لم يُحمَّل (يحدث أثناء النشر): تحقّق فوراً
+          window.addEventListener('error', function (e) {
+            var t = e && e.target;
+            if (!shown && t && (t.tagName === 'SCRIPT' || t.tagName === 'LINK')) check();
+          }, true);
+          setTimeout(function () { if (!shown) check(); }, 7000);
+        })();
+      </script>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
     <!-- Cloudflare Web Analytics (إحصاء الزيارات بلا كوكيز؛ الرمز عام وليس سراً) --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "17d7746de54a4875b249ce666ee73245"}'></script><!-- End Cloudflare Web Analytics -->
   </body>
