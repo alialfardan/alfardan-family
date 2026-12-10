@@ -3023,6 +3023,7 @@ export default function App() {
                   : familyVideos.filter((v) => v.visibility === 'public').length
               }
               memoriesCount={(familyState.archivalPhotos || []).filter(isMemoryPhoto).length}
+              showEmpty={isAuthorized}
               onNavigate={setCurrentTab}
             />
           </div>
