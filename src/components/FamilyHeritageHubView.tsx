@@ -6,6 +6,8 @@ interface FamilyHeritageHubViewProps {
   notablesCount: number;
   videosCount: number;
   memoriesCount: number;
+  /** المشرفون يرون البطاقات الفارغة ليضيفوا إليها */
+  showEmpty?: boolean;
   onNavigate: (tab: ActiveTab) => void;
 }
 
@@ -13,9 +15,11 @@ export const FamilyHeritageHubView: React.FC<FamilyHeritageHubViewProps> = ({
   notablesCount,
   videosCount,
   memoriesCount,
+  showEmpty = false,
   onNavigate,
 }) => {
-  const cards = [
+  const counts: Record<string, number> = { notables: notablesCount, videos: videosCount, memories: memoriesCount };
+  const allCards = [
     {
       id: 'notables',
       icon: Award,
@@ -41,6 +45,8 @@ export const FamilyHeritageHubView: React.FC<FamilyHeritageHubViewProps> = ({
       tab: 'memories' as ActiveTab,
     },
   ];
+  // الزائر لا يرى البطاقة الفارغة (لا محتوى بعد)
+  const cards = showEmpty ? allCards : allCards.filter((c) => counts[c.id] > 0);
 
   return (
     <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10 space-y-8 font-['Readex_Pro',sans-serif]">

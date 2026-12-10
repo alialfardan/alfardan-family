@@ -213,7 +213,7 @@ export const FamilyExplorerView: React.FC<FamilyExplorerViewProps> = ({
     if (!container) return;
 
     const handleScroll = () => {
-      if (container.scrollTop > 260) {
+      if (container.scrollTop > 900) {
         setShowScrollTop(true);
       } else {
         setShowScrollTop(false);
@@ -452,60 +452,6 @@ export const FamilyExplorerView: React.FC<FamilyExplorerViewProps> = ({
               </span>
             </div>
 
-            {/* Centered Family Privacy Mode Guidance & Button («أنا من العائلة 🔒» / «أنا من العائلة 🔓 - وضع العائلة مفعل»)
-                Positioned directly under the Registered Members counter and directly above the Search box */}
-            {privacyModeEnabled && (
-              <div className="pt-2 pb-1 space-y-3 px-2">
-                {!isFamilyMember && (
-                  <div className="max-w-xl mx-auto bg-white/85 backdrop-blur-xs border border-amber-200/80 rounded-2xl px-4 py-3 shadow-2xs text-center">
-                    <p className="text-xs sm:text-sm text-slate-700 leading-relaxed font-medium">
-                      <span className="font-bold text-amber-900">لأفراد عائلة الفردان:</span>{' '}
-                      لإظهار كافة التفاصيل (الأمهات، الزوجات، والبنات)، اضغط على زر &quot;أنا من العائلة&quot; أدناه وأدخل الرمز السري. (للحصول على الرمز السري يُرجى التواصل عبر الواتساب في{' '}
-                      <button
-                        type="button"
-                        onClick={() => onOpenContact?.()}
-                        className="font-bold text-emerald-800 hover:text-emerald-950 underline decoration-emerald-600/80 underline-offset-4 transition-colors cursor-pointer"
-                      >
-                        قسم التواصل
-                      </button>
-                      ).
-                    </p>
-                  </div>
-                )}
-
-                <div className="flex justify-center">
-                  {isFamilyMember ? (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setFamilyPassError('');
-                        setIsFamilyPassModalOpen(true);
-                      }}
-                      className="w-full sm:w-auto max-w-md inline-flex items-center justify-center gap-2.5 px-6 sm:px-8 py-3 sm:py-3.5 bg-gradient-to-r from-emerald-600 via-emerald-700 to-emerald-800 hover:from-emerald-700 hover:via-emerald-800 hover:to-emerald-900 text-white border-2 border-emerald-300/90 ring-4 ring-emerald-500/20 rounded-2xl text-sm sm:text-base font-extrabold font-['Alexandria'] shadow-lg shadow-emerald-700/25 hover:shadow-xl transition-all transform hover:-translate-y-0.5 active:scale-95 cursor-pointer"
-                      title="وضع العائلة مفعل حالياً — اضغط لقفل الوضع والعودة لوضع الزوار"
-                    >
-                      <Unlock className="w-5 h-5 text-emerald-100 flex-shrink-0" />
-                      <span>أنا من العائلة 🔓 - وضع العائلة مفعل</span>
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setFamilyPassError('');
-                        setFamilyPassInput('');
-                        setIsFamilyPassModalOpen(true);
-                      }}
-                      className="w-full sm:w-auto max-w-xs sm:max-w-md inline-flex items-center justify-center gap-2.5 px-7 sm:px-9 py-3 sm:py-3.5 bg-gradient-to-r from-amber-500 via-amber-600 to-amber-700 hover:from-amber-600 hover:via-amber-700 hover:to-amber-800 text-white border-2 border-amber-300/90 ring-4 ring-amber-400/25 rounded-2xl text-sm sm:text-base font-extrabold font-['Alexandria'] shadow-lg shadow-amber-600/25 hover:shadow-xl hover:shadow-amber-600/35 transition-all transform hover:-translate-y-0.5 active:scale-95 cursor-pointer"
-                      title="أدخل الرمز السري لأفراد العائلة لعرض الشجرة العائلية الكاملة"
-                    >
-                      <Lock className="w-5 h-5 text-amber-100 flex-shrink-0" />
-                      <span>أنا من العائلة 🔒</span>
-                    </button>
-                  )}
-                </div>
-              </div>
-            )}
-
             {/* Mobile PWA Install Button directly under the 'أنا من العائلة' button */}
             <InstallAppButton />
 
@@ -631,6 +577,60 @@ export const FamilyExplorerView: React.FC<FamilyExplorerViewProps> = ({
                 </div>
               )}
             </div>
+
+            {/* Centered Family Privacy Mode Guidance & Button («أنا من العائلة 🔒» / «أنا من العائلة 🔓 - وضع العائلة مفعل»)
+                Positioned directly under the Registered Members counter and directly above the Search box */}
+            {privacyModeEnabled && (
+              <div className="pt-2 pb-1 space-y-3 px-2">
+                {!isFamilyMember && (
+                  <div className="max-w-xl mx-auto bg-white/85 backdrop-blur-xs border border-amber-200/80 rounded-2xl px-4 py-3 shadow-2xs text-center">
+                    <p className="text-xs sm:text-sm text-slate-700 leading-relaxed font-medium">
+                      <span className="font-bold text-amber-900">لأفراد عائلة الفردان:</span>{' '}
+                      لإظهار كافة التفاصيل (الأمهات، الزوجات، والبنات)، اضغط على زر &quot;أنا من العائلة&quot; أدناه وأدخل الرمز السري. (للحصول على الرمز السري يُرجى التواصل عبر الواتساب في{' '}
+                      <button
+                        type="button"
+                        onClick={() => onOpenContact?.()}
+                        className="font-bold text-emerald-800 hover:text-emerald-950 underline decoration-emerald-600/80 underline-offset-4 transition-colors cursor-pointer"
+                      >
+                        قسم التواصل
+                      </button>
+                      ).
+                    </p>
+                  </div>
+                )}
+
+                <div className="flex justify-center">
+                  {isFamilyMember ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setFamilyPassError('');
+                        setIsFamilyPassModalOpen(true);
+                      }}
+                      className="w-full sm:w-auto max-w-md inline-flex items-center justify-center gap-2.5 px-6 sm:px-8 py-3 sm:py-3.5 bg-gradient-to-r from-emerald-600 via-emerald-700 to-emerald-800 hover:from-emerald-700 hover:via-emerald-800 hover:to-emerald-900 text-white border-2 border-emerald-300/90 ring-4 ring-emerald-500/20 rounded-2xl text-sm sm:text-base font-extrabold font-['Alexandria'] shadow-lg shadow-emerald-700/25 hover:shadow-xl transition-all transform hover:-translate-y-0.5 active:scale-95 cursor-pointer"
+                      title="وضع العائلة مفعل حالياً — اضغط لقفل الوضع والعودة لوضع الزوار"
+                    >
+                      <Unlock className="w-5 h-5 text-emerald-100 flex-shrink-0" />
+                      <span>أنا من العائلة 🔓 - وضع العائلة مفعل</span>
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setFamilyPassError('');
+                        setFamilyPassInput('');
+                        setIsFamilyPassModalOpen(true);
+                      }}
+                      className="w-full sm:w-auto max-w-xs sm:max-w-md inline-flex items-center justify-center gap-2.5 px-7 sm:px-9 py-3 sm:py-3.5 bg-gradient-to-r from-amber-50 to-amber-100 hover:from-amber-100 hover:to-amber-200 text-amber-900 border-2 border-amber-400 rounded-2xl text-sm sm:text-base font-extrabold font-['Alexandria'] shadow-sm min-h-[48px] transition-all transform hover:-translate-y-0.5 active:scale-95 cursor-pointer"
+                      title="أدخل الرمز السري لأفراد العائلة لعرض الشجرة العائلية الكاملة"
+                    >
+                      <Lock className="w-5 h-5 text-amber-600 flex-shrink-0" />
+                      <span>أنا من العائلة 🔒</span>
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
 
             {/* «آخر التحديثات»: دورة بين الأخبار وآخر الصور والذكرى السنوية للراحلين */}
             <div className="pt-3">
@@ -900,11 +900,11 @@ export const FamilyExplorerView: React.FC<FamilyExplorerViewProps> = ({
         {showScrollTop && (
           <button
             onClick={scrollToTop}
-            className="fixed bottom-6 left-5 sm:left-8 z-40 flex items-center gap-1.5 px-4 py-2.5 bg-emerald-900/95 hover:bg-emerald-950 text-white rounded-full shadow-2xl backdrop-blur-md border border-emerald-600/60 active:scale-95 transition-all text-xs font-bold animate-in fade-in cursor-pointer"
+            className="fixed bottom-6 left-4 sm:left-8 z-40 w-12 h-12 flex items-center justify-center bg-emerald-900/90 hover:bg-emerald-950 text-white rounded-full shadow-xl backdrop-blur-md border border-emerald-600/60 active:scale-95 transition-all animate-in fade-in cursor-pointer"
+            aria-label="العودة إلى أعلى الصفحة"
             title="العودة السريعة إلى أعلى الصفحة"
           >
-            <ArrowUp className="w-4 h-4 text-emerald-300" />
-            <span>العودة للأعلى ↑</span>
+            <ArrowUp className="w-5 h-5 text-amber-300" />
           </button>
         )}
       </div>
@@ -1459,11 +1459,11 @@ export const FamilyExplorerView: React.FC<FamilyExplorerViewProps> = ({
       {showScrollTop && (
         <button
           onClick={scrollToTop}
-          className="fixed bottom-6 left-5 sm:left-8 z-40 flex items-center gap-1.5 px-4 py-2.5 bg-emerald-900/95 hover:bg-emerald-950 text-white rounded-full shadow-2xl backdrop-blur-md border border-emerald-600/60 active:scale-95 transition-all text-xs font-bold animate-in fade-in cursor-pointer"
+          className="fixed bottom-6 left-4 sm:left-8 z-40 w-12 h-12 flex items-center justify-center bg-emerald-900/90 hover:bg-emerald-950 text-white rounded-full shadow-xl backdrop-blur-md border border-emerald-600/60 active:scale-95 transition-all animate-in fade-in cursor-pointer"
+            aria-label="العودة إلى أعلى الصفحة"
           title="العودة السريعة إلى أعلى الصفحة"
         >
-          <ArrowUp className="w-4 h-4 text-emerald-300" />
-          <span>العودة للأعلى ↑</span>
+          <ArrowUp className="w-5 h-5 text-amber-300" />
         </button>
       )}
 
