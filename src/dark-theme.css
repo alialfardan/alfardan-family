@@ -227,6 +227,7 @@ html.dark input, html.dark textarea, html.dark select { color: #e6efe9; }
 :where(html.dark) .text-blue-800{color:#93c5fd}
 :where(html.dark) .text-blue-900{color:#bfdbfe}
 :where(html.dark) .text-emerald-700{color:#34d399}
+:where(html.dark) .text-emerald-700\/45{color:rgba(52,211,153,0.45)}
 :where(html.dark) .text-emerald-800{color:#6ee7b7}
 :where(html.dark) .text-emerald-900{color:#a7f3d0}
 :where(html.dark) .text-emerald-950{color:#a7f3d0}
@@ -241,6 +242,7 @@ html.dark input, html.dark textarea, html.dark select { color: #e6efe9; }
 :where(html.dark) .text-rose-950{color:#fecdd3}
 :where(html.dark) .text-slate-400{color:#7a8f83}
 :where(html.dark) .text-slate-400\/60{color:rgba(122,143,131,0.60)}
+:where(html.dark) .text-slate-400\/70{color:rgba(122,143,131,0.70)}
 :where(html.dark) .text-slate-500{color:#91a69a}
 :where(html.dark) .text-slate-600{color:#adc0b5}
 :where(html.dark) .text-slate-700{color:#c9d8cf}
