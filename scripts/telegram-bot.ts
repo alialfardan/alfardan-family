@@ -29,7 +29,7 @@ import {
   type AnniversaryInfo
 } from '../src/utils/hijri';
 import type { ProcessedPerson } from '../src/types/family';
-import { LIMITS, firebaseUsage, moderation, changedPeople, cloudflare, github, pct, fmtBytes } from './report-sources';
+import { LIMITS, firebaseUsage, moderation, changedPeople, cloudflare, github, visitors, pct, fmtBytes } from './report-sources';
 
 const SITE = 'https://alfardanfamily.com';
 const TOKEN = process.env.TELEGRAM_BOT_TOKEN || '';
@@ -180,8 +180,28 @@ async function report() {
   lines.push(runLine('آخر نشر', deploy));
   lines.push(runLine('النسخة الاحتياطية الليلية', backup));
 
-  const [fb, mod, changed, cf, gh] = await Promise.allSettled([firebaseUsage(), moderation(), changedPeople(), cloudflare(), github()]);
+  const [fb, mod, changed, cf, gh, vis] = await Promise.allSettled([firebaseUsage(), moderation(), changedPeople(), cloudflare(), github(), visitors()]);
   const na = (r: PromiseSettledResult<unknown>) => `▫️ غير متاح الآن${r.status === 'rejected' ? ` (${esc(String((r.reason as any)?.message || r.reason).slice(0, 80))})` : ''}`;
+
+  // ===== الزوار =====
+  lines.push('');
+  lines.push('<b>👥 زوار الموقع</b>');
+  if (vis.status === 'fulfilled') {
+    const v = vis.value;
+    const flag = (cc: string) => (/^[A-Z]{2}$/.test(cc) ? String.fromCodePoint(...[...cc].map((c) => 0x1f1a5 + c.charCodeAt(0))) : '🌐');
+    const COUNTRY: Record<string, string> = { BH: 'البحرين', SA: 'السعودية', KW: 'الكويت', AE: 'الإمارات', QA: 'قطر', OM: 'عُمان', IQ: 'العراق', US: 'أمريكا', GB: 'بريطانيا', IR: 'إيران', IN: 'الهند', DE: 'ألمانيا' };
+    const DEVICE: Record<string, string> = { mobile: '📱 هاتف', desktop: '💻 كمبيوتر', tablet: '📟 تابلت' };
+    const last = v.days[v.days.length - 1];
+    if (!v.days.length) lines.push('لا زيارات مسجّلة بعد (العدّ بدأ يوم 10 ديسمبر 2026)');
+    else {
+      lines.push(`أمس: <b>${n(last.visits)} زيارة</b> · ${n(last.views)} صفحة`);
+      const total = v.days.reduce((a, d) => a + d.visits, 0);
+      lines.push(`آخر ${v.days.length} أيام: ${n(total)} زيارة (المعدل ${n(Math.round(total / v.days.length))} يومياً)`);
+      lines.push(v.days.map((d) => `${d.date.slice(8)}/${d.date.slice(5, 7)}: ${n(d.visits)}`).join(' · '));
+      if (v.countries.length) lines.push(`الدول: ${v.countries.map((c) => `${flag(c.name)} ${esc(COUNTRY[c.name] || c.name)} ${n(c.visits)}`).join(' · ')}`);
+      if (v.devices.length) lines.push(`الأجهزة: ${v.devices.map((d) => `${DEVICE[d.name] || esc(d.name)} ${n(d.visits)}`).join(' · ')}`);
+    }
+  } else lines.push(na(vis));
 
   // ===== Firebase =====
   lines.push('');
