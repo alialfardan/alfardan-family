@@ -421,9 +421,6 @@ export const FamilyExplorerView: React.FC<FamilyExplorerViewProps> = ({
                   />
                 </div>
               </div>
-              <div className="absolute -bottom-2 right-1/2 translate-x-1/2 bg-amber-700 text-white text-[11px] font-bold px-3 py-0.5 rounded-full shadow-md whitespace-nowrap">
-                الوثيقة المعتمدة
-              </div>
             </div>
 
             <h1 className="text-2xl sm:text-4xl font-extrabold font-['Alexandria'] text-slate-900 tracking-tight pt-2">
