@@ -306,7 +306,7 @@ export const Navbar: React.FC<NavbarProps> = ({
       <aside
         aria-label="التنقل الرئيسي"
         style={headerHeight ? { top: `${headerHeight}px` } : undefined}
-        className="fixed right-0 top-16 sm:top-18 bottom-0 z-30 w-16 sm:w-20 lg:w-22 bg-white/95 backdrop-blur-md border-l border-stone-200/70 shadow-sm flex flex-col justify-between gap-2 items-center pt-4 pb-24 sm:pb-6 px-1 select-none overflow-y-auto scrollbar-none"
+        className="mobile-bottom-nav fixed right-0 top-16 sm:top-18 bottom-0 z-30 w-16 sm:w-20 lg:w-22 bg-white/95 backdrop-blur-md border-l border-stone-200/70 shadow-sm flex flex-col justify-between gap-2 items-center pt-4 pb-24 sm:pb-6 px-1 select-none overflow-y-auto scrollbar-none"
       >
         {/* 1. الرئيسية وتصفح الذرية */}
         <button
@@ -327,7 +327,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           >
             <Users className="w-4 h-4 sm:w-5 sm:h-5" />
           </div>
-          <span className="text-[9px] sm:text-[10px] font-bold tracking-tight text-center leading-tight mt-0.5 truncate max-w-full">
+          <span className="text-[11px] sm:text-[10px] font-bold tracking-tight text-center leading-tight mt-0.5 truncate max-w-full">
             الرئيسية
           </span>
         </button>
@@ -351,7 +351,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           >
             <GitBranch className="w-4 h-4 sm:w-5 sm:h-5" />
           </div>
-          <span className="text-[9px] sm:text-[10px] font-bold tracking-tight text-center leading-tight mt-0.5 truncate max-w-full">
+          <span className="text-[11px] sm:text-[10px] font-bold tracking-tight text-center leading-tight mt-0.5 truncate max-w-full">
             الشجرة
           </span>
         </button>
@@ -375,7 +375,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           >
             <BookOpen className="w-4 h-4 sm:w-5 sm:h-5" />
           </div>
-          <span className="text-[9px] sm:text-[10px] font-bold tracking-tight text-center leading-tight mt-0.5 max-w-full">
+          <span className="text-[11px] sm:text-[10px] font-bold tracking-tight text-center leading-tight mt-0.5 max-w-full">
             سجل العائلة
           </span>
         </button>
@@ -399,7 +399,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           >
             <Award className="w-4 h-4 sm:w-5 sm:h-5" />
           </div>
-          <span className="text-[9px] sm:text-[10px] font-bold tracking-tight text-center leading-tight mt-0.5 max-w-full">
+          <span className="text-[11px] sm:text-[10px] font-bold tracking-tight text-center leading-tight mt-0.5 max-w-full">
             أعلام العائلة
           </span>
         </button>
@@ -423,7 +423,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           >
             <FileText className="w-4 h-4 sm:w-5 sm:h-5" />
           </div>
-          <span className="text-[9px] sm:text-[10px] font-bold tracking-tight text-center leading-tight mt-0.5 truncate max-w-full">
+          <span className="text-[11px] sm:text-[10px] font-bold tracking-tight text-center leading-tight mt-0.5 truncate max-w-full">
             الوثائق
           </span>
         </button>
@@ -447,7 +447,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           >
             <Phone className="w-4 h-4 sm:w-5 sm:h-5" />
           </div>
-          <span className="text-[9px] sm:text-[10px] font-bold tracking-tight text-center leading-tight mt-0.5 truncate max-w-full">
+          <span className="text-[11px] sm:text-[10px] font-bold tracking-tight text-center leading-tight mt-0.5 truncate max-w-full">
             التواصل
           </span>
         </button>
@@ -487,7 +487,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               <Lock className="w-3.5 h-3.5" />
             )}
           </div>
-          <span className="text-[9px] sm:text-[10px] font-bold tracking-tight text-center leading-tight mt-0.5 truncate max-w-full">
+          <span className="text-[11px] sm:text-[10px] font-bold tracking-tight text-center leading-tight mt-0.5 truncate max-w-full">
             {isAuthorized ? 'مشرف' : 'دخول'}
           </span>
         </button>

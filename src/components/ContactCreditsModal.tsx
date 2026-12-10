@@ -260,7 +260,7 @@ export const ContactCreditsModal: React.FC<ContactCreditsModalProps> = ({
             </div>
 
             <div className="flex items-center gap-1.5 sm:gap-2 flex-shrink-0">
-              {!isEditing && (
+              {!isEditing && isAuthorized && (
                 <button
                   onClick={handleStartEdit}
                   className="flex items-center gap-1 px-2.5 sm:px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white text-[11px] sm:text-xs font-bold border border-white/25 transition-all cursor-pointer shadow-xs active:scale-95"

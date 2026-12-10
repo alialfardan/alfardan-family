@@ -2763,7 +2763,7 @@ export default function App() {
       />
 
       {/* Main View Area - Margin right on all screens to accommodate right-side navigation rail */}
-      <main className="flex-1 relative overflow-hidden mr-16 sm:mr-20 lg:mr-22">
+      <main className="mobile-nav-offset flex-1 relative overflow-hidden mr-0 sm:mr-20 lg:mr-22">
         {currentTab === 'home' && (
           <div
             id="home-scroll-view"
@@ -3342,7 +3342,7 @@ export default function App() {
       {/* Toast Banner */}
       {toast && (
         <div
-          className={`fixed bottom-6 right-1/2 translate-x-1/2 z-50 flex items-center gap-2.5 px-4 py-2.5 text-white text-xs font-semibold rounded-2xl shadow-2xl border animate-in fade-in slide-in-from-bottom-2 max-w-[92vw] ${
+          className={`mobile-fab-lift fixed bottom-6 right-1/2 translate-x-1/2 z-50 flex items-center gap-2.5 px-4 py-2.5 text-white text-xs font-semibold rounded-2xl shadow-2xl border animate-in fade-in slide-in-from-bottom-2 max-w-[92vw] ${
             toast.type === 'warning'
               ? 'bg-amber-600 border-amber-400'
               : 'bg-slate-900 border-slate-700'
