@@ -255,8 +255,18 @@ export default function App() {
   // Notification State
   const [notificationPermission, setNotificationPermission] = useState<NotificationPermissionState>(() => getNotificationPermission());
 
-  // Welcome & Disclaimer Modal State (In-memory only, shown on every load/visit)
-  const [isWelcomeModalOpen, setIsWelcomeModalOpen] = useState<boolean>(true);
+  // رسالة التنويه: تظهر مرة كل أسبوع على الجهاز بعد الضغط على «فهمت ذلك»
+  // (ومهما طال الغياب تظهر في أول زيارة بعد مرور الأسبوع)
+  const DISCLAIMER_ACK_KEY = 'alfardan-disclaimer-ack';
+  const DISCLAIMER_EVERY_MS = 7 * 24 * 60 * 60 * 1000;
+  const [isWelcomeModalOpen, setIsWelcomeModalOpen] = useState<boolean>(() => {
+    try {
+      const last = Number(localStorage.getItem(DISCLAIMER_ACK_KEY) || 0);
+      return !last || Date.now() - last >= DISCLAIMER_EVERY_MS;
+    } catch {
+      return true;
+    }
+  });
 
   // Avatar Gallery Modal State
   const [avatarGalleryModal, setAvatarGalleryModal] = useState<{
@@ -3362,6 +3372,14 @@ export default function App() {
       <WelcomeDisclaimerModal
         isOpen={isWelcomeModalOpen}
         onClose={() => setIsWelcomeModalOpen(false)}
+        onAcknowledge={() => {
+          try {
+            localStorage.setItem(DISCLAIMER_ACK_KEY, String(Date.now()));
+          } catch {
+            /* تجاهل */
+          }
+          setIsWelcomeModalOpen(false);
+        }}
       />
     </div>
   );
