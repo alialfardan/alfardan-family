@@ -264,6 +264,39 @@ export async function cloudflare(): Promise<CloudflareReport> {
   };
 }
 
+// ===== زوار الموقع (Cloudflare Web Analytics) =====
+/** معرّف موقع alfardanfamily.com في Web Analytics (عام، ليس سراً) */
+const SITE_TAG = process.env.CF_SITE_TAG || '02a3213697c442bb8c057c74a3dcb6f1';
+
+export interface VisitorsReport {
+  days: Array<{ date: string; visits: number; views: number }>; // آخر 7 أيام (تاريخ UTC)
+  countries: Array<{ name: string; visits: number }>; // الأمس
+  devices: Array<{ name: string; visits: number }>; // الأمس
+}
+
+export async function visitors(): Promise<VisitorsReport> {
+  if (!CF) throw new Error('لا يوجد مفتاح Cloudflare');
+  const account = await cfAccount();
+  const ymd = (d: Date) => d.toISOString().slice(0, 10);
+  const today = new Date();
+  const yesterday = ymd(new Date(today.getTime() - DAY));
+  const weekAgo = ymd(new Date(today.getTime() - 7 * DAY));
+  const data = await cfGraphQL(
+    `query($a:String!,$s:String!,$w:Date!,$y:Date!,$t:Date!){viewer{accounts(filter:{accountTag:$a}){
+      d: rumPageloadEventsAdaptiveGroups(limit:20,filter:{siteTag:$s,date_geq:$w,date_lt:$t},orderBy:[date_ASC]){count sum{visits} dimensions{date}}
+      c: rumPageloadEventsAdaptiveGroups(limit:6,filter:{siteTag:$s,date:$y},orderBy:[sum_visits_DESC]){sum{visits} dimensions{countryName}}
+      v: rumPageloadEventsAdaptiveGroups(limit:6,filter:{siteTag:$s,date:$y},orderBy:[sum_visits_DESC]){sum{visits} dimensions{deviceType}}
+    }}}`,
+    { a: account, s: SITE_TAG, w: weekAgo, y: yesterday, t: ymd(today) }
+  );
+  const acc = data?.viewer?.accounts?.[0] || {};
+  return {
+    days: (acc.d || []).map((g: any) => ({ date: g.dimensions.date, visits: g.sum.visits, views: g.count })),
+    countries: (acc.c || []).map((g: any) => ({ name: g.dimensions.countryName || '?', visits: g.sum.visits })),
+    devices: (acc.v || []).map((g: any) => ({ name: g.dimensions.deviceType || '?', visits: g.sum.visits }))
+  };
+}
+
 // ===== GitHub =====
 export interface GithubReport {
   total: number;
