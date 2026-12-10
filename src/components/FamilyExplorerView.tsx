@@ -808,7 +808,7 @@ export const FamilyExplorerView: React.FC<FamilyExplorerViewProps> = ({
                   <button
                     key={`head-card-${head.key}`}
                     onClick={() => handleOpenPerson(head.key)}
-                    className={`relative overflow-hidden flex items-center justify-between p-4 min-h-[88px] bg-gradient-to-l ${branchGradient.bg} rounded-2xl border-2 border-amber-400/90 ring-1 ring-amber-200/40 ring-offset-0 hover:border-amber-300 shadow-lg ${branchGradient.shadow} hover:shadow-xl hover:-translate-y-0.5 active:scale-[0.98] transition-all text-right group cursor-pointer`}
+                    className={`sm:[&:last-child:nth-child(odd)]:col-span-2 sm:[&:last-child:nth-child(odd)]:justify-self-center sm:[&:last-child:nth-child(odd)]:w-[calc(50%-0.4375rem)] relative overflow-hidden flex items-center justify-between p-4 min-h-[88px] bg-gradient-to-l ${branchGradient.bg} rounded-2xl border-2 border-amber-400/90 ring-1 ring-amber-200/40 ring-offset-0 hover:border-amber-300 shadow-lg ${branchGradient.shadow} hover:shadow-xl hover:-translate-y-0.5 active:scale-[0.98] transition-all text-right group cursor-pointer`}
                   >
                     <div aria-hidden className="absolute inset-0 opacity-[0.07] bg-[radial-gradient(circle_at_1px_1px,white_1px,transparent_0)] bg-[length:14px_14px]" />
                     <div className="relative flex items-center gap-3.5 min-w-0">
