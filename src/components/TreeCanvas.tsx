@@ -10,7 +10,7 @@ import {
   getChildrenOfSpouse,
   resolveMainFardanKey
 } from '../data/treeManager';
-import { ZoomIn, ZoomOut, RotateCcw, Target, Maximize2, Minimize2, Plus, Search, X, Users, Eye, EyeOff } from 'lucide-react';
+import { ZoomIn, ZoomOut, RotateCcw, Target, Maximize2, Minimize2, Plus, Search, X, Users, Eye, EyeOff, Network } from 'lucide-react';
 import { MemberAvatar, sanitizeAvatarUrl, markAvatarUrlFailed, getSilhouetteDataUri } from './MemberAvatar';
 
 interface TreeCanvasProps {
@@ -154,6 +154,25 @@ export const TreeCanvas: React.FC<TreeCanvasProps> = ({
   const defaultFardanKey = useMemo(() => resolveMainFardanKey(registry.people), [registry.people]);
 
   const [currentZoom, setCurrentZoom] = useState<number>(0.85);
+  // اتجاه الشجرة: أفقي (h) أو عمودي (v)، ويُحفظ في الجهاز
+  const [orientation, setOrientation] = useState<'h' | 'v'>(() => {
+    try {
+      return localStorage.getItem('alfardan-tree-orientation') === 'v' ? 'v' : 'h';
+    } catch {
+      return 'h';
+    }
+  });
+  const toggleOrientation = () => {
+    const next = orientation === 'v' ? 'h' : 'v';
+    setOrientation(next);
+    try {
+      localStorage.setItem('alfardan-tree-orientation', next);
+    } catch {
+      /* تجاهل */
+    }
+    // بعد إعادة الرسم: التركيز على الشخص المحدد
+    pendingCenterKeyRef.current = { key: selectedKey || defaultFardanKey, scale: 0.85 };
+  };
   // Track manually collapsed sons/daughters group sections
   const [collapsedGroupKeys, setCollapsedGroupKeys] = useState<Set<string>>(new Set());
 
@@ -213,6 +232,13 @@ export const TreeCanvas: React.FC<TreeCanvasProps> = ({
   const NODE_AVATAR_RADIUS = 15;
   const LEVEL_SPACING = 210;
   const SIBLING_SPACING = 56;
+  // الاتجاه العمودي: الأجيال من الأعلى إلى الأسفل، والإخوة متجاورون (الأكبر يميناً)
+  const V_LEVEL_SPACING = 104;
+  const V_SIBLING_SPACING = 172;
+  const isVertical = orientation === 'v';
+  /** موضع البطاقة على الشاشة حسب الاتجاه */
+  const posOf = (n: { x?: number; y?: number }) =>
+    isVertical ? { x: -(n.x ?? 0), y: n.y ?? 0 } : { x: -(n.y ?? 0), y: n.x ?? 0 };
 
   // Build the hierarchical tree data structure based on expandedKeys
   // and splitting into Sons & Daughters sections when daughters exist
@@ -332,8 +358,8 @@ export const TreeCanvas: React.FC<TreeCanvasProps> = ({
     if (!hierarchyData) return { nodes: [], links: [] };
 
     const treeLayout = d3.tree<any>()
-      .nodeSize([SIBLING_SPACING, LEVEL_SPACING])
-      .separation((a, b) => (a.parent === b.parent ? 1.05 : 1.25));
+      .nodeSize(isVertical ? [V_SIBLING_SPACING, V_LEVEL_SPACING] : [SIBLING_SPACING, LEVEL_SPACING])
+      .separation((a, b) => (a.parent === b.parent ? (isVertical ? 1 : 1.05) : isVertical ? 1.12 : 1.25));
 
     const root = treeLayout(hierarchyData);
     const descendantNodes = root.descendants();
@@ -343,7 +369,7 @@ export const TreeCanvas: React.FC<TreeCanvasProps> = ({
       nodes: descendantNodes,
       links: treeLinks
     };
-  }, [hierarchyData]);
+  }, [hierarchyData, isVertical]);
 
   // Compute sequential upward ancestor lineage (from selected person up to Sheikh Ali / root)
   // For children of female family members (الأسباط), the patrilineal lineage does NOT extend up through their mother's ancestors.
@@ -447,20 +473,21 @@ export const TreeCanvas: React.FC<TreeCanvasProps> = ({
 
     const k = scale || currentZoom;
 
-    // In our RTL tree: horizontal position is -n.y, vertical is n.x
-    const targetX = targetNode ? -targetNode.y : 0;
-    const targetY = targetNode ? targetNode.x : 0;
+    // In our RTL tree: horizontal position is -n.y, vertical is n.x (أو العكس في العمودي)
+    const targetPos = targetNode ? posOf(targetNode) : { x: 0, y: 0 };
+    const targetX = targetPos.x;
+    const targetY = targetPos.y;
 
     // Offset slightly to leave room for the right sidebar on desktop
     const offsetX = width > 768 ? width * 0.42 : width * 0.5;
-    const offsetY = height * 0.48;
+    const offsetY = isVertical ? height * 0.34 : height * 0.48;
 
     const transform = d3.zoomIdentity
       .translate(offsetX - targetX * k, offsetY - targetY * k)
       .scale(k);
 
     svg.transition().duration(550).ease(d3.easeCubicOut).call(zoomBehaviorRef.current.transform, transform);
-  }, [nodes, currentZoom]);
+  }, [nodes, currentZoom, isVertical]);
 
   // Complete any pending center request once revealed nodes appear in layout
   useEffect(() => {
@@ -525,13 +552,23 @@ export const TreeCanvas: React.FC<TreeCanvasProps> = ({
 
   // Curve generator for connecting links (RTL: right to left)
   const generateLinkPath = (link: d3.HierarchyLink<any>) => {
-    const sourceX = -(link.source.y ?? 0);
-    const sourceY = link.source.x ?? 0;
-    const targetX = -(link.target.y ?? 0);
-    const targetY = link.target.x ?? 0;
+    const sp = posOf(link.source);
+    const tp = posOf(link.target);
+    const sourceX = sp.x;
+    const sourceY = sp.y;
+    const targetX = tp.x;
+    const targetY = tp.y;
 
     const isSourceGroup = !!link.source.data.isGroup;
     const isTargetGroup = !!link.target.data.isGroup;
+
+    if (isVertical) {
+      // من أسفل بطاقة الأب إلى أعلى بطاقة الابن
+      const sy = sourceY + (isSourceGroup ? 18 : NODE_HEIGHT / 2);
+      const ty = targetY - (isTargetGroup ? 18 : NODE_HEIGHT / 2);
+      const midY = (sy + ty) / 2;
+      return `M ${sourceX} ${sy} C ${sourceX} ${midY}, ${targetX} ${midY}, ${targetX} ${ty}`;
+    }
 
     // Node card widths offset
     const sCardWidth = isSourceGroup ? 144 : 160;
@@ -659,8 +696,7 @@ export const TreeCanvas: React.FC<TreeCanvasProps> = ({
                 const isExpanded = !collapsedGroupKeys.has(group.key);
                 const cardWidth = 144;
                 const cardHeight = 36;
-                const posX = -node.y;
-                const posY = node.x;
+                const { x: posX, y: posY } = posOf(node);
 
                 return (
                   <g
@@ -751,7 +787,7 @@ export const TreeCanvas: React.FC<TreeCanvasProps> = ({
 
                     {/* Collapse / Expand Toggle Button on left edge */}
                     <g
-                      transform={`translate(${-cardWidth / 2 - 10}, 0)`}
+                      transform={isVertical ? `translate(0, ${cardHeight / 2 + 10})` : `translate(${-cardWidth / 2 - 10}, 0)`}
                       onClick={(e) => {
                         e.stopPropagation();
                         handleToggleGroup(group.key);
@@ -829,8 +865,7 @@ export const TreeCanvas: React.FC<TreeCanvasProps> = ({
               const isExpanded = expandedKeys.has(person.key);
 
               // Position coordinates: RTL flip
-              const posX = -node.y;
-              const posY = node.x;
+              const { x: posX, y: posY } = posOf(node);
 
               const cardWidth = 160;
               const cardHeight = NODE_HEIGHT;
@@ -1059,7 +1094,7 @@ export const TreeCanvas: React.FC<TreeCanvasProps> = ({
                   {/* Expand / Collapse Button (Left side in RTL) */}
                   {hasChildren && (
                     <g
-                      transform={`translate(${-cardWidth / 2 - 12}, 0)`}
+                      transform={isVertical ? `translate(0, ${cardHeight / 2 + 12})` : `translate(${-cardWidth / 2 - 12}, 0)`}
                       onClick={(e) => {
                         e.stopPropagation();
                         onToggleExpand(person.key);
@@ -1123,46 +1158,94 @@ export const TreeCanvas: React.FC<TreeCanvasProps> = ({
       {/* Unified Top Control Bar */}
       <div className="absolute top-4 right-4 left-4 z-30 pointer-events-none font-['Readex_Pro',sans-serif]">
         <div className="pointer-events-auto flex flex-col md:flex-row md:items-center md:justify-between gap-2 max-w-full">
-          {/* Row 1: Buttons (All branches, Reset tree, Hide females if family member) */}
-          <div className="flex flex-row items-center justify-between gap-1.5 md:gap-2 bg-transparent border-0 shadow-none w-full md:w-fit py-0.5">
-            {/* All Branches Button */}
+          {/* Row 1: أزرار عصرية — الكل، إعادة الضبط، الاتجاه (أفقي/عمودي)، البنات */}
+          <div className="flex flex-row items-center justify-between gap-1 md:gap-2.5 w-full md:w-fit py-0.5">
+            {/* الكل (عدد الأفراد) */}
             <button
+              type="button"
               onClick={() => onFilterBranch?.(null)}
-              className={`flex-1 flex items-center justify-center gap-1 md:gap-1.5 px-1 py-1 md:px-3.5 md:py-2 rounded-xl text-[9px] md:text-xs font-semibold whitespace-nowrap transition-all border cursor-pointer min-h-[32px] md:min-h-[40px] ${
-                filterBranch === null
-                  ? 'bg-slate-900 text-white border-slate-900 shadow-sm'
-                  : 'bg-white hover:bg-slate-50 text-slate-700 border-slate-200'
-              }`}
+              title="عرض كل الفروع"
+              aria-label={`عرض كل الفروع (${registry.stats.totalCount} فرداً)`}
+              className="min-h-[44px] flex items-center justify-center flex-shrink-0 cursor-pointer rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-500"
             >
-              <Users className="w-3 h-3 md:w-4 md:h-4 flex-shrink-0" />
-              <span className="truncate">{registry.stats.totalCount}</span>
+              <span
+                className={`h-[34px] px-2.5 rounded-full border flex items-center gap-1 text-[11px] md:text-xs font-bold shadow-sm motion-safe:transition-colors ${
+                  filterBranch === null ? 'bg-emerald-900 text-amber-200 border-emerald-700' : 'bg-white text-slate-700 border-slate-200'
+                }`}
+              >
+                <Users className="w-3.5 h-3.5 flex-shrink-0" />
+                {registry.stats.totalCount}
+              </span>
             </button>
 
-            {/* Reset Tree / Fardan Button */}
+            {/* إعادة الضبط */}
             {onResetTree && (
               <button
+                type="button"
                 onClick={onResetTree}
-                className="flex-1 flex items-center justify-center gap-1 md:gap-1.5 px-1 py-1 md:px-3.5 md:py-2 rounded-xl text-[9px] md:text-xs font-semibold whitespace-nowrap transition-all border bg-amber-50 hover:bg-amber-100 text-amber-900 border-amber-300 shadow-xs cursor-pointer min-h-[32px] md:min-h-[40px]"
                 title="إعادة ضبط الشجرة والتركيز على الجد فردان"
+                aria-label="إعادة ضبط الشجرة"
+                className="group min-h-[44px] min-w-[44px] flex items-center justify-center flex-shrink-0 cursor-pointer rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-500"
               >
-                <RotateCcw className="w-3 h-3 md:w-4 md:h-4 text-amber-700 flex-shrink-0" />
-                <span className="truncate">إعادة الضبط</span>
+                <span className="w-[34px] h-[34px] rounded-full border bg-amber-50 border-amber-300 shadow-sm flex items-center justify-center motion-safe:transition-transform group-active:scale-90">
+                  <RotateCcw className="w-4 h-4 text-amber-600 motion-safe:transition-transform motion-safe:duration-500 group-hover:-rotate-180" />
+                </span>
               </button>
             )}
 
-            {/* Toggle Females Button (Family Members Only) */}
+            {/* أفقي ↔ عمودي (مفتاح منزلق مثل الشمس والقمر) */}
+            <button
+              type="button"
+              role="switch"
+              aria-checked={isVertical}
+              onClick={toggleOrientation}
+              title={isVertical ? 'عرض الشجرة أفقياً' : 'عرض الشجرة عمودياً'}
+              aria-label={isVertical ? 'الشجرة عمودية — التحويل إلى أفقي' : 'الشجرة أفقية — التحويل إلى عمودي'}
+              className="min-h-[44px] flex items-center justify-center flex-shrink-0 cursor-pointer rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-500"
+            >
+              <span
+                dir="ltr"
+                className="relative w-[64px] h-[32px] rounded-full border flex items-center justify-between px-[7px] shadow-sm bg-emerald-50 border-emerald-200 motion-safe:transition-colors motion-safe:duration-300"
+              >
+                <Network className="w-[14px] h-[14px] text-emerald-700/45 rotate-90" />
+                <Network className="w-[14px] h-[14px] text-emerald-700/45" />
+                <span
+                  className={`absolute top-[3px] left-[3px] w-[24px] h-[24px] rounded-full shadow-md flex items-center justify-center bg-emerald-800 ring-1 ring-amber-300 motion-safe:transition-all motion-safe:duration-300 ease-out ${
+                    isVertical ? 'translate-x-[32px]' : 'translate-x-0'
+                  }`}
+                >
+                  <Network className={`w-[13px] h-[13px] text-amber-300 motion-safe:transition-transform motion-safe:duration-300 ${isVertical ? '' : 'rotate-90'}`} />
+                </span>
+              </span>
+            </button>
+
+            {/* إظهار/إخفاء البنات (لأفراد العائلة) */}
             {isFamilyMember && onToggleFemales && (
               <button
+                type="button"
+                role="switch"
+                aria-checked={showFemales !== false}
                 onClick={onToggleFemales}
-                className={`flex-1 flex items-center justify-center gap-1 md:gap-1.5 px-1 py-1 md:px-3.5 md:py-2 rounded-xl text-[9px] md:text-xs font-semibold whitespace-nowrap transition-all border cursor-pointer min-h-[32px] md:min-h-[40px] ${
-                  showFemales === false
-                    ? 'bg-rose-50 text-rose-800 border-rose-300 shadow-xs'
-                    : 'bg-white hover:bg-slate-50 text-slate-700 border-slate-200'
-                }`}
                 title={showFemales === false ? 'إظهار البنات في الشجرة' : 'إخفاء البنات في الشجرة'}
+                aria-label={showFemales === false ? 'البنات مخفيّات — إظهار البنات' : 'البنات ظاهرات — إخفاء البنات'}
+                className="min-h-[44px] flex items-center justify-center flex-shrink-0 cursor-pointer rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-500"
               >
-                {showFemales === false ? <EyeOff className="w-3 h-3 md:w-4 md:h-4 text-rose-600 flex-shrink-0" /> : <Eye className="w-3 h-3 md:w-4 md:h-4 text-slate-600 flex-shrink-0" />}
-                <span className="truncate">{showFemales === false ? 'إظهار البنات' : 'إخفاء البنات'}</span>
+                <span
+                  dir="ltr"
+                  className={`relative w-[64px] h-[32px] rounded-full border flex items-center justify-between px-[7px] shadow-sm motion-safe:transition-colors motion-safe:duration-300 ${
+                    showFemales === false ? 'bg-slate-100 border-slate-300' : 'bg-rose-50 border-rose-200'
+                  }`}
+                >
+                  <Eye className="w-[14px] h-[14px] text-rose-400/60" />
+                  <EyeOff className="w-[14px] h-[14px] text-slate-400/70" />
+                  <span
+                    className={`absolute top-[3px] left-[3px] w-[24px] h-[24px] rounded-full shadow-md flex items-center justify-center motion-safe:transition-all motion-safe:duration-300 ease-out ${
+                      showFemales === false ? 'translate-x-[32px] bg-slate-600 ring-1 ring-slate-400' : 'translate-x-0 bg-white ring-1 ring-rose-300'
+                    }`}
+                  >
+                    {showFemales === false ? <EyeOff className="w-[13px] h-[13px] text-white" /> : <Eye className="w-[13px] h-[13px] text-rose-500" />}
+                  </span>
+                </span>
               </button>
             )}
           </div>
