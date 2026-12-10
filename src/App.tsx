@@ -2763,7 +2763,7 @@ export default function App() {
       />
 
       {/* Main View Area - Margin right on all screens to accommodate right-side navigation rail */}
-      <main className="flex-1 relative overflow-hidden mr-16 sm:mr-20 lg:mr-22">
+      <main className="mobile-nav-offset flex-1 relative overflow-hidden mr-0 sm:mr-20 lg:mr-22">
         {currentTab === 'home' && (
           <div
             id="home-scroll-view"

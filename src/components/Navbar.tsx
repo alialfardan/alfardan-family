@@ -306,7 +306,7 @@ export const Navbar: React.FC<NavbarProps> = ({
       <aside
         aria-label="التنقل الرئيسي"
         style={headerHeight ? { top: `${headerHeight}px` } : undefined}
-        className="fixed right-0 top-16 sm:top-18 bottom-0 z-30 w-16 sm:w-20 lg:w-22 bg-white/95 backdrop-blur-md border-l border-stone-200/70 shadow-sm flex flex-col justify-between gap-2 items-center pt-4 pb-24 sm:pb-6 px-1 select-none overflow-y-auto scrollbar-none"
+        className="mobile-bottom-nav fixed right-0 top-16 sm:top-18 bottom-0 z-30 w-16 sm:w-20 lg:w-22 bg-white/95 backdrop-blur-md border-l border-stone-200/70 shadow-sm flex flex-col justify-between gap-2 items-center pt-4 pb-24 sm:pb-6 px-1 select-none overflow-y-auto scrollbar-none"
       >
         {/* 1. الرئيسية وتصفح الذرية */}
         <button
@@ -428,10 +428,10 @@ export const Navbar: React.FC<NavbarProps> = ({
           </span>
         </button>
 
-        {/* 7. التواصل وفريق العمل */}
+        {/* 7. التواصل وفريق العمل — مخفي في شريط الهاتف (موجود أسفل الصفحة الرئيسية) */}
         <button
           onClick={() => onTabChange('contact')}
-          className={`w-full min-h-[48px] flex flex-col items-center justify-center py-1 sm:py-1.5 px-1 rounded-2xl transition-all ${
+          className={`max-sm:!hidden w-full min-h-[48px] flex flex-col items-center justify-center py-1 sm:py-1.5 px-1 rounded-2xl transition-all ${
             currentTab === 'contact'
               ? 'text-emerald-800 font-bold'
               : 'text-slate-500 hover:text-slate-800 hover:bg-slate-100/60'
