@@ -46,6 +46,7 @@ export interface MemorialInfo {
   burialPlace?: string | null;
   mapUrl?: string | null;
   photoUrl?: string | null;
+  defaultPhotoUrl?: string | null; // الصورة الافتراضية حين لا توجد صورة
   graveUrl?: string | null;
 }
 
@@ -138,7 +139,8 @@ export async function renderMemorialCard(info: MemorialInfo): Promise<Blob | nul
   } catch {
     /* تجاهل */
   }
-  const [photo, grave, logo] = await Promise.all([loadImage(info.photoUrl), loadImage(info.graveUrl), loadImage('/watermark-logo.webp')]);
+  const [loadedPhoto, grave, logo] = await Promise.all([loadImage(info.photoUrl), loadImage(info.graveUrl), loadImage('/watermark-logo.webp')]);
+  const photo = loadedPhoto || (await loadImage(info.defaultPhotoUrl));
 
   // الخلفية: أخضر زمردي داكن متدرج + نقاط خفيفة
   const bg = ctx.createLinearGradient(0, 0, W, H);

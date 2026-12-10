@@ -3,6 +3,7 @@ import type { FamilyTreeProcessed, ProcessedPerson } from '../types/family';
 import { formatLineageString, getGraveMapLink } from '../data/treeManager';
 import { todayYMD, buildHijriLookahead, nextHijriAnniversary, anniversaryOrdinal, daysUntilLabel } from './hijri';
 import type { MemorialInfo } from './memorialShare';
+import { getSilhouetteDataUri } from '../components/MemberAvatar';
 
 const directUrl = (u?: string | null) => (typeof u === 'string' && (/^https?:\/\//.test(u) || u.startsWith('/')) ? u : null);
 
@@ -36,6 +37,8 @@ export function buildMemorialInfo(person: ProcessedPerson, registry: FamilyTreeP
     burialPlace: (person as any).burialPlace || null,
     mapUrl: getGraveMapLink((person as any).graveMapUrl),
     photoUrl: hidePhoto ? null : directUrl(person.photo),
+    // بلا صورة: الصورة الافتراضية للرجل أو المرأة (كما في بقية الموقع)
+    defaultPhotoUrl: getSilhouetteDataUri(person.gender === 'f' ? 'f' : 'm'),
     graveUrl: directUrl(person.graveImageUrl)
   };
 }
