@@ -423,8 +423,15 @@ export const FamilyExplorerView: React.FC<FamilyExplorerViewProps> = ({
               </div>
             </div>
 
-            <h1 className="text-2xl sm:text-4xl font-extrabold font-['Alexandria'] text-slate-900 tracking-tight pt-2">
-              شجرة عائلة الفردان
+            <h1 className="pt-1">
+              {/* عنوان بالخط العربي الذهبي (صورة شفافة) */}
+              <img
+                src="/family-title.webp"
+                alt="شجرة عائلة الفردان"
+                width={880}
+                height={258}
+                className="mx-auto w-[88%] max-w-[440px] h-auto drop-shadow-[0_2px_3px_rgba(6,78,59,0.18)]"
+              />
             </h1>
 
             <p className="text-sm sm:text-lg font-bold font-['Alexandria'] text-emerald-800 tracking-wide text-center -mt-1">
