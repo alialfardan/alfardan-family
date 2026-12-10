@@ -291,3 +291,21 @@ html.dark .branch-card.is-female {
   .mobile-bottom-nav button > div { padding: 3px !important; }
   .mobile-nav-offset { margin-top: 60px; }
 }
+
+/* ===== منع تحديد الكتابة ونسخها في الموقع كله (لا تظليل ولا قائمة نسخ/بحث عند الضغط المطوّل) =====
+   الاستثناء: خانات الكتابة والنماذج تبقى تعمل طبيعياً */
+body,
+body * {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+input,
+textarea,
+select,
+[contenteditable='true'],
+[contenteditable='true'] * {
+  -webkit-user-select: text;
+  user-select: text;
+  -webkit-touch-callout: default;
+}
