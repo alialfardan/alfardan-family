@@ -33,7 +33,7 @@ export const FamilyHeritageHubView: React.FC<FamilyHeritageHubViewProps> = ({
       title: 'مرئيات العائلة',
       description:
         videosCount === 0
-          ? 'لا توجد مقاطع بعد — قريباً'
+          ? 'مقاطع مناسبات العائلة ولقاءاتها'
           : `${videosCount} من مقاطع مناسبات العائلة ولقاءاتها`,
       tab: 'videos' as ActiveTab,
     },
@@ -45,8 +45,9 @@ export const FamilyHeritageHubView: React.FC<FamilyHeritageHubViewProps> = ({
       tab: 'memories' as ActiveTab,
     },
   ];
-  // الزائر لا يرى البطاقة الفارغة (لا محتوى بعد)
-  const cards = showEmpty ? allCards : allCards.filter((c) => counts[c.id] > 0);
+  // الزائر لا يرى البطاقة الفارغة (لا محتوى بعد). المرئيات تُحمَّل من السحابة بعد فتح الصفحة،
+  // فبطاقتها تبقى ظاهرة دائماً حتى لا تختفي أثناء التحميل.
+  const cards = showEmpty ? allCards : allCards.filter((c) => c.id === 'videos' || counts[c.id] > 0);
 
   return (
     <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10 space-y-8 font-['Readex_Pro',sans-serif]">
