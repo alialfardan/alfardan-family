@@ -120,6 +120,8 @@
         #boot-splash .bs-msg{display:none;max-width:320px;background:#fffbeb;border:2px solid #fbbf24;color:#78350f;border-radius:20px;padding:14px 16px;font-size:14px;line-height:1.7;font-weight:600}
         html.dark #boot-splash .bs-msg{background:#2a1f05;color:#fde68a;border-color:#b45309}
         #boot-splash .bs-msg b{display:block;font-family:'Alexandria',sans-serif;font-size:16px;margin-bottom:4px}
+        #boot-splash .bs-msg.bs-plain{background:none;border:0;padding:0;font-family:'Alexandria','Readex Pro',sans-serif;font-size:17px;font-weight:700;color:#92400e}
+        html.dark #boot-splash .bs-msg.bs-plain{color:#fcd34d;background:none;border:0}
         #boot-splash .bs-btn{display:none;min-height:44px;padding:10px 22px;border-radius:16px;border:0;background:#065f46;color:#fff;font:700 14px 'Readex Pro',sans-serif;cursor:pointer}
       </style>
       <div id="boot-splash" role="status" aria-live="polite">
@@ -134,14 +136,15 @@
           var shown = false;
           function el(id) { return document.getElementById(id); }
           function stillLoading() { return !!el('boot-splash'); }
-          function show(html, withBtn) {
+          function show(html, withBtn, plain) {
             if (!stillLoading()) return;
             var m = el('bs-msg'); m.innerHTML = html; m.style.display = 'block';
+            if (plain) m.className = 'bs-msg bs-plain';
             el('bs-btn').style.display = withBtn ? 'inline-block' : 'none';
             shown = true;
           }
           function updating() {
-            show('<b>🛠️ الموقع قيد التحديث الآن</b>يُنشر تحديث جديد للموقع، ويعود خلال دقائق قليلة.<br>ستُفتح الصفحة تلقائياً عند الانتهاء.', false);
+            show('يتم التحديث الآن .. انتظر قليلاً', false, true);
             setTimeout(function () { if (stillLoading()) location.reload(); }, 20000);
           }
           function slow() {
