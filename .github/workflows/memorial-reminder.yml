@@ -1,0 +1,50 @@
+name: Memorial reminder
+run-name: "تذكير الذكرى ${{ inputs.key || '' }}"
+
+# تذكير يومي على تيليغرام: قبل كل ذكرى هجرية لوفاة أحد أفراد العائلة بيوم، تصل بطاقة الذكرى
+# (الصورة) ثم نصها كما يخرج من زر «مشاركة الذكرى» تماماً، جاهزين للنسخ والنشر.
+# يقرأ الملف الجاهز tree-snapshot.json من الموقع فقط: لا قراءات من Firebase، ولا كتابة في أي شيء.
+# الأسرار: TELEGRAM_BOT_TOKEN و TELEGRAM_CHAT_ID (نفس بوت التقرير اليومي).
+
+on:
+  schedule:
+    # 05:37 UTC = 8:37 صباحاً بتوقيت البحرين
+    - cron: '37 5 * * *'
+  workflow_dispatch:
+    inputs:
+      key:
+        description: 'تجربة: مفتاح شخص متوفى لإرسال بطاقته الآن (اتركه فارغاً لذكريات الغد)'
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: memorial-reminder
+  cancel-in-progress: false
+
+jobs:
+  remind:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install
+        run: |
+          npm install --legacy-peer-deps --no-audit --no-fund
+          npm install --no-save --legacy-peer-deps --no-audit --no-fund playwright
+          npx playwright install --with-deps chromium
+      - name: Build reminder page
+        run: npx vite build --config scripts/memorial-reminder/vite.config.ts
+      - name: Send reminders
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          TZ: Asia/Bahrain
+          KEY: ${{ inputs.key }}
+        run: |
+          if [ -n "$KEY" ]; then node scripts/memorial-reminder/run.mjs --key="$KEY"; else node scripts/memorial-reminder/run.mjs --days=1; fi

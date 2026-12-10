@@ -135,7 +135,15 @@ export async function renderMemorialCard(info: MemorialInfo): Promise<Blob | nul
   const ctx = canvas.getContext('2d');
   if (!ctx) return null;
   try {
-    await (document as any).fonts?.ready;
+    // تحميل خطوط البطاقة بحروفها العربية قبل الرسم (وإلا يُرسم بخط بديل)
+    const fonts = (document as any).fonts;
+    const sample = 'ذكرى وفاة الفاتحة إلى روحه الفردان ١٢٣ 123';
+    await Promise.all(
+      ['700 58px Amiri', '700 44px Alexandria', '600 34px Alexandria', '500 28px "Readex Pro"', '600 30px "Readex Pro"', '700 34px "Readex Pro"'].map((f) =>
+        fonts?.load(f, sample).catch(() => null)
+      )
+    );
+    await fonts?.ready;
   } catch {
     /* تجاهل */
   }
@@ -213,10 +221,16 @@ export async function renderMemorialCard(info: MemorialInfo): Promise<Blob | nul
   // الاسم الكامل
   let y = top + boxH + 118;
   ctx.fillStyle = '#ffffff';
-  ctx.font = '700 44px Alexandria, "Readex Pro", sans-serif';
+  // الاسم في سطر واحد ما أمكن: يصغر الخط قليلاً للأسماء الطويلة
+  let nameSize = 44;
+  ctx.font = `700 ${nameSize}px Alexandria, "Readex Pro", sans-serif`;
+  while (nameSize > 34 && ctx.measureText(info.fullName).width > W - 160) {
+    nameSize -= 2;
+    ctx.font = `700 ${nameSize}px Alexandria, "Readex Pro", sans-serif`;
+  }
   for (const line of wrapLines(ctx, info.fullName, W - 160).slice(0, 3)) {
     ctx.fillText(line, W / 2, y);
-    y += 58;
+    y += Math.round(nameSize * 1.32);
   }
 
   // التاريخان
