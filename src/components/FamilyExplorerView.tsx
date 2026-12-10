@@ -423,7 +423,7 @@ export const FamilyExplorerView: React.FC<FamilyExplorerViewProps> = ({
               </div>
             </div>
 
-            <h1 className="pt-1">
+            <h1 className="!-mt-7 relative">
               {/* عنوان بالخط العربي الذهبي (صورة شفافة) */}
               <img
                 src="/family-title.webp"
