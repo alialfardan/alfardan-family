@@ -4,11 +4,14 @@ import { X, HeartHandshake, ShieldAlert } from 'lucide-react';
 interface WelcomeDisclaimerModalProps {
   isOpen: boolean;
   onClose: () => void;
+  /** «فهمت ذلك»: يُحفظ على الجهاز فلا تظهر الرسالة قبل أسبوع */
+  onAcknowledge?: () => void;
 }
 
 export const WelcomeDisclaimerModal: React.FC<WelcomeDisclaimerModalProps> = ({
   isOpen,
-  onClose
+  onClose,
+  onAcknowledge
 }) => {
   if (!isOpen) return null;
 
@@ -80,7 +83,7 @@ export const WelcomeDisclaimerModal: React.FC<WelcomeDisclaimerModalProps> = ({
         {/* Bottom Prominent Button */}
         <div className="pt-2 flex justify-center">
           <button
-            onClick={onClose}
+            onClick={onAcknowledge || onClose}
             className="w-full sm:w-auto min-w-[200px] px-8 py-3.5 bg-gradient-to-r from-emerald-800 to-emerald-700 hover:from-emerald-900 hover:to-emerald-800 text-white font-bold text-sm rounded-2xl shadow-lg shadow-emerald-900/20 active:scale-95 transition-all cursor-pointer flex items-center justify-center gap-2"
           >
             <span>فهمت ذلك</span>
