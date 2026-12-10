@@ -428,10 +428,10 @@ export const Navbar: React.FC<NavbarProps> = ({
           </span>
         </button>
 
-        {/* 7. التواصل وفريق العمل */}
+        {/* 7. التواصل وفريق العمل — مخفي في شريط الهاتف (موجود أسفل الصفحة الرئيسية) */}
         <button
           onClick={() => onTabChange('contact')}
-          className={`w-full min-h-[48px] flex flex-col items-center justify-center py-1 sm:py-1.5 px-1 rounded-2xl transition-all ${
+          className={`max-sm:!hidden w-full min-h-[48px] flex flex-col items-center justify-center py-1 sm:py-1.5 px-1 rounded-2xl transition-all ${
             currentTab === 'contact'
               ? 'text-emerald-800 font-bold'
               : 'text-slate-500 hover:text-slate-800 hover:bg-slate-100/60'
