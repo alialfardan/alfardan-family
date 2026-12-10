@@ -69,7 +69,7 @@ export function buildMemorialText(info: MemorialInfo): string {
   lines.push(`🕯️ *${title} ${honor} ${info.shortName || info.fullName}*`);
   if (info.anniversaryWhen) lines.push(info.anniversaryWhen);
   lines.push('');
-  if (info.mapUrl) lines.push(`📍 موقع القبر: ${info.mapUrl}`);
+  if (info.mapUrl) lines.push(`📍 موقع القبر: ${info.mapUrl}`, ""); // سطر فارغ يفصل الرابطين
   lines.push(`🌿 سجل الراحلين: ${buildGraveUrl(info.key)}`);
   lines.push('');
   lines.push(`رحم الله من قرأ سورة الفاتحة وأهدى ثوابها إلى ${info.female ? 'روح المتوفاة' : 'روح المتوفى'}.`);
