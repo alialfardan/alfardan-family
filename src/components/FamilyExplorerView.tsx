@@ -618,8 +618,8 @@ export const FamilyExplorerView: React.FC<FamilyExplorerViewProps> = ({
 
             {/* Centered Family Privacy Mode Guidance & Button («أنا من العائلة 🔒» / «أنا من العائلة 🔓 - وضع العائلة مفعل»)
                 Positioned directly under the Registered Members counter and directly above the Search box */}
-            {privacyModeEnabled && (
-              <div className="pt-2 pb-1 space-y-3 px-2">
+            {privacyModeEnabled && !isFamilyMember && (
+              <div className="pt-1 space-y-3 px-2">
                 {!isFamilyMember && (
                   <div className="max-w-xl mx-auto bg-white/85 backdrop-blur-xs border border-amber-200/80 rounded-2xl px-4 py-3 shadow-2xs text-center">
                     <p className="text-xs sm:text-sm text-slate-700 leading-relaxed font-medium">
@@ -641,7 +641,7 @@ export const FamilyExplorerView: React.FC<FamilyExplorerViewProps> = ({
             )}
 
             {/* «آخر التحديثات»: دورة بين الأخبار وآخر الصور والذكرى السنوية للراحلين */}
-            <div className="pt-3">
+            <div className="pt-0">
               <LatestUpdatesCard
                 registry={registry}
                 archivalPhotos={archivalPhotos}
