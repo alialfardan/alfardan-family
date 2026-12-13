@@ -28,8 +28,14 @@ import {
   Mail,
   Trash2,
   Lock,
-  Unlock
+  Unlock,
+  Layers,
+  TreeDeciduous,
+  Images,
+  ScrollText,
+  Flower2
 } from 'lucide-react';
+import type { ActiveTab } from '../types/family';
 import { KinshipFinder } from './KinshipFinder';
 import { SmartVoiceAdvisor } from './SmartVoiceAdvisor';
 import LatestUpdatesCard from './LatestUpdatesCard';
@@ -66,6 +72,8 @@ interface FamilyExplorerViewProps {
   archivalPhotos?: ArchivalPhoto[];
   onOpenGraves?: (personKey: string) => void;
   onOpenMemories?: () => void;
+  /** فتح قسم من أقسام الموقع الموجودة (اختصارات الرئيسية) */
+  onOpenSection?: (tab: ActiveTab) => void;
 }
 
 const PROTECTED_TRUNK_KEYS = new Set(['ot0', 'ot1', 'ot2', 'am_mvzm8u6pyafp', 'ot3', 'oF']);
@@ -118,6 +126,7 @@ export const FamilyExplorerView: React.FC<FamilyExplorerViewProps> = ({
   archivalPhotos = [],
   onOpenGraves,
   onOpenMemories,
+  onOpenSection,
 }) => {
   // Navigation mode: 'home' or 'person'
   const [isHome, setIsHome] = useState<boolean>(() => currentPersonKey === 'home');
@@ -404,15 +413,20 @@ export const FamilyExplorerView: React.FC<FamilyExplorerViewProps> = ({
   // If in Home Mode: Show the Family Logo, Grandfather portal, and Major Branches
   if (isHome) {
     return (
-      <div className="min-h-full bg-gradient-to-b from-[#f8f9f6] via-[#f4f6f1] to-[#eef2ec] text-slate-800 font-['Readex_Pro',sans-serif] pb-24">
+      <div className="fh2 min-h-full font-['Readex_Pro',sans-serif] pb-24">
         {renderFamilyPasswordModal()}
 
-        {/* Hero Section with Official Logo */}
-        <div className="relative pt-6 sm:pt-8 pb-8 sm:pb-10 px-3 sm:px-4 text-center z-30">
-          <div className="max-w-2xl mx-auto space-y-4">
+        {/* الرأس: قوس ذهبي بزخرفة هندسية خفيفة، والشعار والعنوان الأصليان في المنتصف */}
+        <div className="fh2-hero relative px-3 sm:px-6 pt-7 sm:pt-10 pb-6 sm:pb-8 text-center z-30">
+          <div aria-hidden className="fh2-hero-pattern" />
+          <svg aria-hidden className="fh2-arch" viewBox="0 0 1000 700" preserveAspectRatio="none">
+            <path className="fh2-arch-outer" vectorEffect="non-scaling-stroke" d="M14 700 V250 C14 150 210 120 360 70 C420 50 465 22 500 6 C535 22 580 50 640 70 C790 120 986 150 986 250 V700" />
+            <path className="fh2-arch-inner" vectorEffect="non-scaling-stroke" d="M30 700 V258 C30 166 220 136 366 88 C426 68 468 42 500 26 C532 42 574 68 634 88 C780 136 970 166 970 258 V700" />
+          </svg>
+          <div className="relative max-w-2xl mx-auto space-y-3 sm:space-y-4">
             {/* Logo with Golden Glow */}
             <div className="relative inline-block mx-auto group">
-              <div className="w-32 h-32 sm:w-44 sm:h-44 mx-auto rounded-full p-1.5 bg-gradient-to-tr from-amber-400 via-amber-200 to-amber-500 shadow-2xl transition-transform duration-300 group-hover:scale-105">
+              <div className="fh2-logo w-28 h-28 sm:w-40 sm:h-40 mx-auto rounded-full p-1.5 transition-transform duration-300 group-hover:scale-105">
                 <div className="w-full h-full rounded-full overflow-hidden bg-white p-1">
                   <img
                     src="/fardan-logo.jpg"
@@ -423,31 +437,40 @@ export const FamilyExplorerView: React.FC<FamilyExplorerViewProps> = ({
               </div>
             </div>
 
-            <h1 className="!-mt-7 relative">
+            <h1 className="!-mt-5 relative">
               {/* عنوان بالخط العربي الذهبي (صورة شفافة) */}
               <img
                 src="/family-title.webp"
                 alt="شجرة عائلة الفردان"
                 width={880}
                 height={258}
-                className="mx-auto w-[88%] max-w-[440px] h-auto drop-shadow-[0_2px_3px_rgba(6,78,59,0.18)]"
+                className="fh2-title mx-auto w-[86%] max-w-[440px] h-auto"
               />
             </h1>
 
-            <p className="text-sm sm:text-lg font-bold font-['Alexandria'] text-emerald-800 tracking-wide text-center -mt-1">
+            <svg aria-hidden className="fh2-divider mx-auto !-mt-1" width="224" height="20" viewBox="0 0 224 28">
+              <path d="M0 14 H92.4 M131.6 14 H224" strokeLinecap="round" />
+              <path className="fh2-divider-gem" d="M112 2.8 L123.2 14 L112 25.2 L100.8 14 Z" />
+              <circle cx="81.2" cy="14" r="2.24" />
+              <circle cx="142.8" cy="14" r="2.24" />
+            </svg>
+
+            <p className="fh2-place text-base sm:text-xl font-bold font-['Alexandria'] text-center !-mt-1">
               كرزكان - البحرين
             </p>
 
-            <p className="text-xs sm:text-base text-slate-600 max-w-lg mx-auto leading-relaxed px-2">
+            <p className="fh2-tagline text-[13px] sm:text-base max-w-lg mx-auto leading-relaxed px-2">
               موثقة ومحققة عبر الأجيال ابتداءً من الجد الأكبر <strong>الشيخ علي</strong>
             </p>
 
-            {/* Registered Members & Generations Counter */}
-            <div className="flex flex-wrap items-center justify-center gap-2 pt-1 text-xs text-slate-600">
-              <span className="px-3.5 py-1.5 bg-white border border-slate-200 rounded-full font-bold shadow-2xs">
+            {/* Registered Members & Generations Counter (من بيانات الشجرة نفسها) */}
+            <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3 pt-1">
+              <span className="fh2-chip">
+                <Users className="w-4 h-4" aria-hidden />
                 {registry.stats.totalCount} فرداً مسجلاً
               </span>
-              <span className="px-3.5 py-1.5 bg-white border border-slate-200 rounded-full font-bold shadow-2xs">
+              <span className="fh2-chip">
+                <Layers className="w-4 h-4" aria-hidden />
                 {registry.stats.totalGenerations} أجيال متعاقبة
               </span>
             </div>
@@ -578,12 +601,68 @@ export const FamilyExplorerView: React.FC<FamilyExplorerViewProps> = ({
               )}
             </div>
 
+          </div>
+        </div>
+
+        {/* المحتوى: بطاقة الشجرة، والاختصارات، ثم بقية أقسام الرئيسية كما هي */}
+        <div className="fh2-main relative px-3 sm:px-6 z-20">
+          <div className="max-w-4xl mx-auto space-y-5 sm:space-y-6 text-center">
+            {/* بطاقة الشجرة التفاعلية */}
+            <div className="fh2-tree-card relative overflow-hidden rounded-3xl text-right">
+              <div aria-hidden className="fh2-tree-card-pattern" />
+              <div className="relative grid grid-cols-[1fr_auto] items-center gap-3 sm:gap-6 p-4 sm:p-7">
+                <div className="min-w-0 space-y-2 sm:space-y-3">
+                  <h2 className="fh2-tree-title text-xl sm:text-3xl font-extrabold font-['Alexandria'] leading-snug">
+                    شجرة العائلة التفاعلية
+                  </h2>
+                  <p className="fh2-tree-sub text-[13px] sm:text-base leading-relaxed">
+                    استعرض الأنساب والفروع والأجيال بكل سهولة ووضوح
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => onSwitchToFullTree()}
+                    className="fh2-btn-gold inline-flex items-center justify-center gap-1.5 sm:gap-2 whitespace-nowrap min-h-[48px] px-4 sm:px-7 rounded-2xl text-sm sm:text-base font-extrabold font-['Alexandria'] active:scale-95 transition-all cursor-pointer"
+                  >
+                    <TreeDeciduous className="w-5 h-5 flex-shrink-0" aria-hidden />
+                    <span>دخول الشجرة</span>
+                    <ChevronLeft className="w-5 h-5 flex-shrink-0" aria-hidden />
+                  </button>
+                </div>
+                <div aria-hidden className="fh2-tree-window w-[88px] h-[120px] min-[380px]:w-[104px] min-[380px]:h-[132px] sm:w-[200px] sm:h-[230px] flex items-end justify-center">
+                  <TreeDeciduous className="fh2-tree-icon w-[66px] h-[66px] min-[380px]:w-[76px] min-[380px]:h-[76px] sm:w-[150px] sm:h-[150px]" strokeWidth={1.1} />
+                </div>
+              </div>
+            </div>
+
+            {/* اختصارات الأقسام الموجودة في الموقع */}
+            {onOpenSection && (
+              <nav aria-label="أقسام العائلة" className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-4">
+                {[
+                  { tab: 'directory' as ActiveTab, label: 'دليل أفراد العائلة', Icon: Users },
+                  { tab: 'memories' as ActiveTab, label: 'الصور والذكريات', Icon: Images },
+                  { tab: 'doc' as ActiveTab, label: 'الوثائق', Icon: ScrollText },
+                  { tab: 'graves' as ActiveTab, label: 'سجل الراحلين', Icon: Flower2 }
+                ].map(({ tab, label, Icon }) => (
+                  <button
+                    key={tab}
+                    type="button"
+                    onClick={() => onOpenSection(tab)}
+                    className="fh2-tile flex flex-col items-center justify-center gap-2 min-h-[104px] sm:min-h-[128px] p-3 rounded-3xl active:scale-[0.97] transition-all cursor-pointer"
+                  >
+                    <Icon className="fh2-tile-icon w-8 h-8 sm:w-10 sm:h-10" strokeWidth={1.6} aria-hidden />
+                    <span className="fh2-tile-label text-sm sm:text-base font-bold font-['Alexandria'] leading-tight">{label}</span>
+                    <span aria-hidden className="fh2-tile-orn" />
+                  </button>
+                ))}
+              </nav>
+            )}
+
             {/* Centered Family Privacy Mode Guidance & Button («أنا من العائلة 🔒» / «أنا من العائلة 🔓 - وضع العائلة مفعل»)
                 Positioned directly under the Registered Members counter and directly above the Search box */}
             {privacyModeEnabled && (
               <div className="pt-2 pb-1 space-y-3 px-2">
                 {!isFamilyMember && (
-                  <div className="max-w-xl mx-auto bg-white/85 backdrop-blur-xs border border-amber-200/80 rounded-2xl px-4 py-3 shadow-2xs text-center">
+                  <div className="fh2-note max-w-xl mx-auto rounded-2xl px-4 py-3 text-center">
                     <p className="text-xs sm:text-sm text-slate-700 leading-relaxed font-medium">
                       <span className="font-bold text-amber-900">لأفراد عائلة الفردان:</span>{' '}
                       لإظهار كافة التفاصيل (الأمهات، الزوجات، والبنات)، اضغط على زر &quot;أنا من العائلة&quot; أدناه وأدخل الرمز السري. (للحصول على الرمز السري يُرجى التواصل عبر الواتساب في{' '}
@@ -607,7 +686,7 @@ export const FamilyExplorerView: React.FC<FamilyExplorerViewProps> = ({
                         setFamilyPassError('');
                         setIsFamilyPassModalOpen(true);
                       }}
-                      className="w-full sm:w-auto max-w-md inline-flex items-center justify-center gap-2.5 px-6 sm:px-8 py-3 sm:py-3.5 bg-gradient-to-r from-emerald-600 via-emerald-700 to-emerald-800 hover:from-emerald-700 hover:via-emerald-800 hover:to-emerald-900 text-white border-2 border-emerald-300/90 ring-4 ring-emerald-500/20 rounded-2xl text-sm sm:text-base font-extrabold font-['Alexandria'] shadow-lg shadow-emerald-700/25 hover:shadow-xl transition-all transform hover:-translate-y-0.5 active:scale-95 cursor-pointer"
+                      className="fh2-btn-family w-full max-w-sm sm:max-w-md inline-flex items-center justify-center gap-2.5 px-6 sm:px-8 py-3.5 rounded-full text-sm sm:text-base font-extrabold font-['Alexandria'] min-h-[56px] transition-all transform hover:-translate-y-0.5 active:scale-95 cursor-pointer"
                       title="وضع العائلة مفعل حالياً — اضغط لقفل الوضع والعودة لوضع الزوار"
                     >
                       <Unlock className="w-5 h-5 text-emerald-100 flex-shrink-0" />
@@ -621,10 +700,10 @@ export const FamilyExplorerView: React.FC<FamilyExplorerViewProps> = ({
                         setFamilyPassInput('');
                         setIsFamilyPassModalOpen(true);
                       }}
-                      className="w-full sm:w-auto max-w-xs sm:max-w-md inline-flex items-center justify-center gap-2.5 px-7 sm:px-9 py-3 sm:py-3.5 bg-gradient-to-r from-amber-50 to-amber-100 hover:from-amber-100 hover:to-amber-200 text-amber-900 border-2 border-amber-400 rounded-2xl text-sm sm:text-base font-extrabold font-['Alexandria'] shadow-sm min-h-[48px] transition-all transform hover:-translate-y-0.5 active:scale-95 cursor-pointer"
+                      className="fh2-btn-family w-full max-w-sm sm:max-w-md inline-flex items-center justify-center gap-2.5 px-7 sm:px-9 py-3.5 rounded-full text-base sm:text-lg font-extrabold font-['Alexandria'] min-h-[56px] transition-all transform hover:-translate-y-0.5 active:scale-95 cursor-pointer"
                       title="أدخل الرمز السري لأفراد العائلة لعرض الشجرة العائلية الكاملة"
                     >
-                      <Lock className="w-5 h-5 text-amber-600 flex-shrink-0" />
+                      <Lock className="w-5 h-5 flex-shrink-0" />
                       <span>أنا من العائلة 🔒</span>
                     </button>
                   )}
@@ -652,7 +731,7 @@ export const FamilyExplorerView: React.FC<FamilyExplorerViewProps> = ({
             </div>
 
             {/* Two big buttons: the tools open only when asked (keeps the home screen calm) */}
-            <div className="pt-3 grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-2xl mx-auto w-full">
+            <div className="pt-1 grid grid-cols-1 sm:grid-cols-2 gap-3 w-full">
               {[
                 {
                   tool: 'advisor' as const,
@@ -674,12 +753,12 @@ export const FamilyExplorerView: React.FC<FamilyExplorerViewProps> = ({
                     key={item.tool}
                     type="button"
                     onClick={() => openHomeTool(item.tool)}
-                    className="flex items-center gap-3 min-h-[76px] p-3 sm:p-4 rounded-3xl border-2 text-right transition-all shadow-sm hover:shadow-md active:scale-[0.98] cursor-pointer bg-white border-amber-300 hover:border-amber-500 text-slate-900"
+                    className="fh2-tool flex items-center gap-3 min-h-[76px] p-3 sm:p-4 rounded-3xl text-right transition-all active:scale-[0.98] cursor-pointer"
                   >
                     <span className={`w-14 h-14 rounded-2xl flex items-center justify-center flex-shrink-0 shadow ${item.iconBg}`}>{item.icon}</span>
                     <span className="flex-1 min-w-0">
-                      <span className="block text-lg font-extrabold font-['Alexandria']">{item.title}</span>
-                      <span className="block text-sm mt-0.5 text-slate-600">{item.sub}</span>
+                      <span className="fh2-tool-title block text-lg font-extrabold font-['Alexandria']">{item.title}</span>
+                      <span className="fh2-tool-sub block text-sm mt-0.5">{item.sub}</span>
                     </span>
                     <ChevronLeft className="w-6 h-6 flex-shrink-0 text-amber-600" />
                   </button>
@@ -690,7 +769,7 @@ export const FamilyExplorerView: React.FC<FamilyExplorerViewProps> = ({
         </div>
 
         {/* Main Grandfather Portal Card & Smart Voice Advisor */}
-        <div className="max-w-3xl mx-auto px-4 space-y-8 relative z-10">
+        <div className="max-w-4xl mx-auto px-3 sm:px-6 pt-6 space-y-8 relative z-10">
           {/* The opened tool: a separate full-screen page the visitor can close */}
           {homeTool &&
             typeof document !== 'undefined' &&

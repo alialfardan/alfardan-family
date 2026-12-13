@@ -309,3 +309,174 @@ select,
   user-select: text;
   -webkit-touch-callout: default;
 }
+
+/* ===== الرئيسية (HOME-REDESIGN-01): عاجي دافئ + ذهب معتدل + أخضر زمردي، وليلاً زمردي داكن + ذهب مطفأ =====
+   كل التنسيقات معزولة تحت .fh2 حتى لا تمس بقية الصفحات. الألوان من لوحة Tailwind الحالية فقط
+   (amber-50..600، stone-50، emerald-700..950، slate). */
+.fh2 {
+  --fh2-bg-1: #fffbeb;           /* amber-50 */
+  --fh2-bg-2: #fafaf9;           /* stone-50 */
+  --fh2-surface: #ffffff;
+  --fh2-gold: #d97706;           /* amber-600 */
+  --fh2-gold-soft: #fbbf24;      /* amber-400 */
+  --fh2-gold-line: rgb(245 158 11 / 0.55); /* amber-500 */
+  --fh2-gold-border: rgb(252 211 77 / 0.9); /* amber-300 */
+  --fh2-ink: #022c22;            /* emerald-950 */
+  --fh2-ink-2: #475569;          /* slate-600 */
+  --fh2-green: #065f46;          /* emerald-800 */
+  --fh2-pattern-op: 0.09;
+  background: linear-gradient(180deg, var(--fh2-bg-1) 0%, var(--fh2-bg-2) 38%, var(--fh2-bg-1) 100%);
+  color: #1e293b;
+}
+html.dark .fh2 {
+  --fh2-bg-1: #0b1813;
+  --fh2-bg-2: #022c22;           /* emerald-950 */
+  --fh2-surface: #0f1f19;
+  --fh2-gold: #fcd34d;           /* amber-300 */
+  --fh2-gold-soft: #fbbf24;
+  --fh2-gold-line: rgb(252 211 77 / 0.42);
+  --fh2-gold-border: rgb(252 211 77 / 0.32);
+  --fh2-ink: #f1f5f2;
+  --fh2-ink-2: #b9c9bf;
+  --fh2-green: #6ee7b7;          /* emerald-300 */
+  --fh2-pattern-op: 0.07;
+  background: linear-gradient(180deg, #022c22 0%, #0b1813 45%, #0b1813 100%);
+  color: #e6efe9;
+}
+
+/* الرأس والقوس */
+.fh2-hero { isolation: isolate; }
+.fh2-hero-pattern {
+  position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20width%3D'56'%20height%3D'56'%20viewBox%3D'0%200%2056%2056'%3E%3Cg%20fill%3D'none'%20stroke%3D'%23d97706'%20stroke-width%3D'1'%20stroke-linejoin%3D'round'%3E%3Crect%20x%3D'16.02'%20y%3D'16.02'%20width%3D'23.97'%20height%3D'23.97'%2F%3E%3Crect%20x%3D'16.02'%20y%3D'16.02'%20width%3D'23.97'%20height%3D'23.97'%20transform%3D'rotate(45%2028%2028)'%2F%3E%3Cpolygon%20points%3D'28%2C6.16%2032.29%2C17.65%2043.44%2C12.56%2038.35%2C23.71%2049.84%2C28%2038.35%2C32.29%2043.44%2C43.44%2032.29%2C38.35%2028%2C49.84%2023.71%2C38.35%2012.56%2C43.44%2017.65%2C32.29%206.16%2C28%2017.65%2C23.71%2012.56%2C12.56%2023.71%2C17.65'%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E");
+  background-size: 48px 48px;
+  opacity: var(--fh2-pattern-op);
+  /* الزخرفة في زوايا القوس العلوية فقط، لا خلف النص */
+  -webkit-mask-image: radial-gradient(ellipse 62% 78% at 50% 62%, transparent 62%, #000 82%);
+          mask-image: radial-gradient(ellipse 62% 78% at 50% 62%, transparent 62%, #000 82%);
+}
+html.dark .fh2-hero-pattern { filter: brightness(1.6) saturate(0.7); }
+.fh2-arch {
+  position: absolute; z-index: -1; pointer-events: none;
+  top: 6px; bottom: 0; left: 50%; transform: translateX(-50%);
+  width: min(calc(100% - 12px), 1180px); height: calc(100% - 6px);
+  overflow: visible;
+}
+.fh2-arch path { fill: none; }
+.fh2-arch-outer { stroke: var(--fh2-gold-soft); stroke-width: 2.25; }
+.fh2-arch-inner { stroke: var(--fh2-gold-line); stroke-width: 1; }
+.fh2-arch {
+  -webkit-mask-image: linear-gradient(180deg, #000 70%, transparent 100%);
+          mask-image: linear-gradient(180deg, #000 70%, transparent 100%);
+}
+html.dark .fh2-arch-outer { stroke: rgb(252 211 77 / 0.75); }
+
+.fh2-logo {
+  background: linear-gradient(135deg, #fbbf24, #fef3c7 45%, #f59e0b);
+  box-shadow: 0 10px 28px -10px rgb(180 83 9 / 0.45), 0 0 0 6px rgb(255 251 235 / 0.9);
+}
+html.dark .fh2-logo { box-shadow: 0 10px 30px -10px rgb(0 0 0 / 0.7), 0 0 0 6px rgb(2 44 34 / 0.9); }
+.fh2-title { filter: drop-shadow(0 2px 3px rgb(120 53 15 / 0.18)); }
+html.dark .fh2-title { filter: drop-shadow(0 2px 4px rgb(0 0 0 / 0.55)); }
+.fh2-divider { display: block; fill: none; stroke: var(--fh2-gold-soft); stroke-width: 1.2; }
+.fh2-divider circle { fill: var(--fh2-gold-soft); stroke: none; }
+.fh2-divider-gem { fill: rgb(251 191 36 / 0.3); }
+.fh2-place { color: var(--fh2-ink); }
+.fh2-tagline { color: var(--fh2-ink-2); }
+.fh2-tagline strong { color: var(--fh2-ink); }
+.fh2-chip {
+  display: inline-flex; align-items: center; gap: 0.4rem;
+  min-height: 36px; padding: 0.35rem 0.95rem; border-radius: 9999px;
+  font-size: 0.8rem; font-weight: 700; color: var(--fh2-ink);
+  background: var(--fh2-surface); border: 1px solid var(--fh2-gold-border);
+  box-shadow: 0 2px 8px -4px rgb(180 83 9 / 0.25);
+}
+.fh2-chip svg { color: var(--fh2-gold); }
+
+/* بطاقة الشجرة */
+.fh2-tree-card {
+  background: linear-gradient(120deg, var(--fh2-surface) 0%, var(--fh2-bg-1) 100%);
+  border: 1.5px solid var(--fh2-gold-border);
+  box-shadow: 0 18px 40px -24px rgb(120 53 15 / 0.35), inset 0 0 0 5px var(--fh2-surface), inset 0 0 0 6px rgb(251 191 36 / 0.35);
+}
+html.dark .fh2-tree-card {
+  background: linear-gradient(120deg, #0f1f19 0%, #022c22 100%);
+  box-shadow: 0 18px 40px -24px rgb(0 0 0 / 0.8), inset 0 0 0 5px #0f1f19, inset 0 0 0 6px rgb(252 211 77 / 0.2);
+}
+.fh2-tree-card-pattern {
+  position: absolute; inset: 0; pointer-events: none;
+  background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20width%3D'56'%20height%3D'56'%20viewBox%3D'0%200%2056%2056'%3E%3Cg%20fill%3D'none'%20stroke%3D'%23d97706'%20stroke-width%3D'1'%20stroke-linejoin%3D'round'%3E%3Crect%20x%3D'16.02'%20y%3D'16.02'%20width%3D'23.97'%20height%3D'23.97'%2F%3E%3Crect%20x%3D'16.02'%20y%3D'16.02'%20width%3D'23.97'%20height%3D'23.97'%20transform%3D'rotate(45%2028%2028)'%2F%3E%3Cpolygon%20points%3D'28%2C6.16%2032.29%2C17.65%2043.44%2C12.56%2038.35%2C23.71%2049.84%2C28%2038.35%2C32.29%2043.44%2C43.44%2032.29%2C38.35%2028%2C49.84%2023.71%2C38.35%2012.56%2C43.44%2017.65%2C32.29%206.16%2C28%2017.65%2C23.71%2012.56%2C12.56%2023.71%2C17.65'%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E");
+  background-size: 40px 40px;
+  opacity: calc(var(--fh2-pattern-op) * 0.8);
+  -webkit-mask-image: linear-gradient(to right, #000 0%, transparent 55%);
+          mask-image: linear-gradient(to right, #000 0%, transparent 55%);
+}
+.fh2-tree-title { color: var(--fh2-ink); }
+.fh2-tree-sub { color: var(--fh2-ink-2); }
+.fh2-tree-window {
+  position: relative;
+  border-radius: 999px 999px 18px 18px;
+  border: 1.5px solid var(--fh2-gold-border);
+  background:
+    radial-gradient(circle at 50% 38%, rgb(251 191 36 / 0.28), transparent 62%),
+    linear-gradient(180deg, rgb(254 243 199 / 0.8), rgb(209 250 229 / 0.55));
+  box-shadow: inset 0 0 0 4px var(--fh2-surface), inset 0 0 0 5px rgb(251 191 36 / 0.35);
+  padding-bottom: 10px;
+}
+html.dark .fh2-tree-window {
+  background:
+    radial-gradient(circle at 50% 38%, rgb(252 211 77 / 0.16), transparent 62%),
+    linear-gradient(180deg, rgb(6 78 59 / 0.55), rgb(2 44 34 / 0.9));
+}
+.fh2-tree-icon { color: var(--fh2-green); }
+html.dark .fh2-tree-icon { color: #fcd34d; }
+
+/* الأزرار */
+.fh2-btn-gold {
+  color: #022c22;
+  background: linear-gradient(180deg, #fcd34d 0%, #f59e0b 100%);
+  border: 1px solid rgb(217 119 6 / 0.7);
+  box-shadow: 0 8px 18px -10px rgb(180 83 9 / 0.7), inset 0 1px 0 rgb(255 255 255 / 0.55);
+}
+.fh2-btn-gold:hover { background: linear-gradient(180deg, #fde68a 0%, #fbbf24 100%); }
+html.dark .fh2-btn-gold { box-shadow: 0 8px 18px -10px rgb(0 0 0 / 0.8), inset 0 1px 0 rgb(255 255 255 / 0.4); }
+.fh2-btn-family {
+  color: #ffffff;
+  background: linear-gradient(180deg, #047857 0%, #065f46 55%, #064e3b 100%);
+  border: 2px solid #fcd34d;
+  box-shadow: 0 12px 26px -14px rgb(6 78 59 / 0.85), 0 0 0 4px rgb(252 211 77 / 0.18);
+}
+.fh2-btn-family svg { color: #fcd34d; }
+.fh2-btn-family:hover { background: linear-gradient(180deg, #065f46 0%, #064e3b 100%); }
+
+/* الاختصارات */
+.fh2-tile {
+  position: relative;
+  background: var(--fh2-surface);
+  border: 1.5px solid var(--fh2-gold-border);
+  box-shadow: 0 10px 24px -18px rgb(120 53 15 / 0.45), inset 0 0 0 4px var(--fh2-surface), inset 0 0 0 5px rgb(251 191 36 / 0.22);
+}
+.fh2-tile:hover { border-color: #f59e0b; transform: translateY(-2px); }
+html.dark .fh2-tile { box-shadow: 0 10px 24px -18px rgb(0 0 0 / 0.8), inset 0 0 0 4px var(--fh2-surface), inset 0 0 0 5px rgb(252 211 77 / 0.14); }
+.fh2-tile-icon { color: var(--fh2-gold); }
+.fh2-tile-label { color: var(--fh2-ink); }
+.fh2-tile-orn {
+  width: 44px; height: 8px; margin-top: 2px;
+  background: radial-gradient(circle, var(--fh2-gold-soft) 2px, transparent 2.5px) center / 8px 8px no-repeat,
+              linear-gradient(90deg, transparent, var(--fh2-gold-line) 30%, transparent 46%, transparent 54%, var(--fh2-gold-line) 70%, transparent) center / 100% 1px no-repeat;
+}
+
+/* التنويه وأدوات الرئيسية */
+.fh2-note {
+  background: var(--fh2-surface);
+  border: 1px solid var(--fh2-gold-border);
+  box-shadow: 0 6px 16px -14px rgb(120 53 15 / 0.5);
+}
+.fh2-tool {
+  background: var(--fh2-surface);
+  border: 1.5px solid var(--fh2-gold-border);
+  box-shadow: 0 10px 24px -20px rgb(120 53 15 / 0.5);
+}
+.fh2-tool:hover { border-color: #f59e0b; }
+.fh2-tool-title { color: var(--fh2-ink); }
+.fh2-tool-sub { color: var(--fh2-ink-2); }

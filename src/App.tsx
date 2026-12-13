@@ -2830,6 +2830,7 @@ export default function App() {
                 setCurrentTab('graves');
               }}
               onOpenMemories={() => setCurrentTab('memories')}
+              onOpenSection={handleTabChange}
             />
           </div>
         )}
