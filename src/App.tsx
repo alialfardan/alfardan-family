@@ -259,6 +259,8 @@ export default function App() {
   // (ومهما طال الغياب تظهر في أول زيارة بعد مرور الأسبوع)
   const DISCLAIMER_ACK_KEY = 'alfardan-disclaimer-ack';
   const DISCLAIMER_EVERY_MS = 7 * 24 * 60 * 60 * 1000;
+  // زر «أنا من العائلة» في الرأس: يفتح نافذة الرمز السري في الرئيسية
+  const [familyGateRequest, setFamilyGateRequest] = useState(0);
   const [isWelcomeModalOpen, setIsWelcomeModalOpen] = useState<boolean>(() => {
     try {
       const last = Number(localStorage.getItem(DISCLAIMER_ACK_KEY) || 0);
@@ -2770,6 +2772,10 @@ export default function App() {
         isFamilyMember={isFamilyMember}
         onUnlockFamilyMode={handleUnlockFamilyMode}
         onLockFamilyMode={handleLockFamilyMode}
+        onOpenFamilyGate={() => {
+          handleTabChange('home');
+          setFamilyGateRequest((n) => n + 1);
+        }}
       />
 
       {/* Main View Area - Margin right on all screens to accommodate right-side navigation rail */}
@@ -2813,6 +2819,7 @@ export default function App() {
               isPrivacyRestricted={isPrivacyRestricted}
               privacyModeEnabled={privacyModeEnabled}
               isFamilyMember={isFamilyMember}
+              familyGateRequest={familyGateRequest}
               onUnlockFamilyMode={handleUnlockFamilyMode}
               onLockFamilyMode={handleLockFamilyMode}
               onOpenContact={() => setIsContactModalOpen(true)}
