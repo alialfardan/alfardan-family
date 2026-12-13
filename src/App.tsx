@@ -2837,6 +2837,7 @@ export default function App() {
                 setCurrentTab('graves');
               }}
               onOpenMemories={() => setCurrentTab('memories')}
+              onQuickNav={(tab) => handleTabChange(tab)}
             />
           </div>
         )}
