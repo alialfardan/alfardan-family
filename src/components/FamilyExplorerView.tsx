@@ -28,7 +28,10 @@ import {
   Mail,
   Trash2,
   Lock,
-  Unlock
+  Unlock,
+  GitBranch,
+  Images,
+  Flower2,
 } from 'lucide-react';
 import { KinshipFinder } from './KinshipFinder';
 import { SmartVoiceAdvisor } from './SmartVoiceAdvisor';
@@ -68,6 +71,8 @@ interface FamilyExplorerViewProps {
   archivalPhotos?: ArchivalPhoto[];
   onOpenGraves?: (personKey: string) => void;
   onOpenMemories?: () => void;
+  /** أزرار الوصول السريع تحت البحث */
+  onQuickNav?: (tab: 'tree' | 'memories' | 'doc' | 'graves') => void;
 }
 
 const PROTECTED_TRUNK_KEYS = new Set(['ot0', 'ot1', 'ot2', 'am_mvzm8u6pyafp', 'ot3', 'oF']);
@@ -121,6 +126,7 @@ export const FamilyExplorerView: React.FC<FamilyExplorerViewProps> = ({
   archivalPhotos = [],
   onOpenGraves,
   onOpenMemories,
+  onQuickNav,
 }) => {
   // Navigation mode: 'home' or 'person'
   const [isHome, setIsHome] = useState<boolean>(() => currentPersonKey === 'home');
@@ -587,6 +593,28 @@ export const FamilyExplorerView: React.FC<FamilyExplorerViewProps> = ({
                 </div>
               )}
             </div>
+
+            {/* أزرار الوصول السريع: الشجرة · الذكريات · الوثائق · الراحلون */}
+            {onQuickNav && (
+              <nav aria-label="وصول سريع" className="grid grid-cols-4 gap-2 sm:gap-3 max-w-xl mx-auto w-full pt-1">
+                {[
+                  { tab: 'tree' as const, label: 'الشجرة', Icon: GitBranch },
+                  { tab: 'memories' as const, label: 'الذكريات', Icon: Images },
+                  { tab: 'doc' as const, label: 'الوثائق', Icon: FileText },
+                  { tab: 'graves' as const, label: 'الراحلون', Icon: Flower2 }
+                ].map(({ tab, label, Icon }) => (
+                  <button
+                    key={tab}
+                    type="button"
+                    onClick={() => onQuickNav(tab)}
+                    className="group min-h-[64px] sm:min-h-[52px] flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 px-1 sm:px-3 rounded-2xl bg-gradient-to-b from-emerald-700 to-emerald-900 hover:from-emerald-800 hover:to-emerald-950 text-white border border-amber-400/70 shadow-md shadow-emerald-900/20 active:scale-95 transition-all cursor-pointer"
+                  >
+                    <Icon className="w-5 h-5 text-amber-300 flex-shrink-0 group-hover:scale-110 transition-transform" />
+                    <span className="text-[13px] sm:text-sm font-bold font-['Alexandria'] leading-tight">{label}</span>
+                  </button>
+                ))}
+              </nav>
+            )}
 
             {/* Centered Family Privacy Mode Guidance & Button («أنا من العائلة 🔒» / «أنا من العائلة 🔓 - وضع العائلة مفعل»)
                 Positioned directly under the Registered Members counter and directly above the Search box */}
