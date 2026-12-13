@@ -427,7 +427,6 @@ export const FamilyExplorerView: React.FC<FamilyExplorerViewProps> = ({
 
         {/* الرأس المعتمد: المشهد البحريني خلف قوس ذهبي، وتحته البحث والوصول السريع، ثم الموجات */}
         <section className="fh-hero relative text-center z-30">
-          <div aria-hidden className="fh-hero-sky" />
           <div aria-hidden className="fh-hero-scene">
             <picture className="fh-only-light">
               <source media="(max-width: 639px)" srcSet="/home/hero-light-mobile.webp" />
@@ -441,12 +440,25 @@ export const FamilyExplorerView: React.FC<FamilyExplorerViewProps> = ({
 
           <div className="relative px-3 sm:px-6 pt-4 sm:pt-6 fh-hero-pad">
             <div className="fh-arch-wrap relative mx-auto">
-              <img aria-hidden src="/home/arch-light.svg" alt="" className="fh-arch fh-only-light" />
-              <img aria-hidden src="/home/arch-dark.svg" alt="" className="fh-arch fh-only-dark" />
-              <div className="relative max-w-2xl mx-auto space-y-3 sm:space-y-4 fh-arch-content">
+              {/* القوس التراثي: تاج بنسب ثابتة (لا يُمطّ) وجانبان رفيعان يتلاشيان */}
+              <div aria-hidden className="fh-arch">
+                <svg className="fh-arch-crown" viewBox="0 0 1000 340" preserveAspectRatio="xMidYMin meet">
+                  <defs>
+                    <linearGradient id="fhArchLine" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0" style={{ stopColor: 'var(--fh-arch-line)' }} />
+                      <stop offset="1" style={{ stopColor: 'var(--fh-arch-line)', stopOpacity: 0.85 }} />
+                    </linearGradient>
+                  </defs>
+                  <path className="fh-arch-fill" d="M95 340 V300 C100 240 140 205 200 195 A70 70 0 0 1 310 118 A58 58 0 0 1 405 72 C450 62 485 38 500 4 C515 38 550 62 595 72 A58 58 0 0 1 690 118 A70 70 0 0 1 800 195 C860 205 900 240 905 300 V340 Z" />
+                  <path className="fh-arch-glow" vectorEffect="non-scaling-stroke" d="M95 340 V300 C100 240 140 205 200 195 A70 70 0 0 1 310 118 A58 58 0 0 1 405 72 C450 62 485 38 500 4 C515 38 550 62 595 72 A58 58 0 0 1 690 118 A70 70 0 0 1 800 195 C860 205 900 240 905 300 V340" />
+                  <path className="fh-arch-stroke" stroke="url(#fhArchLine)" vectorEffect="non-scaling-stroke" d="M95 340 V300 C100 240 140 205 200 195 A70 70 0 0 1 310 118 A58 58 0 0 1 405 72 C450 62 485 38 500 4 C515 38 550 62 595 72 A58 58 0 0 1 690 118 A70 70 0 0 1 800 195 C860 205 900 240 905 300 V340" />
+                </svg>
+                <div className="fh-arch-sides" />
+              </div>
+              <div className="relative max-w-2xl mx-auto space-y-2 sm:space-y-2.5 fh-arch-content">
                 {/* Logo with Golden Glow */}
                 <div className="relative inline-block mx-auto group">
-                  <div className="fh-logo w-24 h-24 sm:w-40 sm:h-40 mx-auto rounded-full p-1.5 transition-transform duration-300 group-hover:scale-105">
+                  <div className="fh-logo w-28 h-28 sm:w-48 sm:h-48 mx-auto rounded-full p-1.5 transition-transform duration-300 group-hover:scale-105">
                     <div className="w-full h-full rounded-full overflow-hidden bg-white p-1">
                       <img
                         src="/home/family-logo.webp"
@@ -457,14 +469,14 @@ export const FamilyExplorerView: React.FC<FamilyExplorerViewProps> = ({
                   </div>
                 </div>
 
-                <h1 className="!-mt-5 relative">
+                <h1 className="fh-title-wrap relative">
                   {/* عنوان بالخط العربي الذهبي (صورة شفافة) */}
                   <img
                     src="/home/family-title.webp"
                     alt="شجرة عائلة الفردان"
                     width={1728}
                     height={576}
-                    className="fh-title mx-auto w-[96%] max-w-[520px] h-auto"
+                    className="fh-title mx-auto w-[112%] max-w-[650px] h-auto"
                   />
                 </h1>
 
@@ -492,12 +504,12 @@ export const FamilyExplorerView: React.FC<FamilyExplorerViewProps> = ({
               </div>
             </div>
 
-            <div className="max-w-2xl mx-auto space-y-4 pt-4">
+            <div className="fh-hero-lower max-w-3xl mx-auto space-y-3 sm:space-y-4">
             {/* Mobile PWA Install Button directly under the 'أنا من العائلة' button */}
             <InstallAppButton />
 
             {/* Prominent Search Bar directly under the 'أنا من العائلة' button */}
-            <div ref={heroSearchRef} className="pt-2 max-w-xl mx-auto w-full relative z-50 text-right">
+            <div ref={heroSearchRef} className="fh-search-wrap max-w-xl mx-auto w-full relative z-50 text-right">
               <div className="fh-search relative rounded-full bg-white border border-emerald-700/25 hover:border-emerald-600 focus-within:border-emerald-700 focus-within:ring-4 focus-within:ring-emerald-600/15 transition-all">
                 <Search className="w-5 h-5 absolute right-4 top-3.5 text-emerald-700 pointer-events-none" />
                 <input
@@ -672,7 +684,7 @@ export const FamilyExplorerView: React.FC<FamilyExplorerViewProps> = ({
           <img aria-hidden src="/home/waves-dark.svg" alt="" className="fh-waves fh-only-dark" />
         </section>
 
-        <div className="relative pt-2 px-3 sm:px-4 text-center z-20">
+        <div className="relative pt-1 px-3 sm:px-4 text-center z-20">
           <div className="max-w-2xl mx-auto space-y-4">
 
             {/* «آخر التحديثات»: دورة بين الأخبار وآخر الصور والذكرى السنوية للراحلين */}
