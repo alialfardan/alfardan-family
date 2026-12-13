@@ -54,6 +54,8 @@ interface FamilyExplorerViewProps {
   isFamilyMember?: boolean;
   onUnlockFamilyMode?: () => void;
   onLockFamilyMode?: () => void;
+  /** يزداد عند الضغط على «أنا من العائلة» في الرأس: يفتح نافذة الرمز السري */
+  familyGateRequest?: number;
   onOpenContact?: () => void;
   onUpdateNote?: (personKey: string, note: string) => void;
   onChangePhoto?: (personKey: string) => void;
@@ -106,6 +108,7 @@ export const FamilyExplorerView: React.FC<FamilyExplorerViewProps> = ({
   isFamilyMember = false,
   onUnlockFamilyMode,
   onLockFamilyMode,
+  familyGateRequest = 0,
   onOpenContact,
   onUpdateNote,
   onChangePhoto,
@@ -134,6 +137,13 @@ export const FamilyExplorerView: React.FC<FamilyExplorerViewProps> = ({
   const [familyPassInput, setFamilyPassInput] = useState('');
   const [familyPassError, setFamilyPassError] = useState('');
   const [isTermsModalOpen, setIsTermsModalOpen] = useState(false);
+
+  useEffect(() => {
+    if (!familyGateRequest) return;
+    setFamilyPassError('');
+    setFamilyPassInput('');
+    setIsFamilyPassModalOpen(true);
+  }, [familyGateRequest]);
 
   const handleFamilyPassSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -586,7 +596,7 @@ export const FamilyExplorerView: React.FC<FamilyExplorerViewProps> = ({
                   <div className="max-w-xl mx-auto bg-white/85 backdrop-blur-xs border border-amber-200/80 rounded-2xl px-4 py-3 shadow-2xs text-center">
                     <p className="text-xs sm:text-sm text-slate-700 leading-relaxed font-medium">
                       <span className="font-bold text-amber-900">لأفراد عائلة الفردان:</span>{' '}
-                      لإظهار كافة التفاصيل (الأمهات، الزوجات، والبنات)، اضغط على زر &quot;أنا من العائلة&quot; أدناه وأدخل الرمز السري. (للحصول على الرمز السري يُرجى التواصل عبر الواتساب في{' '}
+                      لإظهار كافة التفاصيل (الأمهات، الزوجات، والبنات)، اضغط على زر &quot;أنا من العائلة 🔒&quot; في أعلى الصفحة وأدخل الرمز السري. (للحصول على الرمز السري يُرجى التواصل عبر الواتساب في{' '}
                       <button
                         type="button"
                         onClick={() => onOpenContact?.()}
@@ -599,36 +609,6 @@ export const FamilyExplorerView: React.FC<FamilyExplorerViewProps> = ({
                   </div>
                 )}
 
-                <div className="flex justify-center">
-                  {isFamilyMember ? (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setFamilyPassError('');
-                        setIsFamilyPassModalOpen(true);
-                      }}
-                      className="w-full sm:w-auto max-w-md inline-flex items-center justify-center gap-2.5 px-6 sm:px-8 py-3 sm:py-3.5 bg-gradient-to-r from-emerald-600 via-emerald-700 to-emerald-800 hover:from-emerald-700 hover:via-emerald-800 hover:to-emerald-900 text-white border-2 border-emerald-300/90 ring-4 ring-emerald-500/20 rounded-2xl text-sm sm:text-base font-extrabold font-['Alexandria'] shadow-lg shadow-emerald-700/25 hover:shadow-xl transition-all transform hover:-translate-y-0.5 active:scale-95 cursor-pointer"
-                      title="وضع العائلة مفعل حالياً — اضغط لقفل الوضع والعودة لوضع الزوار"
-                    >
-                      <Unlock className="w-5 h-5 text-emerald-100 flex-shrink-0" />
-                      <span>أنا من العائلة 🔓 - وضع العائلة مفعل</span>
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setFamilyPassError('');
-                        setFamilyPassInput('');
-                        setIsFamilyPassModalOpen(true);
-                      }}
-                      className="w-full sm:w-auto max-w-xs sm:max-w-md inline-flex items-center justify-center gap-2.5 px-7 sm:px-9 py-3 sm:py-3.5 bg-gradient-to-r from-amber-50 to-amber-100 hover:from-amber-100 hover:to-amber-200 text-amber-900 border-2 border-amber-400 rounded-2xl text-sm sm:text-base font-extrabold font-['Alexandria'] shadow-sm min-h-[48px] transition-all transform hover:-translate-y-0.5 active:scale-95 cursor-pointer"
-                      title="أدخل الرمز السري لأفراد العائلة لعرض الشجرة العائلية الكاملة"
-                    >
-                      <Lock className="w-5 h-5 text-amber-600 flex-shrink-0" />
-                      <span>أنا من العائلة 🔒</span>
-                    </button>
-                  )}
-                </div>
               </div>
             )}
 

@@ -11,6 +11,7 @@ import {
   Download,
   FileText,
   Lock,
+  Unlock,
   Moon,
   Sun,
   ShieldCheck,
@@ -43,6 +44,7 @@ interface NavbarProps {
   isFamilyMember?: boolean;
   onUnlockFamilyMode?: () => void;
   onLockFamilyMode?: () => void;
+  onOpenFamilyGate?: () => void;
   adminRole?: 'owner' | 'moderator' | null;
   reviewBadge?: number;
   onOpenModeration?: () => void;
@@ -60,6 +62,8 @@ export const Navbar: React.FC<NavbarProps> = ({
   isSavingForPublish = false,
   privacyModeEnabled = true,
   onTogglePrivacyMode,
+  isFamilyMember = false,
+  onOpenFamilyGate,
   adminRole = null,
   reviewBadge = 0,
   onOpenModeration,
@@ -135,6 +139,24 @@ export const Navbar: React.FC<NavbarProps> = ({
       </span>
     </button>
   );
+
+  // زر «أنا من العائلة» (للزوار، بجانب مفتاح الشمس والقمر)
+  const familyButton = privacyModeEnabled && onOpenFamilyGate ? (
+    <button
+      type="button"
+      onClick={onOpenFamilyGate}
+      title={isFamilyMember ? 'وضع العائلة مفعّل — اضغط للتحكم' : 'أدخل الرمز السري لأفراد العائلة لعرض الشجرة كاملة'}
+      aria-label={isFamilyMember ? 'وضع العائلة مفعّل' : 'أنا من العائلة'}
+      className={`min-h-[44px] min-w-[44px] flex items-center justify-center gap-1.5 px-0 sm:px-3 rounded-full border-2 text-xs sm:text-sm font-extrabold font-['Alexandria'] whitespace-nowrap flex-shrink-0 shadow-sm active:scale-95 transition-all cursor-pointer ${
+        isFamilyMember
+          ? 'bg-emerald-800 hover:bg-emerald-900 text-white border-amber-400'
+          : 'bg-amber-50 hover:bg-amber-100 text-amber-900 border-amber-400'
+      }`}
+    >
+      {isFamilyMember ? <Unlock className="w-[18px] h-[18px] sm:w-4 sm:h-4 text-amber-300 flex-shrink-0" /> : <Lock className="w-[18px] h-[18px] sm:w-4 sm:h-4 text-amber-600 flex-shrink-0" />}
+      <span className="hidden sm:inline">{isFamilyMember ? 'وضع العائلة مفعّل' : 'أنا من العائلة'}</span>
+    </button>
+  ) : null;
 
   // زر خصوصية النساء (للمشرف)
   const privacyButton = onTogglePrivacyMode ? (
@@ -272,6 +294,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 </>
               ) : (
                 <>
+                  {familyButton}
                   {themeSwitch}
                   <button
                     onClick={onOpenAuthModal}
