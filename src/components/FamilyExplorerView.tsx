@@ -32,6 +32,8 @@ import {
   GitBranch,
   Images,
   Flower2,
+  Layers,
+  Info,
 } from 'lucide-react';
 import { KinshipFinder } from './KinshipFinder';
 import { SmartVoiceAdvisor } from './SmartVoiceAdvisor';
@@ -420,60 +422,83 @@ export const FamilyExplorerView: React.FC<FamilyExplorerViewProps> = ({
   // If in Home Mode: Show the Family Logo, Grandfather portal, and Major Branches
   if (isHome) {
     return (
-      <div className="min-h-full bg-gradient-to-b from-[#f8f9f6] via-[#f4f6f1] to-[#eef2ec] text-slate-800 font-['Readex_Pro',sans-serif] pb-24">
+      <div className="fh-home min-h-full text-slate-800 font-['Readex_Pro',sans-serif] pb-24">
         {renderFamilyPasswordModal()}
 
-        {/* Hero Section with Official Logo */}
-        <div className="relative pt-6 sm:pt-8 pb-8 sm:pb-10 px-3 sm:px-4 text-center z-30">
-          <div className="max-w-2xl mx-auto space-y-4">
-            {/* Logo with Golden Glow */}
-            <div className="relative inline-block mx-auto group">
-              <div className="w-32 h-32 sm:w-44 sm:h-44 mx-auto rounded-full p-1.5 bg-gradient-to-tr from-amber-400 via-amber-200 to-amber-500 shadow-2xl transition-transform duration-300 group-hover:scale-105">
-                <div className="w-full h-full rounded-full overflow-hidden bg-white p-1">
+        {/* الرأس المعتمد: المشهد البحريني خلف قوس ذهبي، وتحته البحث والوصول السريع، ثم الموجات */}
+        <section className="fh-hero relative text-center z-30">
+          <div aria-hidden className="fh-hero-sky" />
+          <div aria-hidden className="fh-hero-scene">
+            <picture className="fh-only-light">
+              <source media="(max-width: 639px)" srcSet="/home/hero-light-mobile.webp" />
+              <img src="/home/hero-light-desktop.webp" alt="" decoding="async" fetchPriority="high" />
+            </picture>
+            <picture className="fh-only-dark">
+              <source media="(max-width: 639px)" srcSet="/home/hero-dark-mobile.webp" />
+              <img src="/home/hero-dark-desktop.webp" alt="" decoding="async" />
+            </picture>
+          </div>
+
+          <div className="relative px-3 sm:px-6 pt-4 sm:pt-6 fh-hero-pad">
+            <div className="fh-arch-wrap relative mx-auto">
+              <img aria-hidden src="/home/arch-light.svg" alt="" className="fh-arch fh-only-light" />
+              <img aria-hidden src="/home/arch-dark.svg" alt="" className="fh-arch fh-only-dark" />
+              <div className="relative max-w-2xl mx-auto space-y-3 sm:space-y-4 fh-arch-content">
+                {/* Logo with Golden Glow */}
+                <div className="relative inline-block mx-auto group">
+                  <div className="fh-logo w-24 h-24 sm:w-40 sm:h-40 mx-auto rounded-full p-1.5 transition-transform duration-300 group-hover:scale-105">
+                    <div className="w-full h-full rounded-full overflow-hidden bg-white p-1">
+                      <img
+                        src="/home/family-logo.webp"
+                        alt="شعار عائلة الفردان"
+                        className="w-full h-full object-cover rounded-full"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                <h1 className="!-mt-5 relative">
+                  {/* عنوان بالخط العربي الذهبي (صورة شفافة) */}
                   <img
-                    src="/fardan-logo.jpg"
-                    alt="شعار عائلة الفردان"
-                    className="w-full h-full object-cover rounded-full"
+                    src="/home/family-title.webp"
+                    alt="شجرة عائلة الفردان"
+                    width={1728}
+                    height={576}
+                    className="fh-title mx-auto w-[96%] max-w-[520px] h-auto"
                   />
+                </h1>
+
+                <p className="fh-place flex items-center justify-center gap-2 sm:gap-3 text-base sm:text-xl font-bold font-['Alexandria'] !-mt-2">
+                  <img aria-hidden src="/home/divider.svg" alt="" className="w-10 sm:w-16 h-auto" />
+                  <span>كرزكان - البحرين</span>
+                  <img aria-hidden src="/home/divider.svg" alt="" className="w-10 sm:w-16 h-auto" />
+                </p>
+
+                <p className="fh-tagline text-[13px] sm:text-base max-w-lg mx-auto leading-relaxed px-2">
+                  موثقة ومحققة عبر الأجيال ابتداءً من الجد الأكبر <strong>الشيخ علي</strong>
+                </p>
+
+                {/* Registered Members & Generations Counter */}
+                <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-4 pt-1">
+                  <span className="fh-chip">
+                    <Users className="w-4 h-4 sm:w-5 sm:h-5" aria-hidden />
+                    {registry.stats.totalCount} فرداً مسجلاً
+                  </span>
+                  <span className="fh-chip">
+                    <Layers className="w-4 h-4 sm:w-5 sm:h-5" aria-hidden />
+                    {registry.stats.totalGenerations} أجيال متعاقبة
+                  </span>
                 </div>
               </div>
             </div>
 
-            <h1 className="!-mt-7 relative">
-              {/* عنوان بالخط العربي الذهبي (صورة شفافة) */}
-              <img
-                src="/family-title.webp"
-                alt="شجرة عائلة الفردان"
-                width={880}
-                height={258}
-                className="mx-auto w-[88%] max-w-[440px] h-auto drop-shadow-[0_2px_3px_rgba(6,78,59,0.18)]"
-              />
-            </h1>
-
-            <p className="text-sm sm:text-lg font-bold font-['Alexandria'] text-emerald-800 tracking-wide text-center -mt-1">
-              كرزكان - البحرين
-            </p>
-
-            <p className="text-xs sm:text-base text-slate-600 max-w-lg mx-auto leading-relaxed px-2">
-              موثقة ومحققة عبر الأجيال ابتداءً من الجد الأكبر <strong>الشيخ علي</strong>
-            </p>
-
-            {/* Registered Members & Generations Counter */}
-            <div className="flex flex-wrap items-center justify-center gap-2 pt-1 text-xs text-slate-600">
-              <span className="px-3.5 py-1.5 bg-white border border-slate-200 rounded-full font-bold shadow-2xs">
-                {registry.stats.totalCount} فرداً مسجلاً
-              </span>
-              <span className="px-3.5 py-1.5 bg-white border border-slate-200 rounded-full font-bold shadow-2xs">
-                {registry.stats.totalGenerations} أجيال متعاقبة
-              </span>
-            </div>
-
+            <div className="max-w-2xl mx-auto space-y-4 pt-4">
             {/* Mobile PWA Install Button directly under the 'أنا من العائلة' button */}
             <InstallAppButton />
 
             {/* Prominent Search Bar directly under the 'أنا من العائلة' button */}
             <div ref={heroSearchRef} className="pt-2 max-w-xl mx-auto w-full relative z-50 text-right">
-              <div className="relative shadow-md hover:shadow-lg rounded-2xl bg-white border border-slate-200 hover:border-emerald-600 focus-within:border-emerald-700 focus-within:ring-4 focus-within:ring-emerald-600/15 transition-all">
+              <div className="fh-search relative rounded-full bg-white border border-emerald-700/25 hover:border-emerald-600 focus-within:border-emerald-700 focus-within:ring-4 focus-within:ring-emerald-600/15 transition-all">
                 <Search className="w-5 h-5 absolute right-4 top-3.5 text-emerald-700 pointer-events-none" />
                 <input
                   type="text"
@@ -621,7 +646,8 @@ export const FamilyExplorerView: React.FC<FamilyExplorerViewProps> = ({
             {privacyModeEnabled && !isFamilyMember && (
               <div className="pt-1 space-y-3 px-2">
                 {!isFamilyMember && (
-                  <div className="max-w-xl mx-auto bg-white/85 backdrop-blur-xs border border-amber-200/80 rounded-2xl px-4 py-3 shadow-2xs text-center">
+                  <div className="fh-note max-w-xl mx-auto rounded-2xl px-3 sm:px-4 py-3 flex items-start gap-2.5 text-right">
+                    <Info aria-hidden className="fh-note-icon w-5 h-5 sm:w-6 sm:h-6 flex-shrink-0 mt-0.5" />
                     <p className="text-xs sm:text-sm text-slate-700 leading-relaxed font-medium">
                       <span className="font-bold text-amber-900">لأفراد عائلة الفردان:</span>{' '}
                       لإظهار كافة التفاصيل (الأمهات، الزوجات، والبنات)، اضغط على زر &quot;أنا من العائلة 🔒&quot; في أعلى الصفحة وأدخل الرمز السري. (للحصول على الرمز السري يُرجى التواصل عبر الواتساب في{' '}
@@ -639,6 +665,15 @@ export const FamilyExplorerView: React.FC<FamilyExplorerViewProps> = ({
 
               </div>
             )}
+
+            </div>
+          </div>
+          <img aria-hidden src="/home/waves-light.svg" alt="" className="fh-waves fh-only-light" />
+          <img aria-hidden src="/home/waves-dark.svg" alt="" className="fh-waves fh-only-dark" />
+        </section>
+
+        <div className="relative pt-2 px-3 sm:px-4 text-center z-20">
+          <div className="max-w-2xl mx-auto space-y-4">
 
             {/* «آخر التحديثات»: دورة بين الأخبار وآخر الصور والذكرى السنوية للراحلين */}
             <div className="pt-0">

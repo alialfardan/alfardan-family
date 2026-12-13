@@ -309,3 +309,110 @@ select,
   user-select: text;
   -webkit-touch-callout: default;
 }
+
+/* ===== الرئيسية — التصميم النهائي المعتمد (HOME-FINAL-01) =====
+   المشهد البحريني (الأصول الأصلية في public/home/) خلف القوس الذهبي والموجات (docs/home-assets).
+   الألوان من مواصفات التسليم: #FFF8E9 #092C25 #F2B629 #D9AB45 #A9DCD5. كل شيء معزول تحت .fh-home */
+.fh-home {
+  --fh-ivory: #FFF8E9;
+  --fh-sky: #B6DEF0;
+  --fh-gold: #F2B629;
+  --fh-gold-2: #D9AB45;
+  --fh-ink: #092C25;
+  --fh-scene-top: 0px;
+  background: var(--fh-ivory);
+}
+html.dark .fh-home {
+  --fh-ivory: #092C25;
+  --fh-sky: #0A261F;
+  --fh-ink: #F1EDE4;
+}
+.fh-only-dark { display: none !important; }
+html.dark .fh-home .fh-only-dark { display: block !important; }
+html.dark .fh-home .fh-only-light { display: none !important; }
+
+.fh-hero { isolation: isolate; overflow: hidden; }
+.fh-hero-sky {
+  position: absolute; inset: 0; z-index: -3;
+  background: linear-gradient(180deg, var(--fh-sky) 0%, var(--fh-sky) 35%, var(--fh-ivory) 100%);
+}
+.fh-hero-scene {
+  position: absolute; left: 0; right: 0; top: var(--fh-scene-top); z-index: -2; pointer-events: none;
+  -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 14%, #000 82%, transparent 100%);
+          mask-image: linear-gradient(180deg, transparent 0%, #000 14%, #000 82%, transparent 100%);
+}
+.fh-hero-scene img { display: block; width: 100%; height: auto; }
+.fh-hero-pad { padding-bottom: 76px; }
+.fh-waves {
+  position: absolute; left: 0; right: 0; bottom: -1px; width: 100%; height: 64px; z-index: -1;
+  pointer-events: none;
+}
+@media (min-width: 640px) {
+  .fh-hero-pad { padding-bottom: 110px; }
+  .fh-waves { height: 110px; }
+}
+
+/* القوس الذهبي خلف الشعار والعنوان والنص الحي */
+.fh-arch-wrap { max-width: 920px; }
+.fh-arch {
+  position: absolute; left: 0; top: 0; width: 100%; height: 100%; z-index: -1;
+  pointer-events: none; user-select: none;
+}
+.fh-arch-content { padding: 30px 6% 22px; }
+@media (min-width: 640px) { .fh-arch-content { padding: 44px 12% 30px; } }
+
+.fh-logo {
+  background: linear-gradient(135deg, #F2B629, #FFF5D9 45%, #D9AB45);
+  box-shadow: 0 12px 28px -12px rgb(120 80 10 / 0.55), 0 0 0 5px rgb(255 248 233 / 0.85);
+}
+html.dark .fh-logo { box-shadow: 0 12px 30px -10px rgb(0 0 0 / 0.75), 0 0 0 5px rgb(9 44 37 / 0.9); }
+.fh-title { filter: drop-shadow(0 2px 3px rgb(80 50 5 / 0.25)); }
+html.dark .fh-title { filter: drop-shadow(0 2px 5px rgb(0 0 0 / 0.6)); }
+.fh-place { color: #065f46; }
+html.dark .fh-place { color: #F2B629; }
+.fh-tagline { color: #1f2d28; }
+.fh-tagline strong { color: var(--fh-ink); }
+html.dark .fh-tagline { color: #e7efe9; }
+.fh-chip {
+  display: inline-flex; align-items: center; gap: 0.45rem;
+  min-height: 40px; padding: 0.4rem 1.1rem; border-radius: 9999px;
+  font-size: 0.85rem; font-weight: 800; font-family: 'Alexandria', sans-serif; color: var(--fh-ink);
+  background: #FFFDF7; border: 1.5px solid var(--fh-gold-2);
+  box-shadow: 0 6px 14px -8px rgb(120 80 10 / 0.45);
+}
+.fh-chip svg { color: #b7791f; }
+html.dark .fh-chip { background: rgb(9 44 37 / 0.85); border-color: var(--fh-gold-2); color: #F1EDE4; }
+html.dark .fh-chip svg { color: var(--fh-gold); }
+@media (min-width: 640px) { .fh-chip { font-size: 1rem; min-height: 46px; padding: 0.5rem 1.4rem; } }
+
+.fh-search { box-shadow: 0 10px 24px -14px rgb(6 78 59 / 0.45); }
+.fh-search input { border-radius: 9999px; }
+html.dark .fh-home .fh-search { background: rgb(9 44 37 / 0.92); border-color: rgb(217 171 69 / 0.5); }
+
+.fh-note {
+  background: rgb(255 253 247 / 0.94);
+  border: 1px solid rgb(217 171 69 / 0.55);
+  box-shadow: 0 8px 20px -16px rgb(120 80 10 / 0.6);
+}
+.fh-note-icon { color: #D9AB45; }
+html.dark .fh-home .fh-note { background: rgb(9 44 37 / 0.9); border-color: rgb(217 171 69 / 0.45); }
+@media (max-width: 639px) {
+  .fh-home { --fh-scene-top: 24px; }
+  .fh-arch-wrap { max-width: 94%; }
+  .fh-arch-content { padding: 26px 5% 20px; }
+  .fh-tagline { font-size: 11.5px; }
+  .fh-chip { font-size: 12px; min-height: 36px; padding: 0.3rem 0.75rem; gap: 0.35rem; }
+  .fh-place img { width: 28px; }
+}
+@media (max-width: 379px) {
+  .fh-arch-wrap { max-width: 97%; }
+  .fh-arch-content { padding: 24px 3% 18px; }
+  .fh-tagline { font-size: 10.5px; padding-left: 0; padding-right: 0; }
+  .fh-chip { font-size: 11px; padding: 0.3rem 0.6rem; }
+}
+.fh-title { margin-bottom: -4%; }
+@media (min-width: 640px) and (max-width: 1023px) {
+  .fh-arch-wrap { max-width: 80%; }
+  .fh-arch-content { padding: 40px 8% 26px; }
+  .fh-chip { font-size: 0.85rem; min-height: 44px; padding: 0.4rem 0.9rem; }
+}

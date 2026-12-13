@@ -265,7 +265,6 @@ html.dark input, html.dark textarea, html.dark select { color: #e6efe9; }
 :where(html.dark) .to-rose-50\/50{--tw-gradient-to:rgba(44,21,25,0.50)}
 :where(html.dark) .to-slate-100\/70{--tw-gradient-to:rgba(24,48,40,0.70)}
 :where(html.dark) .to-white{--tw-gradient-to:#0f1f19}
-:where(html.dark) .via-\[\#f4f6f1\]{--tw-gradient-via:#0b1813}
 :where(html.dark) .via-amber-100\/60{--tw-gradient-via:rgba(58,46,18,0.60)}
 :where(html.dark) .via-emerald-50\/20{--tw-gradient-via:rgba(15,46,34,0.20)}
 :where(html.dark) .via-emerald-50\/40{--tw-gradient-via:rgba(15,46,34,0.40)}
