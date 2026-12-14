@@ -107,8 +107,8 @@ import { setModeratorPending, clearModeratorOverlay } from './firebase/peopleTre
 const ModerationCenter = React.lazy(() => import('./components/ModerationCenter'));
 const MemoriesView = React.lazy(() => import('./components/MemoriesView'));
 const KhatmaView = React.lazy(() => import('./khatma/KhatmaView'));
-const KhatmaListView = React.lazy(() => import('./khatma/KhatmaListView'));
 import { isKhatmaListPath, parseKhatmaPath } from './khatma/nav';
+const COLLECTIVE_ID = 'collective';
 import { isMemoryPhoto } from './utils/memories';
 
 export default function App() {
@@ -3333,19 +3333,16 @@ export default function App() {
           onClose={() => setShowModWelcome(false)}
         />
       )}
-      {khatmaList && !khatmaId && (
-        <React.Suspense fallback={<div className={`${OVERLAY_CLASS} ${PAGE_CLASS} fixed inset-0 z-[90]`} />}>
-          <KhatmaListView registry={registry} canManage={!!adminRole} isPrivacyRestricted={isPrivacyRestricted} onClose={closeKhatmaList} />
-        </React.Suspense>
-      )}
-      {khatmaId && (
+      {/* الختمة القرآنية الجماعية: /k، والروابط الفردية القديمة /k/<id> تفتحها مع سياق الإهداء (V3) */}
+      {(khatmaList || khatmaId) && (
         <React.Suspense fallback={<div className={`${OVERLAY_CLASS} ${PAGE_CLASS} fixed inset-0 z-[90]`} />}>
           <KhatmaView
-            id={khatmaId}
+            id={COLLECTIVE_ID}
+            dedicationFrom={khatmaId}
             registry={registry}
             canManage={!!adminRole}
             isPrivacyRestricted={isPrivacyRestricted}
-            onClose={closeKhatma}
+            onClose={khatmaId ? closeKhatma : closeKhatmaList}
           />
         </React.Suspense>
       )}

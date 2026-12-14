@@ -16,16 +16,23 @@ import { getSilhouetteDataUri } from '../components/MemberAvatar';
 import { BackButton, HeritageAlert, HeritageBanner, HeritageButton, HeritageCard, HeritageInput, HeritageModal, HeritageSearch, HeritageTabs, OVERLAY_CLASS, PAGE_CLASS } from '../design-system';
 import { auth } from '../firebase/config';
 import { isLazyGraveUrl, loadGravePhoto } from '../firebase/gravePhotoStore';
-import { buildKhatmaShareText, khatmaPercent } from './share';
+import { COLLECTIVE_CALL, COLLECTIVE_DEDICATION, COLLECTIVE_INVITE, COLLECTIVE_TITLE, buildCollectiveShareText, buildKhatmaShareText, khatmaPercent } from './share';
+import { normalizeArabic } from './search';
+import { AdminArchivePanel } from './KhatmaListView';
 import { SURAHS, TOTAL_PAGES } from './quranData';
-import { countSegs, donePages, doneJuz, groupState, pagesOfSegs, segsOfHizb, segsOfJuz, segsOfPage, segsOfSurah, type SegMark } from './segments';
+import { SEG_COUNT, countSegs, donePages, doneJuz, groupState, pagesOfSegs, segsOfHizb, segsOfJuz, segsOfPage, segsOfSurah, type SegMark } from './segments';
 import { describeSegs, pagesWord, spanLabel, timeLeft } from './describe';
 import {
   KhatmaError,
   MAX_RESERVE_PAGES,
   RESERVE_MS,
   WARN_BEFORE_MS,
+  COLLECTIVE_ID,
+  ONES,
   activeReservations,
+  countReadSegs,
+  dedicationOf,
+  startCollectiveKhatma,
   adminReleaseReservation,
   adminVerifyKhatma,
   cancelReservation,
@@ -47,6 +54,8 @@ import { STATE_SHORT, StateIcon, StatusBadge, TILE_TONE } from './ui/StatusBadge
 
 interface Props {
   id: string;
+  /** رابط قديم /k/<id>: يُعرض سياق الإهداء لصاحبه، والقراءة في الختمة الجماعية */
+  dedicationFrom?: string | null;
   registry: FamilyTreeProcessed;
   canManage: boolean;
   isPrivacyRestricted: boolean;
@@ -78,16 +87,62 @@ function useGraveSrc(url?: string | null): string | null {
 
 const fmtDate = (ms?: number | null) => (ms ? formatHijriAr(new Date(ms).toISOString().slice(0, 10)) || '' : '');
 
+// ===== مشاركة الختمة الجماعية العامة (نص ورابط /k) =====
+const CollectiveShareModal: React.FC<{ text: string; onClose: () => void }> = ({ text, onClose }) => {
+  const [copied, setCopied] = useState(false);
+  const share = async () => {
+    try {
+      if (navigator.share) {
+        await navigator.share({ text });
+        return;
+      }
+    } catch {
+      return;
+    }
+    window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
+  };
+  return (
+    <HeritageModal open size="sm" icon={Share2} title="مشاركة الختمة الجماعية" onClose={onClose}>
+      <div className="space-y-3">
+        <pre className="whitespace-pre-wrap font-['Readex_Pro',sans-serif] text-base text-slate-800 bg-slate-50 border border-slate-200 rounded-2xl p-3 leading-relaxed">{text}</pre>
+        <HeritageButton size="lg" block onClick={share}>
+          <Share2 className="w-5 h-5" />
+          مشاركة في واتساب
+        </HeritageButton>
+        <HeritageButton
+          variant="secondary"
+          block
+          onClick={async () => {
+            try {
+              await navigator.clipboard.writeText(text);
+              setCopied(true);
+            } catch {
+              /* تجاهل */
+            }
+          }}
+        >
+          {copied ? 'نُسخ النص' : 'نسخ النص والرابط'}
+        </HeritageButton>
+      </div>
+    </HeritageModal>
+  );
+};
+
 // ===== الصفحة =====
-const KhatmaView: React.FC<Props> = ({ id, registry, canManage, isPrivacyRestricted, onClose }) => {
+const KhatmaView: React.FC<Props> = ({ id, dedicationFrom, registry, canManage, isPrivacyRestricted, onClose }) => {
+  const collective = id === COLLECTIVE_ID;
   const [k, setK] = useState<Khatma | null | undefined>(undefined);
   const [loadError, setLoadError] = useState(false);
   const [tab, setTab] = useState<Tab>('surah');
   const [more, setMore] = useState(false);
   const [choice, setChoice] = useState<Choice | null>(null);
   const [juzOpen, setJuzOpen] = useState<number | null>(null);
-  const [reader, setReader] = useState<{ rid: string | null; segs: number[]; title: string; t?: number | null } | null>(null);
-  const [finishFor, setFinishFor] = useState<{ rid: string; segs: number[]; title: string } | null>(null);
+  const [reader, setReader] = useState<{ rid: string | null; segs: number[]; title: string; t?: number | null; round?: number } | null>(null);
+  const [finishFor, setFinishFor] = useState<{ rid: string; segs: number[]; title: string; round?: number } | null>(null);
+  // اكتمال حقيقي من مستندات المقاطع (لا من الملخص): null = قيد التحقق
+  const [truthDone, setTruthDone] = useState<boolean | null>(null);
+  const [dedication, setDedication] = useState<{ personKey: string; name: string; female: boolean } | null>(null);
+  const [publicShare, setPublicShare] = useState(false);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ text: string; kind: 'ok' | 'err' } | null>(null);
   const [justDone, setJustDone] = useState(false);
@@ -100,6 +155,27 @@ const KhatmaView: React.FC<Props> = ({ id, registry, canManage, isPrivacyRestric
 
   useEffect(() => onAuthStateChanged(auth, (u) => setMe(u?.uid || null)), []);
   useEffect(() => subscribeKhatma(id, (x) => setK(x), () => setLoadError(true)), [id]);
+  useEffect(() => {
+    if (!dedicationFrom) return;
+    let alive = true;
+    void dedicationOf(dedicationFrom).then((d) => alive && setDedication(d));
+    return () => {
+      alive = false;
+    };
+  }, [dedicationFrom]);
+  // الاكتمال يُعتمد من الحقيقة: عدّ المقاطع المقروءة فعلاً على الخادم
+  const claimsDone = !!k && (k.status === 'done' || k.sg === ONES);
+  useEffect(() => {
+    if (!k || !claimsDone) return setTruthDone(null);
+    let alive = true;
+    setTruthDone(null);
+    countReadSegs(k.id, k.round)
+      .then((n) => alive && setTruthDone(n >= SEG_COUNT))
+      .catch(() => alive && setTruthDone(null));
+    return () => {
+      alive = false;
+    };
+  }, [k?.id, k?.round, claimsDone]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 60_000);
     return () => clearInterval(t);
@@ -170,7 +246,7 @@ const KhatmaView: React.FC<Props> = ({ id, registry, canManage, isPrivacyRestric
       const r = await reserveSegs(k.id, segs);
       setChoice(null);
       setJuzOpen(null);
-      setReader({ rid: r.rid, segs: r.segs, title: describeSegs(r.segs), t: Date.now() });
+      setReader({ rid: r.rid, segs: r.segs, title: describeSegs(r.segs), t: Date.now(), round: k.round });
     } catch (e) {
       fail(e);
     } finally {
@@ -178,11 +254,11 @@ const KhatmaView: React.FC<Props> = ({ id, registry, canManage, isPrivacyRestric
     }
   };
 
-  const complete = async (rid: string, onlySegs?: number[]) => {
+  const complete = async (rid: string, onlySegs?: number[], round?: number) => {
     if (!k) return;
     setBusy(true);
     try {
-      const r = await completeReservation(k.id, rid, onlySegs);
+      const r = await completeReservation(k.id, rid, onlySegs, round);
       setReader(null);
       setFinishFor(null);
       if (r.finished) setJustDone(true);
@@ -239,6 +315,17 @@ const KhatmaView: React.FC<Props> = ({ id, registry, canManage, isPrivacyRestric
     return SURAHS.map((s, i) => ({ n: i + 1, name: s[0] })).filter((s) => !q || norm(s.name).includes(q) || String(s.n) === q);
   }, [surahQ]);
 
+  // البحث داخل الختمة: الجزء والصفحة إلى جانب السور (بحث عربي متسامح)
+  const quickHits = useMemo(() => {
+    const q = normalizeArabic(surahQ).replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)));
+    const out: Array<{ label: string; go: () => void }> = [];
+    const juz = q.match(/^(?:ال)?جزء\s*(\d{1,2})$/);
+    if (juz && +juz[1] >= 1 && +juz[1] <= 30) out.push({ label: `الجزء ${+juz[1]}`, go: () => setJuzOpen(+juz[1]) });
+    const pg = q.match(/^(?:ال)?(?:صفحه|ص)\s*(\d{1,3})$/);
+    if (pg && +pg[1] >= 1 && +pg[1] <= TOTAL_PAGES) out.push({ label: `الصفحة ${+pg[1]}`, go: () => setChoice({ title: spanLabel(+pg[1], +pg[1]), segs: segsOfPage(+pg[1]) }) });
+    return out;
+  }, [surahQ]);
+
   // ===== الغلاف =====
   const shell = (body: React.ReactNode) => (
     <div className={`${OVERLAY_CLASS} ${PAGE_CLASS} fixed inset-0 z-[90] overflow-y-auto overscroll-contain khatma-page`} dir="rtl">
@@ -246,8 +333,8 @@ const KhatmaView: React.FC<Props> = ({ id, registry, canManage, isPrivacyRestric
         <div className="max-w-3xl mx-auto flex items-center gap-2 px-3 py-2">
           <BackButton label="موقع العائلة" onClick={onClose} />
           <div className="flex-1" />
-          {k && (
-            <HeritageButton variant="gold" size="sm" onClick={() => cardInfo && setShareOpen(true)}>
+          {(k || collective) && (
+            <HeritageButton variant="gold" size="sm" onClick={() => (collective ? setPublicShare(true) : cardInfo && setShareOpen(true))}>
               <Share2 className="w-4 h-4" />
               مشاركة
             </HeritageButton>
@@ -258,14 +345,65 @@ const KhatmaView: React.FC<Props> = ({ id, registry, canManage, isPrivacyRestric
     </div>
   );
 
+  // رأس الختمة الجماعية: العنوان والإهداء ورقم الختمة وتاريخ بدايتها
+  const collectiveBanner = (kk: Khatma | null) => (
+    <HeritageBanner className="p-4 sm:p-6">
+      <div className="space-y-3 text-center">
+        <div className="flex justify-center">
+          <MushafIcon className="w-14 h-14" />
+        </div>
+        <h1 className="font-['Alexandria',sans-serif] font-bold text-white text-2xl sm:text-3xl leading-snug">{COLLECTIVE_TITLE}</h1>
+        <p className="font-['Amiri',serif] text-amber-200 text-lg sm:text-xl leading-relaxed">{COLLECTIVE_DEDICATION}</p>
+        <p className="text-emerald-50 text-base leading-relaxed">{COLLECTIVE_INVITE}</p>
+        <p className="text-amber-100 text-base font-bold leading-relaxed">{COLLECTIVE_CALL}</p>
+        {dedication && (
+          <p className="rounded-2xl bg-white/10 border border-white/15 px-3 py-2 text-sm text-emerald-50">
+            وصلتَ من رابط إهداء لروح {dedication.female ? 'المرحومة' : 'المرحوم'} {dedication.name}. قراءتك تُسجَّل في الختمة الجماعية إهداءً لروح{dedication.female ? 'ها' : 'ه'} وأرواح جميع المؤمنين.
+          </p>
+        )}
+        {kk && (
+          <div className="flex flex-wrap items-center justify-center gap-2 text-sm">
+            <span className="rounded-full bg-white/10 border border-amber-300/40 px-3 py-1 font-bold text-amber-200">الختمة رقم {kk.round}</span>
+            {kk.roundStartedAt ? <span className="rounded-full bg-white/10 border border-white/15 px-3 py-1 text-emerald-50">بدأت {fmtDate(kk.roundStartedAt)}</span> : null}
+          </div>
+        )}
+      </div>
+    </HeritageBanner>
+  );
+
   if (loadError) return shell(<HeritageCard className="p-6 text-center text-base">تعذّر فتح الختمة الآن. تأكد من الاتصال بالإنترنت ثم أعد فتح الرابط.</HeritageCard>);
   if (k === undefined) return shell(<HeritageCard className="p-10 text-center text-base animate-pulse">جارٍ فتح الختمة…</HeritageCard>);
+  if (k === null && collective)
+    return (
+      <>
+        {shell(
+          <>
+            {collectiveBanner(null)}
+            {msg && <HeritageAlert tone={msg.kind === 'ok' ? 'info' : 'gold'} className="text-base font-bold">{msg.text}</HeritageAlert>}
+            <HeritageCard className="p-6 text-center space-y-3">
+              <p className="font-['Alexandria',sans-serif] font-bold text-slate-900 text-lg">لم تبدأ الختمة الجماعية بعد</p>
+              <p className="text-base text-slate-700">يبدؤها المشرف قريباً بإذن الله. شاركوا الرابط مع الأهل ليكونوا أول المشاركين.</p>
+              {canManage && (
+                <HeritageButton size="lg" block disabled={busy} onClick={() => adminAction(() => startCollectiveKhatma(), 'بدأت الختمة الجماعية الأولى.', 'بدء الختمة القرآنية الجماعية الأولى الآن؟')}>
+                  <MushafIcon className="w-5 h-5" />
+                  بدء الختمة الجماعية
+                </HeritageButton>
+              )}
+            </HeritageCard>
+            {canManage && <AdminArchivePanel registry={registry} />}
+          </>
+        )}
+        {publicShare && <CollectiveShareModal text={buildCollectiveShareText(null)} onClose={() => setPublicShare(false)} />}
+      </>
+    );
   if (k === null) return shell(<HeritageCard className="p-6 text-center text-base">لم نجد هذه الختمة. ربما تغيّر الرابط؛ اطلب الرابط الصحيح ممن أرسله إليك.</HeritageCard>);
 
-  const done = k.status === 'done';
+  // مكتملة فعلاً فقط إذا أكدتها مستندات المقاطع على الخادم
+  const done = k.status === 'done' && truthDone === true;
+  const doneUnverified = claimsDone && truthDone === false;
   const closed = k.status === 'closed';
   const legacy = k.v !== 2;
-  const canPick = !done && !closed && !legacy;
+  const canPick = k.status === 'open' && !legacy && !(claimsDone && truthDone !== false);
   const choiceCount = choice ? countSegs(marks, choice.segs) : null;
   const choiceFreeSegs = choice ? choice.segs.filter((i) => marks[i] === 'free') : [];
   const choicePages = choice ? pagesOfSegs(choice.segs).length : 0;
@@ -275,7 +413,8 @@ const KhatmaView: React.FC<Props> = ({ id, registry, canManage, isPrivacyRestric
     <>
       {shell(
         <>
-          {/* ===== رأس البطاقة (التصميم المعتمد) ===== */}
+          {/* ===== رأس البطاقة (التصميم المعتمد): الجماعية أو المتوفى (أرشيف) ===== */}
+          {collective ? collectiveBanner(k) : (
           <HeritageBanner className="p-4 sm:p-6">
             <div className="space-y-3">
               <p className="font-['Amiri',serif] text-amber-200 text-lg text-center">ختمة القرآن الكريم لروح</p>
@@ -313,6 +452,7 @@ const KhatmaView: React.FC<Props> = ({ id, registry, canManage, isPrivacyRestric
               ) : null}
             </div>
           </HeritageBanner>
+          )}
 
           {msg && (
             <HeritageAlert tone={msg.kind === 'ok' ? 'info' : 'gold'} className="text-base font-bold">
@@ -345,8 +485,29 @@ const KhatmaView: React.FC<Props> = ({ id, registry, canManage, isPrivacyRestric
               <p className="font-['Amiri',serif] text-slate-800 text-lg sm:text-xl leading-[2.1]">
                 «اللَّهُمَّ صَلِّ عَلَى مُحَمَّدٍ وَآلِ مُحَمَّدٍ، وَاجْعَلْ ثَوَابَ مَا قَرَأْنَاهُ مِنْ كِتَابِكَ هَدِيَّةً وَاصِلَةً إِلَى رُوحِ {honor} {person?.name || fullName.split(' ')[0]}، اللَّهُمَّ اغْفِرْ {female ? 'لَهَا وَارْحَمْهَا' : 'لَهُ وَارْحَمْهُ'}، وَنَوِّرْ {female ? 'قَبْرَهَا' : 'قَبْرَهُ'}، وَاجْعَلْهُ رَوْضَةً مِنْ رِيَاضِ الْجَنَّةِ، وَاحْشُرْ{female ? 'هَا' : 'هُ'} مَعَ مُحَمَّدٍ وَآلِ مُحَمَّدٍ الطَّيِّبِينَ الطَّاهِرِينَ»
               </p>
-              <p className="text-sm text-slate-600">عدد الختمات المكتملة لروح{female ? 'ها' : 'ه'}: {k.doneCount}</p>
+              {collective ? (
+                <>
+                  <p className="text-base font-bold text-emerald-900">شكراً لكل من شارك في هذه الختمة، تقبّل الله منكم ورحم موتانا وموتاكم.</p>
+                  <p className="text-sm text-slate-600">الختمات المكتملة: {k.doneCount}</p>
+                  <HeritageAlert tone="info" className="text-base text-right">بانتظار بدء الختمة الجماعية التالية. يبدؤها المشرف قريباً بإذن الله.</HeritageAlert>
+                  {canManage && (
+                    <HeritageButton size="lg" block disabled={busy} onClick={() => adminAction(() => startCollectiveKhatma(), 'بدأت ختمة جماعية جديدة بالرابط نفسه، والسابقة محفوظة في السجل.', 'بدء ختمة جماعية جديدة من الصفر؟ الختمة المكتملة تبقى في السجل.')}>
+                      <RotateCcw className="w-5 h-5" />
+                      بدء ختمة جديدة
+                    </HeritageButton>
+                  )}
+                </>
+              ) : (
+                <p className="text-sm text-slate-600">عدد الختمات المكتملة لروح{female ? 'ها' : 'ه'}: {k.doneCount}</p>
+              )}
             </HeritageCard>
+          )}
+
+          {claimsDone && truthDone === null && <HeritageCard className="p-5 text-center text-base animate-pulse">جارٍ التحقق من اكتمال القراءة…</HeritageCard>}
+          {doneUnverified && (
+            <HeritageAlert tone="gold" className="text-base">
+              {canManage ? 'يظهر الاكتمال في الملخص، لكن القراءات المسجلة لم تكتمل بعد. اضغط «مطابقة التقدّم مع القراءات» في الإدارة.' : 'نتحقق من اكتمال هذه الختمة الآن. حاول بعد قليل.'}
+            </HeritageAlert>
           )}
 
           {closed && !canManage && <HeritageAlert tone="gold" className="text-base">أوقف المشرف المشاركة في هذه الختمة مؤقتاً.</HeritageAlert>}
@@ -365,8 +526,13 @@ const KhatmaView: React.FC<Props> = ({ id, registry, canManage, isPrivacyRestric
             </div>
             <p className="text-sm text-slate-600">
               {k.readers} مشاركة قراءة · {doneJuz(k.sg)} من 30 جزءاً مكتملة{reservedPages ? ` · ${pagesWord(reservedPages)} محجوزة الآن` : ''}
-              {k.round > 1 ? ` · الختمة رقم ${k.round}` : ''}
+              {k.round > 1 && !collective ? ` · الختمة رقم ${k.round}` : ''}
             </p>
+            {collective && (
+              <p className="text-sm text-slate-600">
+                متبقٍ {pagesWord(TOTAL_PAGES - read)} · الختمات المكتملة {k.doneCount} · مجموع المشاركات في كل الختمات {k.readers + k.hist.filter((h) => h.round !== k.round).reduce((a, h) => a + h.readers, 0)}
+              </p>
+            )}
           </HeritageCard>
 
           {/* ===== قراءتي ===== */}
@@ -391,11 +557,11 @@ const KhatmaView: React.FC<Props> = ({ id, registry, canManage, isPrivacyRestric
                     {left < WARN_BEFORE_MS && (
                       <HeritageAlert tone="gold">ينتهي حجزك بعد {timeLeft(left)}. أتمّ القراءة أو سجّل ما قرأته.</HeritageAlert>
                     )}
-                    <HeritageButton size="lg" block onClick={() => setReader({ rid, segs, title, t: r.t })}>
+                    <HeritageButton size="lg" block onClick={() => setReader({ rid, segs, title, t: r.t, round: k.round })}>
                       <BookOpen className="w-5 h-5" />
                       {pos > 0 ? 'تابع القراءة من حيث توقفت' : 'افتح المصحف واقرأ'}
                     </HeritageButton>
-                    <HeritageButton variant="gold" size="lg" block disabled={busy} onClick={() => setFinishFor({ rid, segs, title })}>
+                    <HeritageButton variant="gold" size="lg" block disabled={busy} onClick={() => setFinishFor({ rid, segs, title, round: k.round })}>
                       <Check className="w-5 h-5" />
                       أتممتُ القراءة
                     </HeritageButton>
@@ -501,7 +667,16 @@ const KhatmaView: React.FC<Props> = ({ id, registry, canManage, isPrivacyRestric
 
                   {tab === 'surah' && (
                     <div className="space-y-2">
-                      <HeritageSearch value={surahQ} onChange={(e) => setSurahQ(e.target.value)} placeholder="اكتب اسم السورة" aria-label="البحث عن سورة" />
+                      <HeritageSearch value={surahQ} onChange={(e) => setSurahQ(e.target.value)} placeholder="ابحث عن سورة أو «جزء 5» أو «صفحة 100»" aria-label="البحث عن سورة أو جزء أو صفحة" />
+                      {quickHits.length > 0 && (
+                        <div className="flex flex-wrap gap-2">
+                          {quickHits.map((h) => (
+                            <HeritageButton key={h.label} variant="secondary" onClick={h.go}>
+                              {h.label}
+                            </HeritageButton>
+                          ))}
+                        </div>
+                      )}
                       <div className="max-h-[340px] overflow-y-auto overscroll-contain divide-y divide-slate-100 rounded-2xl border border-slate-200">
                         {surahList.map((s) => {
                           const segs = segsOfSurah(s.n);
@@ -608,7 +783,7 @@ const KhatmaView: React.FC<Props> = ({ id, registry, canManage, isPrivacyRestric
                   </button>
                 )}
                 {done ? (
-                  <button type="button" disabled={busy} onClick={() => adminAction(() => startNewRound(k.id), 'بدأت ختمة جديدة بالرابط نفسه، والسابقة محفوظة في السجل.', 'بدء ختمة جديدة بالرابط نفسه؟ الختمة المكتملة تبقى في السجل.')} className="hds-btn hds-btn--primary disabled:opacity-60">
+                  <button type="button" disabled={busy} onClick={() => adminAction(() => (collective ? startCollectiveKhatma() : startNewRound(k.id)), 'بدأت ختمة جديدة بالرابط نفسه، والسابقة محفوظة في السجل.', 'بدء ختمة جديدة بالرابط نفسه؟ الختمة المكتملة تبقى في السجل.')} className="hds-btn hds-btn--primary disabled:opacity-60">
                     <RotateCcw className="w-4 h-4" />
                     بدء ختمة جديدة
                   </button>
@@ -680,6 +855,8 @@ const KhatmaView: React.FC<Props> = ({ id, registry, canManage, isPrivacyRestric
             </HeritageCard>
           )}
 
+          {canManage && collective && <AdminArchivePanel registry={registry} />}
+
           <p className="text-center text-xs text-slate-500 leading-relaxed">
             صفحات المصحف: مصحف المدينة المنورة برواية حفص عن عاصم، من مشروع quran.com-images عبر Quran-Images (رخصة MIT).
           </p>
@@ -720,7 +897,7 @@ const KhatmaView: React.FC<Props> = ({ id, registry, canManage, isPrivacyRestric
           title={finishFor.title}
           segs={finishFor.segs}
           busy={busy}
-          onComplete={(only) => complete(finishFor.rid, only)}
+          onComplete={(only) => complete(finishFor.rid, only, finishFor.round)}
           onCancelReservation={() => cancel(finishFor.rid)}
           onClose={() => setFinishFor(null)}
         />
@@ -738,6 +915,8 @@ const KhatmaView: React.FC<Props> = ({ id, registry, canManage, isPrivacyRestric
         />
       )}
 
+      {publicShare && <CollectiveShareModal text={buildCollectiveShareText(k)} onClose={() => setPublicShare(false)} />}
+
       {reader && (
         <Reader
           khatmaId={k.id}
@@ -747,7 +926,7 @@ const KhatmaView: React.FC<Props> = ({ id, registry, canManage, isPrivacyRestric
           reservedAt={reader.t}
           busy={busy}
           onClose={() => setReader(null)}
-          onFinish={reader.rid ? () => setFinishFor({ rid: reader.rid!, segs: reader.segs, title: reader.title }) : undefined}
+          onFinish={reader.rid ? () => setFinishFor({ rid: reader.rid!, segs: reader.segs, title: reader.title, round: reader.round }) : undefined}
         />
       )}
     </>
