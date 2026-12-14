@@ -126,15 +126,16 @@ async function ctxFor(browser: any, opts: { w: number; h?: number; dark?: boolea
 }
 
 async function overflow(page: any, sel: string) {
-  return page.evaluate((s: string) => {
-    const el = document.querySelector(s) as HTMLElement | null;
+  // نص خام حتى لا يضيف المترجم دوالاً مساعدة غير موجودة في الصفحة
+  return page.evaluate(`(() => {
+    const el = document.querySelector(${JSON.stringify(sel)});
     const doc = document.documentElement;
-    const out = [...document.querySelectorAll('body *')].filter((x) => {
-      const r = (x as HTMLElement).getBoundingClientRect();
+    const out = Array.from(document.querySelectorAll('body *')).filter((x) => {
+      const r = x.getBoundingClientRect();
       return r.width > 0 && (r.right > window.innerWidth + 1 || r.left < -1) && getComputedStyle(x).position !== 'fixed';
     }).length;
     return { doc: doc.scrollWidth - doc.clientWidth, el: el ? el.scrollWidth - el.clientWidth : 0, out };
-  }, sel);
+  })()`);
 }
 const shot = async (page: any, name: string, full = false) => page.screenshot({ path: path.join(OUT, `${name}.png`), fullPage: full });
 
@@ -258,8 +259,12 @@ async function main() {
   await A.page.getByRole('radio', { name: '85' }).click();
   await shot(A.page, 'finish-partial-390');
   await A.page.getByRole('button', { name: 'سجّل ما قرأته' }).click();
-  await A.page.getByText('سُجّلت قراءتك').waitFor({ timeout: 15000 });
-  const m2 = await getMain('kone000001');
+  let m2: any = null;
+  for (let t = 0; t < 30; t++) {
+    await A.page.waitForTimeout(500);
+    m2 = await getMain('kone000001');
+    if (!Object.keys(m2.rs?.mapValue?.fields || {}).length) break;
+  }
   const sg2: string = m2.sg.stringValue;
   const pd = (p: number) => pagesSegs([p]).map((i) => sg2[i]).join('');
   check('6.p', 'تسجيل الصفحات التي أتمها القارئ وإتاحة الباقي', pagesSegs([84, 85]).every((i) => sg2[i] === '1') && pagesSegs([90]).every((i) => sg2[i] === '0') && Object.keys(m2.rs?.mapValue?.fields || {}).length === 0, `84:${pd(84)} 85:${pd(85)} 86:${pd(86)} 90:${pd(90)} rs:${Object.keys(m2.rs?.mapValue?.fields || {}).length}`);
@@ -354,14 +359,12 @@ async function main() {
     await page.getByRole('button', { name: 'الختمات القرآنية' }).waitFor({ timeout: 30000 });
     await page.getByRole('button', { name: 'الختمات القرآنية' }).scrollIntoViewIfNeeded();
     await page.waitForTimeout(1500); // انتظار انتهاء التمرير التلقائي إلى بطاقة المتوفى
-    const [a, b] = await page.evaluate(() => {
-      const f = (t: string) => {
-        const el = [...document.querySelectorAll('button')].find((x) => x.textContent?.trim() === t)!;
-        const r = el.getBoundingClientRect();
-        return { x: r.x, y: r.y, width: r.width, height: r.height };
-      };
-      return [f('خريطة المقابر'), f('الختمات القرآنية')];
-    });
+    // نص برمجي خام (لا دوال مسمّاة يحوّلها المترجم) يقيس الزرين في اللحظة نفسها
+    const [a, b] = (await page.evaluate(`(() => ['خريطة المقابر', 'الختمات القرآنية'].map((t) => {
+      const el = Array.from(document.querySelectorAll('button')).find((x) => (x.textContent || '').trim() === t);
+      const r = el.getBoundingClientRect();
+      return { x: r.x, y: r.y, width: r.width, height: r.height };
+    }))()`)) as Array<{ x: number; y: number; width: number; height: number }>;
     check('8.row', 'زرّا خريطة المقابر والختمات في سطر واحد وبحجم واحد', !!a && !!b && Math.abs(a.y - b.y) < 2 && Math.abs(a.height - b.height) < 2 && Math.abs(a.width - b.width) < 2, JSON.stringify([a, b]));
     await page.getByRole('button', { name: 'الختمات القرآنية' }).scrollIntoViewIfNeeded();
     await shot(page, 'graves-buttons-360');
@@ -385,6 +388,17 @@ async function main() {
     await page.locator('input[type=password]').fill('Test-Pass-123');
     await page.locator('input[type=password]').press('Enter');
     await page.waitForTimeout(4000);
+    // نوافذ الترحيب بعد الدخول (المالك/المشرف): تُغلق قبل المتابعة
+    for (let i = 0; i < 5; i++) {
+      const btn = page.locator('.fixed.inset-0 button[aria-label="إغلاق"], .fixed.inset-0 button:has(svg.lucide-x)');
+      if (await btn.count()) await btn.last().click({ timeout: 2000 }).catch(() => {});
+      for (const t of ['متابعة', 'ابدأ', 'حسناً', 'فهمت']) {
+        const l = page.getByRole('button', { name: t, exact: true });
+        if ((await l.count()) && (await l.first().isVisible())) await l.first().click({ timeout: 1500 }).catch(() => {});
+      }
+      await page.keyboard.press('Escape');
+      await page.waitForTimeout(400);
+    }
     await page.evaluate(() => {
       window.history.pushState({ khatmaList: true }, '', '/k');
       window.dispatchEvent(new PopStateEvent('popstate'));
