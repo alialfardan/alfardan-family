@@ -30,17 +30,16 @@ export const COLLECTIVE_CALL = 'شاركوا معنا بقراءة جزء أو �
  * «محمد بن جعفر بن عبد الرؤوف بن إبراهيم …» ← «محمد جعفر عبد الرؤوف الفردان» (الأسماء المركّبة تبقى كاملة).
  */
 export function shortFamilyName(full: string): string {
-  const parts = String(full || '')
-    .trim()
+  const parts = String(full || '').trim()
     .split(/\s+(?:بن|بنت|ابن)\s+/)
-    .map((x) => x.trim())
-    .filter((x) => x && !/^(?:ال)?فردان$/.test(x)); // «فردان» في آخر النسب هو اللقب نفسه
+    .map((x) => x.replace(/\s+(?:ال)?فردان$/, '').trim())
+    .filter(Boolean);
   if (!parts.length) return '';
-  const names = parts.slice(0, 3).map((x) => x.replace(/\s+(?:ال)?فردان$/, '').trim()).filter(Boolean);
+  const names = parts.slice(0, 3);
+  // «فردان» آخرَ النسب هو الجد الذي يحمل اللقب نفسه، فلا يتكرر بجانب «الفردان»
+  if (names.length > 1 && parts.length <= 3 && /^(?:ال)?فردان$/.test(names[names.length - 1])) names.pop();
   return `${names.join(' ')} الفردان`;
 }
-
-/** «إهداءً لروح فقيدنا العزيز … وأرواح جميع موتى المؤمنين والمؤمنات.» (بالاسم المختصر) */
 export function dedicationLine(name: string, female: boolean): string {
   return `إهداءً لروح ${female ? 'فقيدتنا العزيزة' : 'فقيدنا العزيز'} ${shortFamilyName(name)} وأرواح جميع موتى المؤمنين والمؤمنات.`;
 }
