@@ -9,6 +9,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { BookOpen, Check, ChevronLeft, ChevronRight, Lock, MapPin, RotateCcw, Share2, Unlock, X } from 'lucide-react';
 import type { FamilyTreeProcessed } from '../types/family';
 import { buildMemorialInfo } from '../utils/memorialInfo';
+import { renderMemorialCard, shareMemorial, type MemorialInfo } from '../utils/memorialShare';
 import { formatGregorianAr, formatHijriAr } from '../utils/hijri';
 import { getSilhouetteDataUri } from '../components/MemberAvatar';
 import { BackButton, HeritageAlert, HeritageBanner, HeritageButton, HeritageCard, HeritageInput, HeritageModal, HeritageSearch, HeritageTabs, OVERLAY_CLASS, PAGE_CLASS } from '../design-system';
@@ -278,18 +279,46 @@ const KhatmaView: React.FC<Props> = ({ id, registry, canManage, isPrivacyRestric
     [k, now, me]
   );
 
+  // ===== بطاقة المشاركة المصوّرة (مثل بطاقة ذكرى الوفاة): الصورة، صورة القبر، الاسم، التاريخ، والتقدّم =====
+  const cardInfo = useMemo<MemorialInfo | null>(() => {
+    if (!k) return null;
+    return {
+      key: k.personKey,
+      fullName,
+      female,
+      deathDate,
+      deathYear,
+      burialPlace,
+      photoUrl: photo,
+      defaultPhotoUrl: getSilhouetteDataUri(female ? 'f' : 'm'),
+      graveUrl: graveFailed ? null : graveSrc
+    };
+  }, [k?.personKey, fullName, female, deathDate, deathYear, burialPlace, photo, graveSrc, graveFailed]);
+  const cardSubtitle = !k ? '' : k.status === 'done' ? `اكتملت الختمة${k.round > 1 ? ` رقم ${k.round}` : ''} بحمد الله` : read ? `قُرئ ${read} من ${TOTAL_PAGES} صفحة` : `${TOTAL_PAGES} صفحة متاحة للقراءة`;
+  const [card, setCard] = useState<{ blob: Blob | null; sig: string } | null>(null);
+  const cardSig = `${cardInfo ? JSON.stringify(cardInfo).length : 0}|${cardSubtitle}|${graveSrc || ''}|${photo || ''}`;
+  const makeCard = useCallback(async (): Promise<Blob | null> => {
+    if (!cardInfo) return null;
+    const blob = await renderMemorialCard(cardInfo, {
+      title: 'ختمة القرآن الكريم',
+      subtitle: cardSubtitle,
+      closing: `شاركونا قراءة القرآن ${female ? 'لروحها' : 'لروحه'} الطاهرة`
+    }).catch(() => null);
+    setCard({ blob, sig: cardSig });
+    return blob;
+  }, [cardInfo, cardSubtitle, female, cardSig]);
+  // تُجهَّز البطاقة مسبقاً حتى تعمل المشاركة من الجوال فور الضغط (المتصفح يرفض المشاركة بعد انتظار طويل)
+  useEffect(() => {
+    if (!cardInfo) return;
+    const t = setTimeout(() => void makeCard(), 1500);
+    return () => clearTimeout(t);
+  }, [cardSig]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const share = async () => {
-    if (!k) return;
-    const text = buildKhatmaShareText(k);
-    try {
-      if (navigator.share) {
-        await navigator.share({ text });
-        return;
-      }
-    } catch {
-      return;
-    }
-    window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
+    if (!k || !cardInfo) return;
+    const text = buildKhatmaShareText({ ...k, name: fullName || k.name, female });
+    const blob = card && card.sig === cardSig ? card.blob : await makeCard();
+    await shareMemorial(cardInfo, blob, text, `ختمة-${k.id}.png`);
   };
 
   const fail = (e: unknown) => {
