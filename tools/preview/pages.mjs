@@ -37,9 +37,8 @@ const PAGES = {
   person: seq(rail('سجل العائلة'), text('الدليل الشامل'), async (p) => {
     // يبحث في الدليل ثم يفتح بطاقة أول نتيجة (لوحة تفاصيل الشخص)
     const inp = p.locator('main input').first();
-    await inp.fill('محمد'); await p.waitForTimeout(1200);
-    const card = p.locator('main h3, main h4').filter({ hasText: 'محمد' }).first();
-    await card.click({ timeout: 8000 }); await p.waitForTimeout(1500);
+    await inp.fill('خالد'); await p.waitForTimeout(1200);
+    await p.locator('main button', { hasText: 'خالد بن فردان' }).first().click({ timeout: 8000 }); await p.waitForTimeout(1500);
   }),
   // صفحات المالك (تتطلب بناء ADMIN_UI=1)
   'admin-home': async () => {},

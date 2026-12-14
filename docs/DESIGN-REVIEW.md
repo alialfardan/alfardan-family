@@ -143,3 +143,11 @@
 
 **الاختبارات:** `tsc` ✅، `vite build` ✅، لا تمرير أفقي ولا أخطاء على 360/390/768/1440/1920 بالوضعين ✅، الاختبار الوظيفي (البحث، رمز العائلة، الأزرار الأربعة، التواصل، الوضع الليلي) مطابق حرفياً لـ `main` ✅.
 **اللقطات:** `docs/heritage-ui-v3/desktop-light-1920.webp`، `desktop-dark-1920.webp`، `mobile-light-390.webp`، `mobile-dark-390.webp`.
+
+### 9. Al Fardan Heritage Design System V1.0 — اعتماد المرجع وتعميم الهوية (14 ديسمبر 2026)
+- الفرع `ai/heritage-design-system-v1` من `0f3bfce` (المرجع الرسمي؛ نسخة احتياطية في `ai/heritage-v3-reference-backup`).
+- الحماية: `design-system/` (الصور الست، حزمة kit-v2، الشعار الأصلي، بصمات SHA256) + `scripts/check-design-assets.mjs`.
+- النظام: `src/design-system/` (tokens.css، components.css، skin.css، 14 مكوّناً React). التوثيق: `docs/DESIGN-SYSTEM.md`.
+- التعميم: كل الصفحات الداخلية (`hds-skin hds-page`) وكل النوافذ (`hds-overlay`، 29 ملفاً)، وترويسات موحّدة في 11 صفحة.
+- الاختبارات: tsc ✅، vite build ✅، الأصول ✅، الرئيسية مطابقة للمرجع بكسلاً ببكسل 10/10 ✅، 200 لقطة (20 صفحة × 5 مقاسات × وضعين) بلا تمرير أفقي ولا أخطاء ✅، الاختبار الوظيفي مطابق للمرجع ✅. لم يُختبر الدخول الفعلي على المحاكي.
+- الحالة: بانتظار مراجعة المالك. لا دمج ولا نشر.
