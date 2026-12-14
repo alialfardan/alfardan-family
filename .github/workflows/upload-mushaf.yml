@@ -32,8 +32,10 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
-          npm install --no-save --silent wrangler@4
+          mkdir -p "$RUNNER_TEMP/wr" && npm install --prefix "$RUNNER_TEMP/wr" --silent wrangler@4
+          export WR="$RUNNER_TEMP/wr/node_modules/.bin/wrangler"
+          "$WR" --version
           cd "$RUNNER_TEMP/out"
-          ls *.webp | xargs -P 8 -I{} sh -c 'for i in 1 2 3; do npx --no-install wrangler r2 object put "alfardan-photos/mushaf/{}" --file "{}" --content-type image/webp --remote >/dev/null 2>&1 && echo ok && exit 0; sleep 3; done; echo "FAIL {}"' > "$RUNNER_TEMP/log.txt" || true
+          ls *.webp | xargs -P 8 -I{} sh -c 'for i in 1 2 3; do "$WR" r2 object put "alfardan-photos/mushaf/{}" --file "{}" --content-type image/webp --remote >/dev/null 2>&1 && echo ok && exit 0; sleep 3; done; echo "FAIL {}"' > "$RUNNER_TEMP/log.txt" || true
           echo "ok=$(grep -c '^ok' $RUNNER_TEMP/log.txt)"
           grep FAIL "$RUNNER_TEMP/log.txt" && exit 1 || echo "كل الصفحات رُفعت"
