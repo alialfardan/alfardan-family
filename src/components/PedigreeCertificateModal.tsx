@@ -389,16 +389,16 @@ export const PedigreeCertificateModal: React.FC<PedigreeCertificateModalProps> =
           <div className="relative border-8 border-double border-amber-700/70 rounded-3xl p-6 sm:p-12 text-center space-y-6 shadow-inner bg-gradient-to-b from-[#fffcf7] via-[#fffbf2] to-[#fff8eb]">
             {/* Watermark / Logo background */}
             <div className="absolute inset-0 flex items-center justify-center opacity-4 pointer-events-none">
-              <img src="/fardan-logo.jpg" alt="" className="w-96 h-96 object-contain" />
+              <img src="/heritage/logo-family.webp" alt="" className="w-96 h-96 object-contain" />
             </div>
 
             {/* Header with Emblem */}
             <div className="flex flex-col items-center space-y-2.5">
               <div className="w-20 h-20 rounded-full border-2 border-amber-600/50 p-1 shadow-md bg-white">
                 <img
-                  src="/fardan-logo.jpg"
+                  src="/heritage/logo-family-sm.webp"
                   alt="شعار عائلة الفردان"
-                  className="w-full h-full object-cover rounded-full"
+                  className="w-full h-full object-contain rounded-full"
                 />
               </div>
 
