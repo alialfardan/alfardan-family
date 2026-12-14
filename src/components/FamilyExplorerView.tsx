@@ -431,7 +431,7 @@ export const FamilyExplorerView: React.FC<FamilyExplorerViewProps> = ({
               <div className="hv3-logo-ring w-32 h-32 sm:w-44 sm:h-44 mx-auto rounded-full p-1.5 bg-gradient-to-tr from-amber-400 via-amber-200 to-amber-500 shadow-2xl transition-transform duration-300 group-hover:scale-105">
                 <div className="hv3-logo-inner w-full h-full rounded-full overflow-hidden bg-white p-1">
                   <img
-                    src="/heritage/logo-alfardan.png"
+                    src="/heritage/logo-family.webp"
                     alt="شعار عائلة الفردان"
                     className="hv3-logo-img w-full h-full object-cover rounded-full"
                   />

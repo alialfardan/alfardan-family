@@ -256,7 +256,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               onClick={() => onTabChange('home')}
             >
               <div className="hv3-brand relative w-10 h-10 sm:w-11 sm:h-11 rounded-2xl overflow-hidden ring-2 ring-amber-500/30 shadow-md flex-shrink-0">
-                <img src="/heritage/logo-alfardan-sm.png" alt="شعار عائلة الفردان" className="w-full h-full object-cover" />
+                <img src="/heritage/logo-family-sm.webp" alt="شعار عائلة الفردان" className="w-full h-full object-cover" />
               </div>
               <div className="min-w-0">
                 <div className="flex items-center gap-1.5 sm:gap-2">
