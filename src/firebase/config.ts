@@ -1,6 +1,6 @@
 import { initializeApp, getApps, getApp } from 'firebase/app';
 import { getAuth } from 'firebase/auth';
-import { getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager, setLogLevel, enableNetwork, connectFirestoreEmulator } from 'firebase/firestore';
+import { getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager, setLogLevel, enableNetwork } from 'firebase/firestore';
 import firebaseAppletConfig from '../../firebase-applet-config.json';
 
 // Completely silence internal Firestore SDK watch-stream backoff logs
@@ -33,13 +33,6 @@ function createFirestoreWithCache() {
 }
 
 export const db = createFirestoreWithCache();
-
-// للمعاينة المحلية فقط: بناء بـ VITE_FS_EMULATOR=1 يتصل بالمحاكي بدل القاعدة الحقيقية (لا أثر له في الموقع المنشور)
-if (import.meta.env.VITE_FS_EMULATOR === '1') {
-  try {
-    connectFirestoreEmulator(db, '127.0.0.1', 8085);
-  } catch {}
-}
 
 // Clear any legacy quota circuit-breaker locks from localStorage/sessionStorage and ensure network is enabled
 try {

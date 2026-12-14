@@ -1,0 +1,40 @@
+name: حارس هوية الفردان (Design Guard)
+
+# فحص مجاني على GitHub Actions: لا أسرار، ولا اتصال بـ Firebase أو Cloudflare، ولا نشر.
+# يعمل عند كل دفع وكل طلب دمج، ويفشل إن تغيّر الشعار أو الأصول المعتمدة أو تنسيقات الرئيسية أو ألوان النظام،
+# أو أُضيفت نافذة أو خطوط أو ألوان خارج Al Fardan Heritage Design System V1.0 (docs/DESIGN-SYSTEM.md).
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  identity:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: الأصول الفنية المعتمدة والأرشيف المرجعي
+        run: node scripts/check-design-assets.mjs
+      - name: قواعد الهوية (الملفات المقفلة، النوافذ، الخطوط، الألوان)
+        run: node scripts/check-design-identity.mjs
+
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: تثبيت الحزم من ملف القفل دون تغييره
+        run: bun install --frozen-lockfile
+      - name: فحص الأنواع
+        run: npx tsc --noEmit
+      - name: فحص البناء (بلا نشر)
+        run: npx vite build --base=/

@@ -41,11 +41,16 @@
    - **امنع اتصال المعاينة بـ Firebase** (مثلاً `context.route(/firestore\.googleapis\.com|identitytoolkit|securetoken/, r => r.abort())`): كل تحميل للموقع يقرأ مئات المستندات، وعشرات المعاينات استهلكت آلاف القراءات من الحصة اليومية في 7 ديسمبر 2026.
 - التثبيت: `npm install --legacy-peer-deps` (ملف القفل غير متزامن؛ لا تُرفع تغييرات `package-lock.json` دون سبب).
 
-## التصميم
-- الجوال أولاً: كل زر 44 بكسل على الأقل، لا تمرير أفقي على 360 بكسل، اتجاه RTL، ويعمل داخل التطبيق المثبّت (PWA).
-- الألوان: أخضر زمردي داكن (emerald-800/900) + ذهبي (amber-300 إلى amber-600)، ولا ألوان جديدة.
-- الرؤوس: `from-emerald-900 via-emerald-800 to-slate-900` + نقاط خفيفة + `rounded-3xl`.
+## التصميم — Al Fardan Heritage Design System V1.0 (إلزامي، معتمد من المالك 14 ديسمبر 2026)
+- المرجع: `docs/DESIGN-SYSTEM.md` (اقرأه قبل أي عمل في الواجهة). الرئيسية في `0f3bfce` هي المرجع البصري الرسمي، وصورها الست في `design-system/reference/`.
+- **أي صفحة جديدة ترث الهوية تلقائياً**: حاويتها في `App.tsx` تحمل `PAGE_CLASS` (`hds-skin hds-page`)، وكل نافذة منبثقة تحمل `OVERLAY_CLASS` (`hds-overlay`) أو تُبنى بـ `HeritageModal`.
+- **أي ميزة جديدة تستعمل المكوّنات المركزية** من `src/design-system` (`PageHeader`، `HeritageButton`، `HeritageCard`، `NavCard`، `HeritageSearch`، `HeritageInput`، `StatCard`، `HeritageTable`، `HeritageAlert`، `HeritageModal`...).
+- **يُمنع إنشاء تصميم مستقل لأي صفحة**، ويُمنع استخدام ألوان أو أزرار أو خطوط خارج النظام دون موافقة المالك. الألوان في `src/design-system/tokens.css` فقط.
+- **يُمنع تعديل الشعار أو الأصول الفنية المعتمدة** (`public/heritage/`، `design-system/`) أو إعادة توليدها أو رسم زخارف بديلة بالكود. التحقق: `npm run check:design` (الأصول + حارس الهوية: الملفات المقفلة والنوافذ والخطوط والألوان)، ويعمل آلياً في `.github/workflows/design-guard.yml`. لا تُشغّل `check-design-identity.mjs --approve-owner-change` دون موافقة المالك الصريحة.
+- **الرئيسية محمية**: لا تعديل على `src/heritage-v3.css` ولا مظهر الرئيسية؛ أي تغيير يجب أن يجتاز `tools/preview/home-diff.mjs` (مطابقة بكسلاً ببكسل) أو يُعتمد من المالك.
+- **يجب دعم الوضعين النهاري والليلي وكل المقاسات** (360/390/768/1440/1920)، RTL، PWA، كل زر 44 بكسل على الأقل، ولا تمرير أفقي.
+- **يجب إجراء الاختبارات الآلية والمراجعة البصرية قبل اعتماد أي تطوير**: `tools/preview/pages.mjs` لكل الصفحات بالوضعين، وواجهة المالك بـ `ADMIN_UI=1`، ثم صور للمالك.
+- **لا يجوز تغيير الهوية الرسمية دون موافقة صريحة من مالك الموقع.**
 - الخطوط: Alexandria للعناوين، Readex Pro للنص، Amiri للآيات والأدعية.
-- البطاقات: بيضاء، `rounded-3xl`، إطار slate-200، ظل ناعم.
-- الوضع الليلي: `src/dark-theme.css` مولَّد من `scripts/gen-dark-theme.mjs`. بعد إضافة فئات ألوان فاتحة جديدة شغّل `node scripts/gen-dark-theme.mjs`، والعناصر الملوّنة بـ `style` تُعالج يدوياً في `src/index.css`. افحص كل صفحة جديدة بالوضعين.
+- الوضع الليلي: `src/dark-theme.css` مولَّد من `scripts/gen-dark-theme.mjs` (ألوانه `var(--dk-…, الأصل)` وتضبطها `skin.css` داخل النطاق). بعد إضافة فئات ألوان فاتحة جديدة شغّل `node scripts/gen-dark-theme.mjs`، والعناصر الملوّنة بـ `style` تُعالج يدوياً في `src/index.css`.
 - التواريخ: الهجري (أم القرى) بجانب الميلادي عبر `src/utils/hijri.ts`.

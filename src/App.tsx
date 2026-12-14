@@ -42,6 +42,7 @@ import {
   deleteAvatarFromCloud,
   subscribeToCloudAvatars
 } from './firebase/avatarStore';
+import { BackButton, OVERLAY_CLASS, PAGE_CLASS } from './design-system';
 import { Navbar } from './components/Navbar';
 import { TreeCanvas } from './components/TreeCanvas';
 import { BranchLegend } from './components/BranchLegend';
@@ -2867,7 +2868,7 @@ export default function App() {
         )}
 
         {currentTab === 'tree' && (
-          <div className="relative w-full h-full">
+          <div className="hds-skin relative w-full h-full">
             {/* Tree Canvas */}
             <TreeCanvas
               registry={registry}
@@ -2935,7 +2936,7 @@ export default function App() {
 
         {currentTab === 'record' && (
           <div
-            className="w-full h-full overflow-y-auto overscroll-contain touch-pan-y"
+            className="hds-skin hds-page w-full h-full overflow-y-auto overscroll-contain touch-pan-y"
             style={{ overscrollBehavior: 'contain', WebkitOverflowScrolling: 'touch' }}
           >
             <FamilyRecordHubView
@@ -2947,17 +2948,11 @@ export default function App() {
 
         {currentTab === 'directory' && (
           <div
-            className="w-full h-full overflow-y-auto overscroll-contain touch-pan-y"
+            className="hds-skin hds-page w-full h-full overflow-y-auto overscroll-contain touch-pan-y"
             style={{ overscrollBehavior: 'contain', WebkitOverflowScrolling: 'touch' }}
           >
             <div className="sticky top-2 z-30 pointer-events-none max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-6">
-              <button
-                type="button"
-                onClick={() => setCurrentTab('record')}
-                className="pointer-events-auto min-h-[44px] px-4 py-2 bg-white hover:bg-emerald-50 border border-emerald-200 text-emerald-900 font-bold rounded-2xl text-xs sm:text-sm inline-flex items-center justify-center transition-colors cursor-pointer shadow-lg shadow-emerald-900/10"
-              >
-                → الرجوع إلى سجل العائلة
-              </button>
+              <BackButton label="الرجوع إلى سجل العائلة" onClick={() => setCurrentTab('record')} />
             </div>
             <FamilyDirectoryView
               registry={registry}
@@ -2985,7 +2980,7 @@ export default function App() {
 
         {currentTab === 'graves' && (
           <div
-            className="w-full h-full overflow-y-auto overscroll-contain touch-pan-y"
+            className="hds-skin hds-page w-full h-full overflow-y-auto overscroll-contain touch-pan-y"
             style={{ overscrollBehavior: 'contain', WebkitOverflowScrolling: 'touch' }}
           >
             <FamilyGravesView
@@ -3013,7 +3008,7 @@ export default function App() {
 
         {(currentTab === 'doc' || currentTab === 'photos') && (
           <div
-            className="w-full h-full overflow-y-auto overscroll-contain touch-pan-y"
+            className="hds-skin hds-page w-full h-full overflow-y-auto overscroll-contain touch-pan-y"
             style={{ overscrollBehavior: 'contain', WebkitOverflowScrolling: 'touch' }}
           >
             <DocumentArchiveView
@@ -3054,7 +3049,7 @@ export default function App() {
 
         {currentTab === 'heritage' && (
           <div
-            className="w-full h-full overflow-y-auto overscroll-contain touch-pan-y"
+            className="hds-skin hds-page w-full h-full overflow-y-auto overscroll-contain touch-pan-y"
             style={{ overscrollBehavior: 'contain', WebkitOverflowScrolling: 'touch' }}
           >
             <FamilyHeritageHubView
@@ -3073,7 +3068,7 @@ export default function App() {
 
         {currentTab === 'memories' && (
           <div
-            className="w-full h-full overflow-y-auto overscroll-contain touch-pan-y"
+            className="hds-skin hds-page w-full h-full overflow-y-auto overscroll-contain touch-pan-y"
             style={{ overscrollBehavior: 'contain', WebkitOverflowScrolling: 'touch' }}
           >
             <React.Suspense fallback={null}>
@@ -3097,7 +3092,7 @@ export default function App() {
 
         {currentTab === 'videos' && (
           <div
-            className="w-full h-full overflow-y-auto overscroll-contain touch-pan-y"
+            className="hds-skin hds-page w-full h-full overflow-y-auto overscroll-contain touch-pan-y"
             style={{ overscrollBehavior: 'contain', WebkitOverflowScrolling: 'touch' }}
           >
             <FamilyVideosView
@@ -3121,17 +3116,11 @@ export default function App() {
 
         {currentTab === 'notables' && (
           <div
-            className="w-full h-full overflow-y-auto overscroll-contain touch-pan-y"
+            className="hds-skin hds-page w-full h-full overflow-y-auto overscroll-contain touch-pan-y"
             style={{ overscrollBehavior: 'contain', WebkitOverflowScrolling: 'touch' }}
           >
             <div className="sticky top-2 z-30 pointer-events-none max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-6">
-              <button
-                type="button"
-                onClick={() => setCurrentTab('heritage')}
-                className="pointer-events-auto min-h-[44px] px-4 py-2 bg-white hover:bg-emerald-50 border border-emerald-200 text-emerald-900 font-bold rounded-2xl text-xs sm:text-sm inline-flex items-center justify-center transition-colors cursor-pointer shadow-lg shadow-emerald-900/10"
-              >
-                → الرجوع إلى أعلام العائلة
-              </button>
+              <BackButton label="الرجوع إلى أعلام العائلة" onClick={() => setCurrentTab('heritage')} />
             </div>
             <NotableFiguresView
               notableFigures={familyState.notableFigures}
@@ -3151,17 +3140,11 @@ export default function App() {
 
         {currentTab === 'about' && (
           <div
-            className="w-full h-full overflow-y-auto overscroll-contain touch-pan-y"
+            className="hds-skin hds-page w-full h-full overflow-y-auto overscroll-contain touch-pan-y"
             style={{ overscrollBehavior: 'contain', WebkitOverflowScrolling: 'touch' }}
           >
             <div className="sticky top-2 z-30 pointer-events-none max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-6">
-              <button
-                type="button"
-                onClick={() => setCurrentTab('record')}
-                className="pointer-events-auto min-h-[44px] px-4 py-2 bg-white hover:bg-emerald-50 border border-emerald-200 text-emerald-900 font-bold rounded-2xl text-xs sm:text-sm inline-flex items-center justify-center transition-colors cursor-pointer shadow-lg shadow-emerald-900/10"
-              >
-                → الرجوع إلى سجل العائلة
-              </button>
+              <BackButton label="الرجوع إلى سجل العائلة" onClick={() => setCurrentTab('record')} />
             </div>
             <AboutAndAnalyticsView
               registry={registry}
@@ -3331,7 +3314,7 @@ export default function App() {
         />
       )}
       {khatmaId && (
-        <React.Suspense fallback={<div className="fixed inset-0 z-[90] bg-slate-50" />}>
+        <React.Suspense fallback={<div className={`${OVERLAY_CLASS} ${PAGE_CLASS} fixed inset-0 z-[90]`} />}>
           <KhatmaView
             id={khatmaId}
             registry={registry}

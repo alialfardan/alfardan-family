@@ -1,0 +1,173 @@
+/* =====================================================================
+   Al Fardan Heritage Design System V1.0 — طبقة الوراثة التلقائية (Skin)
+   ---------------------------------------------------------------------
+   كل صفحة داخلية (الحاوية .hds-skin في App.tsx) وكل نافذة منبثقة (.hds-overlay)
+   ترث الهوية تلقائياً، حتى الصفحات الجديدة التي تُكتب بفئات Tailwind العادية:
+   - في الوضع النهاري: تُعاد تعريف متغيرات ألوان Tailwind (--color-*) داخل النطاق
+     إلى ألوان الحزمة الرسمية (زمردي ملكي، ذهبي، رمادي دافئ).
+   - في الوضع الليلي: يضبط النطاق متغيرات --dk-* التي يقرؤها src/dark-theme.css
+     (مولَّد من scripts/gen-dark-theme.mjs)، فتصبح الأسطح والحدود والنصوص بألوان الحزمة.
+   لا تغيير لأي مقاس أو مسافة أو موضع: ألوان وإطارات وظلال فقط.
+   الرئيسية (#home-scroll-view) خارج النطاق عمداً: تصميمها محمي في src/heritage-v3.css.
+   ===================================================================== */
+
+/* ---------- النهاري: لوحة Tailwind داخل النطاق ---------- */
+.hds-skin,
+.hds-overlay {
+  --color-slate-50: #FBF8F1;
+  --color-slate-100: #F4EEE2;
+  --color-slate-200: #E9DFCB;
+  --color-slate-300: #D8C9A8;
+  --color-stone-50: #FBF8F1;
+  --color-stone-100: #F4EEE2;
+  --color-stone-200: #E9DFCB;
+  --color-stone-300: #D8C9A8;
+  --color-gray-50: #FBF8F1;
+  --color-gray-100: #F4EEE2;
+  --color-gray-200: #E9DFCB;
+  --color-gray-300: #D8C9A8;
+
+  --color-emerald-50: #E6F4EC;
+  --color-emerald-100: #D3EBDD;
+  --color-emerald-200: #BFE3CE;
+  --color-emerald-600: #1D6147;
+  --color-emerald-700: #17503A;
+  --color-emerald-800: #144532;
+  --color-emerald-900: #0F3526;
+  --color-emerald-950: #0B2A1E;
+
+  --color-amber-50: #FBF3DE;
+  --color-amber-100: #F7EBCD;
+  --color-amber-200: #EFDDB0;
+  --color-amber-300: #E6CC8C;
+  --color-amber-400: #D9BB78;
+  --color-amber-500: #C5A059;
+  --color-amber-600: #B48E44;
+  --color-amber-700: #8B691E;
+  --color-amber-800: #6B4F14;
+  --color-amber-900: #5E4512;
+  --color-amber-950: #3F2E0B;
+}
+
+/* ---------- الليلي: ألوان الحزمة (darkMode في colors.json) ---------- */
+html.dark .hds-skin,
+html.dark .hds-overlay {
+  --color-emerald-700: #1A5940;
+  --color-emerald-800: #164E38;
+  --color-emerald-900: #113D2B;
+  --color-emerald-950: #0D1F16;
+  --color-amber-300: #F3D98B;
+  --color-amber-400: #E5C158;
+  --color-amber-500: #D4AF37;
+  --color-amber-600: #B38A26;
+
+  /* الأسطح */
+  --dk-bg-white: #142E21;
+  --dk-bg-slate-50: #11281D;
+  --dk-bg-stone-50: #11281D;
+  --dk-bg-gray-50: #11281D;
+  --dk-bg-zinc-50: #11281D;
+  --dk-bg-neutral-50: #11281D;
+  --dk-bg-slate-100: #173426;
+  --dk-bg-stone-100: #173426;
+  --dk-bg-gray-100: #173426;
+  --dk-bg-slate-200: #1D3B2C;
+  --dk-bg-stone-200: #1D3B2C;
+  --dk-bg-gray-200: #1D3B2C;
+  --dk-bg-slate-300: #2A4A38;
+  --dk-bg-emerald-50: #12382A;
+  --dk-bg-emerald-100: #174634;
+  --dk-bg-amber-50: #2E3A22;
+  --dk-bg-amber-100: #3B4426;
+  --dk-bg-f8f9f6: #0D1F16;
+  --dk-bg-f4f6f1: #0D1F16;
+  --dk-bg-fffdf9: #142E21;
+  --dk-bg-fcfdfa: #142E21;
+  --dk-bg-e5e7eb: #1D3B2C;
+
+  /* النصوص */
+  --dk-text-slate-950: #F1E9D2;
+  --dk-text-slate-900: #F1E9D2;
+  --dk-text-stone-900: #F1E9D2;
+  --dk-text-gray-900: #F1E9D2;
+  --dk-text-black: #F1E9D2;
+  --dk-text-slate-800: #EBE3CC;
+  --dk-text-stone-800: #EBE3CC;
+  --dk-text-gray-800: #EBE3CC;
+  --dk-text-slate-700: #DCD8C6;
+  --dk-text-stone-700: #DCD8C6;
+  --dk-text-gray-700: #DCD8C6;
+  --dk-text-slate-600: #CBD5C9;
+  --dk-text-stone-600: #CBD5C9;
+  --dk-text-gray-600: #CBD5C9;
+  --dk-text-slate-500: #A9B8AC;
+  --dk-text-stone-500: #A9B8AC;
+  --dk-text-gray-500: #A9B8AC;
+  --dk-text-slate-400: #94A89B;
+  --dk-text-stone-400: #94A89B;
+  --dk-text-gray-400: #94A89B;
+  --dk-text-emerald-950: #F1E9D2;
+  --dk-text-emerald-900: #F1E9D2;
+  --dk-text-amber-950: #F3D98B;
+  --dk-text-amber-900: #F3D98B;
+  --dk-text-amber-800: #E8CE86;
+  --dk-text-amber-700: #D4AF37;
+
+  /* الحدود: ذهبي شفاف بدل الأخضر */
+  --dk-border-white: rgba(212, 175, 55, 0.24);
+  --dk-border-slate-50: rgba(212, 175, 55, 0.12);
+  --dk-border-slate-100: rgba(212, 175, 55, 0.16);
+  --dk-border-stone-100: rgba(212, 175, 55, 0.16);
+  --dk-border-gray-100: rgba(212, 175, 55, 0.16);
+  --dk-border-slate-200: rgba(212, 175, 55, 0.24);
+  --dk-border-stone-200: rgba(212, 175, 55, 0.24);
+  --dk-border-gray-200: rgba(212, 175, 55, 0.24);
+  --dk-border-zinc-200: rgba(212, 175, 55, 0.24);
+  --dk-border-slate-300: rgba(212, 175, 55, 0.32);
+  --dk-border-stone-300: rgba(212, 175, 55, 0.32);
+  --dk-border-gray-300: rgba(212, 175, 55, 0.32);
+  --dk-border-amber-100: rgba(212, 175, 55, 0.3);
+  --dk-border-amber-200: rgba(212, 175, 55, 0.42);
+}
+
+@layer base {
+  html.dark :is(.hds-skin, .hds-overlay) * { border-color: rgba(212, 175, 55, 0.2); }
+}
+
+/* ---------- لمسات الهوية على العناصر الشائعة (طبقة components: أي فئة Tailwind صريحة تتقدّم عليها) ---------- */
+@layer components {
+  /* الأزرار الزمردية الممتلئة: تدرّج ملكي + إطار ذهبي رفيع (outline لا يغيّر المقاس) */
+  :is(.hds-skin, .hds-overlay) :is(button, a, [role='button'], [role='tab']):is(.bg-emerald-800, .bg-emerald-700, .bg-emerald-900, .bg-emerald-600) {
+    background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(0, 0, 0, 0.12));
+    outline: 1px solid rgba(197, 160, 89, 0.7);
+    outline-offset: -1px;
+  }
+  :is(.hds-skin, .hds-overlay) :is(button, a, [role='button'], [role='tab']):is(.bg-emerald-800, .bg-emerald-700, .bg-emerald-900, .bg-emerald-600) svg { color: var(--hds-icon-on-emerald); }
+
+  /* البطاقات البيضاء الكبيرة: ظل الحزمة الناعم */
+  :is(.hds-skin, .hds-overlay) .rounded-3xl.bg-white,
+  :is(.hds-skin, .hds-overlay) .rounded-3xl.bg-white\/95,
+  :is(.hds-skin, .hds-overlay) .rounded-2xl.bg-white { box-shadow: var(--hds-shadow-card); }
+
+  /* الحقول */
+  :is(.hds-skin, .hds-overlay) :is(input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']):not([type='file']), select, textarea):focus {
+    border-color: var(--hds-gold);
+    box-shadow: var(--hds-ring-focus);
+    outline: none;
+  }
+  :is(.hds-skin, .hds-overlay) :is(input[type='checkbox'], input[type='radio']) { accent-color: var(--hds-emerald); }
+
+  /* اللوحات المنبثقة: إطار ذهبي رفيع حول النافذة */
+  .hds-overlay > :is(.bg-white, [class*='bg-white']):not(img) {
+    outline: 1px solid rgba(197, 160, 89, 0.5);
+    outline-offset: -1px;
+  }
+  html.dark .hds-overlay > :is(.bg-white, [class*='bg-white']):not(img) { outline-color: rgba(212, 175, 55, 0.35); }
+
+  /* شريط التمرير */
+  .hds-skin { scrollbar-color: rgba(197, 160, 89, 0.5) transparent; }
+}
+
+/* الترويسات القديمة المتدرجة إلى الرمادي الداكن: تُكمل بالزمردي الملكي بدل الرمادي */
+:is(.hds-skin, .hds-overlay) :is(.from-emerald-900, .from-emerald-950, .from-\[\#0f291e\]):is(.to-slate-900, .to-slate-950) { --tw-gradient-to: #0C2C1F; }
+:is(.hds-skin, .hds-overlay) :is(.via-emerald-800, .via-emerald-950) { --tw-gradient-via: var(--color-emerald-800); }

@@ -32,6 +32,7 @@ import {
   Crown,
   Filter
 } from 'lucide-react';
+import { PageHeader, HeritageButton, HeritageBadge } from '../design-system';
 
 /**
  * Extract clean Arabic first name, filtering out honorary and religious titles,
@@ -265,30 +266,28 @@ export const AboutAndAnalyticsView: React.FC<AboutAndAnalyticsViewProps> = ({
   return (
     <div className="max-w-5xl mx-auto px-4 sm:px-6 py-8 space-y-10 font-['Readex_Pro',sans-serif]">
       {/* Top Header */}
-      <div className="text-center max-w-2xl mx-auto space-y-3">
-        <div className="inline-flex items-center gap-2 px-3 py-1 bg-emerald-50 text-emerald-800 border border-emerald-200 rounded-full text-xs font-bold">
-          <BarChart3 className="w-4 h-4 text-emerald-600" />
-          <span>تاريخ العائلة وإحصائيات الذرية</span>
-        </div>
-        <h2 className="text-3xl sm:text-4xl font-extrabold font-['Alexandria'] text-slate-900">
-          إحصائيات شجرة عائلة الفردان
-        </h2>
-        <p className="text-sm text-slate-600 leading-relaxed">
-          نظرة شاملة على أرقام الشجرة المباركة، وتوزيع أفرادها عبر {registry.stats.totalGenerations} جيلاً ابتداءً من الجد الأكبر الشيخ علي الكرزكاني، وتفرع ذرية عبد الحسين بن يوسف بن الشيخ علي إلى فردان (والد الجدين محمد وحسين وذريتهما) وأيوب وذريته.
-        </p>
-
-        {onOpenInteractiveTree && (
-          <div className="pt-2">
-            <button
-              onClick={onOpenInteractiveTree}
-              className="inline-flex items-center gap-2 px-5 py-2.5 bg-emerald-800 hover:bg-emerald-900 active:scale-95 text-white rounded-2xl text-xs font-bold shadow-md transition-all"
-            >
-              <GitBranch className="w-4 h-4 text-emerald-300" />
+      <PageHeader
+        eyebrow={
+          <HeritageBadge tone="gold">
+            <BarChart3 className="w-4 h-4" />
+            <span>تاريخ العائلة وإحصائيات الذرية</span>
+          </HeritageBadge>
+        }
+        title="إحصائيات شجرة عائلة الفردان"
+        subtitle={
+          <>
+            نظرة شاملة على أرقام الشجرة المباركة، وتوزيع أفرادها عبر {registry.stats.totalGenerations} جيلاً ابتداءً من الجد الأكبر الشيخ علي الكرزكاني، وتفرع ذرية عبد الحسين بن يوسف بن الشيخ علي إلى فردان (والد الجدين محمد وحسين وذريتهما) وأيوب وذريته.
+          </>
+        }
+        actions={
+          onOpenInteractiveTree && (
+            <HeritageButton onClick={onOpenInteractiveTree}>
+              <GitBranch className="w-4 h-4" />
               <span>استعراض الشجرة التفاعلية بالكامل</span>
-            </button>
-          </div>
-        )}
-      </div>
+            </HeritageButton>
+          )
+        }
+      />
 
       {/* KPI Metrics Cards */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">

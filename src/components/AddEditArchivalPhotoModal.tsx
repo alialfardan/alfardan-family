@@ -169,7 +169,7 @@ export const AddEditArchivalPhotoModal: React.FC<AddEditArchivalPhotoModalProps>
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-slate-900/65 backdrop-blur-sm overflow-y-auto font-['Readex_Pro',sans-serif] animate-in fade-in">
+    <div className="hds-overlay fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-slate-900/65 backdrop-blur-sm overflow-y-auto font-['Readex_Pro',sans-serif] animate-in fade-in">
       <div className="bg-white rounded-3xl max-w-2xl w-full shadow-2xl border border-slate-200 text-slate-800 my-auto overflow-hidden">
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 bg-emerald-950 text-white">

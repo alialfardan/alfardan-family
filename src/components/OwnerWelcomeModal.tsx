@@ -74,7 +74,7 @@ export default function OwnerWelcomeModal({ pendingCount, photoOf, onOpenReviews
   const h = new Date().getHours();
 
   return createPortal(
-    <div className="fixed inset-0 z-[200000] bg-slate-950/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4" onClick={() => (greeting_ ? setGreeting(false) : onClose())}>
+    <div className="hds-overlay fixed inset-0 z-[200000] bg-slate-950/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4" onClick={() => (greeting_ ? setGreeting(false) : onClose())}>
       <div
         role="dialog"
         aria-modal="true"

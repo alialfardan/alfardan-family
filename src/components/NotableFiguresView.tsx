@@ -363,9 +363,8 @@ export const NotableFiguresView: React.FC<NotableFiguresViewProps> = ({
   return (
     <div className="max-w-6xl mx-auto p-4 sm:p-6 space-y-6 pb-24">
       {/* Dignified Hero Header */}
-      <div className="relative bg-gradient-to-l from-[#0f291e] via-[#133829] to-[#1a4731] rounded-3xl p-6 sm:p-8 text-white shadow-xl overflow-hidden border border-emerald-800/60">
-        <div className="absolute -left-16 -top-16 w-64 h-64 bg-amber-400/10 rounded-full blur-3xl pointer-events-none" />
-        <div className="absolute right-12 -bottom-20 w-72 h-72 bg-emerald-400/10 rounded-full blur-3xl pointer-events-none" />
+      <div className="hds-banner p-6 sm:p-8 text-white">
+        <div className="hds-banner__ornament" aria-hidden="true" />
 
         <div className="relative z-10 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
           <div className="space-y-2.5 max-w-3xl">
@@ -616,7 +615,7 @@ export const NotableFiguresView: React.FC<NotableFiguresViewProps> = ({
         createPortal(
           <div
             dir="rtl"
-            className="fixed inset-0 z-[999990] bg-slate-950/75 backdrop-blur-sm flex items-end sm:items-center justify-center pt-[max(env(safe-area-inset-top,44px),48px)] sm:pt-6 p-0 sm:p-6 overflow-y-auto font-['Readex_Pro',sans-serif]"
+            className="hds-overlay fixed inset-0 z-[999990] bg-slate-950/75 backdrop-blur-sm flex items-end sm:items-center justify-center pt-[max(env(safe-area-inset-top,44px),48px)] sm:pt-6 p-0 sm:p-6 overflow-y-auto font-['Readex_Pro',sans-serif]"
             onClick={() => setSelectedFigure(null)}
           >
           <div
@@ -832,7 +831,7 @@ export const NotableFiguresView: React.FC<NotableFiguresViewProps> = ({
         createPortal(
           <div
             dir="rtl"
-            className="doc-viewer-backdrop fixed inset-0 z-[999999] bg-slate-950/90 backdrop-blur-md flex items-end sm:items-center justify-center pt-[max(env(safe-area-inset-top,44px),48px)] sm:pt-4 p-0 sm:p-4 font-['Readex_Pro',sans-serif]"
+            className="hds-overlay doc-viewer-backdrop fixed inset-0 z-[999999] bg-slate-950/90 backdrop-blur-md flex items-end sm:items-center justify-center pt-[max(env(safe-area-inset-top,44px),48px)] sm:pt-4 p-0 sm:p-4 font-['Readex_Pro',sans-serif]"
             onClick={() => setActiveManuscript(null)}
           >
             <div
@@ -929,7 +928,7 @@ export const NotableFiguresView: React.FC<NotableFiguresViewProps> = ({
       {/* Admin Add / Edit Notable Figure Modal */}
       {isEditorOpen && isAuthorized && createPortal(
         <div
-          className="fixed inset-0 z-[100000] bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6 overflow-y-auto"
+          className="hds-overlay fixed inset-0 z-[100000] bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6 overflow-y-auto"
           onClick={() => setIsEditorOpen(false)}
         >
           <div
