@@ -406,7 +406,8 @@ async function main() {
     await page.getByText('لوحة إدارة الختمات').waitFor({ timeout: 20000 });
     await page.waitForTimeout(1500);
     const panel = await page.locator('.khatma-list-page').innerText();
-    check(who, `${who === '44' ? 'المالك' : 'المشرف'}: لوحة إدارة الختمات (كل الختمات وما يحتاج ترقية)`, /تحتاج ترقية 1/.test(panel) && /جعفر/.test(panel));
+    // المالك يرى الختمة القديمة تحتاج ترقية (1) ثم يرقّيها؛ المشرف بعده يرى 0
+    check(who, `${who === '44' ? 'المالك' : 'المشرف'}: لوحة إدارة الختمات (كل الختمات وما يحتاج ترقية)`, new RegExp(`تحتاج ترقية ${who === '44' ? 1 : 0}`).test(panel) && /جعفر/.test(panel));
     if (who === '44') {
       await shot(page, 'admin-panel-1280', true);
       page.once('dialog', (d: any) => d.accept());
