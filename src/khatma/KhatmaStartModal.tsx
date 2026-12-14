@@ -2,14 +2,15 @@
  * نافذة المشرف من سجل الراحلين: يبدأ ختمة القرآن لروح المتوفى، أو يفتح الختمة القائمة ويشاركها.
  * قراءة واحدة عند الفتح (بحث عن ختمة الشخص)، وكتابة واحدة عند البدء.
  */
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { BookOpen, Share2 } from 'lucide-react';
 import { auth } from '../firebase/config';
 import { HeritageAlert, HeritageButton, HeritageModal } from '../design-system';
 import { createKhatma, findKhatmaForPerson, readCount, type Khatma, type KhatmaInfo } from './khatmaService';
 import { buildKhatmaShareText } from './share';
 import { openKhatmaPage } from './nav';
-import { renderMemorialCard, shareMemorial, type MemorialInfo } from '../utils/memorialShare';
+import type { MemorialInfo } from '../utils/memorialShare';
+import MemorialShareModal from '../components/MemorialShareModal';
 import { isLazyGraveUrl, loadGravePhoto } from '../firebase/gravePhotoStore';
 import { getSilhouetteDataUri } from '../components/MemberAvatar';
 import { TOTAL_PAGES } from './quranData';
@@ -52,14 +53,13 @@ const KhatmaStartModal: React.FC<Props> = ({ personKey, fullName, female, info, 
     }
   };
 
-  // بطاقة مصوّرة مثل بطاقة ذكرى الوفاة، تُجهَّز مسبقاً حتى تعمل المشاركة من الجوال فوراً
-  const [card, setCard] = useState<{ info: MemorialInfo; blob: Blob | null } | null>(null);
-  useEffect(() => {
-    if (!k) return;
-    let alive = true;
-    (async () => {
-      const g = info.graveUrl ? (isLazyGraveUrl(info.graveUrl) ? await loadGravePhoto(info.graveUrl).catch(() => null) : info.graveUrl) : null;
-      const mi: MemorialInfo = {
+  // المشاركة من نافذة البطاقة نفسها (تعرض الصورة أولاً ثم ترسلها)
+  const [shareData, setShareData] = useState<{ info: MemorialInfo; sub: string } | null>(null);
+  const share = async (x: Khatma) => {
+    const g = info.graveUrl ? (isLazyGraveUrl(info.graveUrl) ? await loadGravePhoto(info.graveUrl).catch(() => null) : info.graveUrl) : null;
+    const read = readCount(x);
+    setShareData({
+      info: {
         key: personKey,
         fullName,
         female,
@@ -69,22 +69,28 @@ const KhatmaStartModal: React.FC<Props> = ({ personKey, fullName, female, info, 
         photoUrl: info.photoUrl,
         defaultPhotoUrl: getSilhouetteDataUri(female ? 'f' : 'm'),
         graveUrl: g
-      };
-      const read = readCount(k);
-      const sub = k.status === 'done' ? 'اكتملت الختمة بحمد الله' : read ? `قُرئ ${read} من ${TOTAL_PAGES} صفحة` : `${TOTAL_PAGES} صفحة متاحة للقراءة`;
-      const blob = await renderMemorialCard(mi, { title: 'ختمة القرآن الكريم', subtitle: sub, closing: `شاركونا قراءة القرآن ${female ? 'لروحها' : 'لروحه'} الطاهرة` }).catch(() => null);
-      if (alive) setCard({ info: mi, blob });
-    })();
-    return () => {
-      alive = false;
-    };
-  }, [k]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  const share = (x: Khatma) => {
-    const text = buildKhatmaShareText(x);
-    if (card) void shareMemorial(card.info, card.blob, text, `ختمة-${x.id}.png`);
-    else window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
+      },
+      sub: x.status === 'done' ? 'اكتملت الختمة بحمد الله' : read ? `قُرئ ${read} من ${TOTAL_PAGES} صفحة` : `${TOTAL_PAGES} صفحة متاحة للقراءة`
+    });
   };
+  const cardText = useMemo(
+    () => (shareData ? { title: 'ختمة القرآن الكريم', subtitle: shareData.sub, closing: `شاركونا قراءة القرآن ${female ? 'لروحها' : 'لروحه'} الطاهرة` } : undefined),
+    [shareData, female]
+  );
+
+  if (shareData && k) {
+    return (
+      <MemorialShareModal
+        info={shareData.info}
+        cardText={cardText}
+        initialText={buildKhatmaShareText({ ...k, name: fullName, female })}
+        fileName={`ختمة-${k.id}.png`}
+        title="مشاركة الختمة في واتساب"
+        canEdit
+        onClose={() => setShareData(null)}
+      />
+    );
+  }
 
   return (
     <HeritageModal open size="sm" icon={BookOpen} title="ختمة القرآن الكريم" onClose={() => !busy && onClose()}>
