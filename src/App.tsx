@@ -42,7 +42,7 @@ import {
   deleteAvatarFromCloud,
   subscribeToCloudAvatars
 } from './firebase/avatarStore';
-import { BackButton } from './design-system';
+import { BackButton, OVERLAY_CLASS, PAGE_CLASS } from './design-system';
 import { Navbar } from './components/Navbar';
 import { TreeCanvas } from './components/TreeCanvas';
 import { BranchLegend } from './components/BranchLegend';
@@ -3314,7 +3314,7 @@ export default function App() {
         />
       )}
       {khatmaId && (
-        <React.Suspense fallback={<div className="fixed inset-0 z-[90] bg-slate-50" />}>
+        <React.Suspense fallback={<div className={`${OVERLAY_CLASS} ${PAGE_CLASS} fixed inset-0 z-[90]`} />}>
           <KhatmaView
             id={khatmaId}
             registry={registry}

@@ -6,11 +6,12 @@
  * - عند الاكتمال: دعاء ختم القرآن، والمشرف يبدأ ختمة جديدة بالرابط نفسه.
  */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowRight, BookOpen, Check, ChevronLeft, ChevronRight, Lock, MapPin, RotateCcw, Share2, Unlock, X } from 'lucide-react';
+import { BookOpen, Check, ChevronLeft, ChevronRight, Lock, MapPin, RotateCcw, Share2, Unlock, X } from 'lucide-react';
 import type { FamilyTreeProcessed } from '../types/family';
 import { buildMemorialInfo } from '../utils/memorialInfo';
 import { formatGregorianAr, formatHijriAr } from '../utils/hijri';
 import { getSilhouetteDataUri } from '../components/MemberAvatar';
+import { BackButton, HeritageAlert, HeritageBanner, HeritageButton, HeritageCard, HeritageInput, HeritageModal, HeritageSearch, HeritageTabs, OVERLAY_CLASS, PAGE_CLASS } from '../design-system';
 import { isLazyGraveUrl, loadGravePhoto } from '../firebase/gravePhotoStore';
 import { buildKhatmaShareText } from './share';
 import { HIZB_START, JUZ_START, SURAHS, TOTAL_PAGES, hizbRange, juzOfPage, juzRange, pageImageUrl, surahOfPage, surahRange, type PageRange } from './quranData';
@@ -147,7 +148,7 @@ const Reader: React.FC<{
   }, [go, onClose]);
 
   return (
-    <div className="fixed inset-0 z-[95] flex flex-col bg-stone-100 khatma-reader" dir="rtl" role="dialog" aria-modal="true" aria-label={`المصحف: ${title}`}>
+    <div className={`${OVERLAY_CLASS} fixed inset-0 z-[95] flex flex-col bg-slate-100 khatma-reader`} dir="rtl" role="dialog" aria-modal="true" aria-label={`المصحف: ${title}`}>
       <div className="flex items-center gap-2 px-3 py-2 bg-emerald-900 text-white shadow-md">
         <button type="button" onClick={onClose} className="w-11 h-11 rounded-xl flex items-center justify-center hover:bg-white/10 cursor-pointer" aria-label="إغلاق المصحف">
           <X className="w-5 h-5" />
@@ -180,14 +181,12 @@ const Reader: React.FC<{
         }}
       >
         <div className="mx-auto w-full max-w-[620px] p-2 sm:p-4">
-          <div className="relative w-full rounded-xl overflow-hidden shadow-lg ring-1 ring-amber-900/20" style={{ aspectRatio: '3 / 4', background: '#FFFDF5' }}>
-            {!loaded && !failed && <div className="absolute inset-0 flex items-center justify-center text-sm text-stone-500" style={{ background: '#FFFDF5' }}>جارٍ تحميل الصفحة…</div>}
+          <div className="relative w-full rounded-xl overflow-hidden shadow-lg ring-1 ring-amber-900/20" style={{ aspectRatio: '3 / 4', background: 'var(--hds-surface-warm)' }}>
+            {!loaded && !failed && <div className="absolute inset-0 flex items-center justify-center text-base text-slate-500">جارٍ تحميل الصفحة…</div>}
             {failed && (
-              <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 p-6 text-center text-sm text-stone-600" style={{ background: '#FFFDF5' }}>
+              <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 p-6 text-center text-base text-slate-600">
                 تعذّر تحميل الصفحة. تأكد من الاتصال بالإنترنت.
-                <button type="button" onClick={() => { setFailed(false); setLoaded(false); }} className="min-h-[44px] px-4 rounded-xl bg-emerald-800 text-white font-bold cursor-pointer">
-                  إعادة المحاولة
-                </button>
+                <HeritageButton onClick={() => { setFailed(false); setLoaded(false); }}>إعادة المحاولة</HeritageButton>
               </div>
             )}
             {!failed && (
@@ -205,36 +204,21 @@ const Reader: React.FC<{
         </div>
       </div>
 
-      <div className="flex items-center gap-2 px-3 py-2.5 bg-white border-t border-stone-200" style={{ paddingBottom: 'max(0.625rem, env(safe-area-inset-bottom))' }}>
-        <button
-          type="button"
-          onClick={() => go(-1)}
-          disabled={i === 0}
-          className="min-h-[56px] px-4 rounded-2xl border border-slate-200 bg-white text-slate-800 font-bold text-base flex items-center gap-1 disabled:opacity-40 cursor-pointer"
-        >
+      <div className="flex items-center gap-2 px-3 py-2.5 bg-white border-t border-slate-200" style={{ paddingBottom: 'max(0.625rem, env(safe-area-inset-bottom))' }}>
+        <HeritageButton variant="secondary" size="lg" onClick={() => go(-1)} disabled={i === 0} className="disabled:opacity-40">
           <ChevronRight className="w-4 h-4" />
           السابقة
-        </button>
+        </HeritageButton>
         {last && onDone ? (
-          <button
-            type="button"
-            onClick={onDone}
-            disabled={busy}
-            className="flex-1 min-h-[56px] px-4 rounded-2xl bg-emerald-800 hover:bg-emerald-900 text-white font-bold text-base flex items-center justify-center gap-1.5 shadow-sm disabled:opacity-60 cursor-pointer"
-          >
-            <Check className="w-4 h-4" />
+          <HeritageButton variant="gold" size="lg" onClick={onDone} disabled={busy} className="flex-1">
+            <Check className="w-5 h-5" />
             أتممتُ القراءة
-          </button>
+          </HeritageButton>
         ) : (
-          <button
-            type="button"
-            onClick={() => go(1)}
-            disabled={last}
-            className="flex-1 min-h-[56px] px-4 rounded-2xl bg-emerald-800 hover:bg-emerald-900 text-white font-bold text-base flex items-center justify-center gap-1 disabled:opacity-40 cursor-pointer"
-          >
+          <HeritageButton size="lg" onClick={() => go(1)} disabled={last} className="flex-1 disabled:opacity-40">
             التالية
             <ChevronLeft className="w-4 h-4" />
-          </button>
+          </HeritageButton>
         )}
       </div>
     </div>
@@ -395,19 +379,16 @@ const KhatmaView: React.FC<Props> = ({ id, registry, canManage, isPrivacyRestric
 
   // ===== حالات التحميل =====
   const shell = (body: React.ReactNode) => (
-    <div className="fixed inset-0 z-[90] overflow-y-auto overscroll-contain bg-slate-50 khatma-page" dir="rtl">
+    <div className={`${OVERLAY_CLASS} ${PAGE_CLASS} fixed inset-0 z-[90] overflow-y-auto overscroll-contain khatma-page`} dir="rtl">
       <div className="sticky top-0 z-20 bg-white/95 backdrop-blur border-b border-slate-200">
         <div className="max-w-3xl mx-auto flex items-center gap-2 px-3 py-2">
-          <button type="button" onClick={onClose} className="min-h-[44px] px-3 rounded-xl flex items-center gap-1.5 text-emerald-900 font-bold text-sm hover:bg-emerald-50 cursor-pointer">
-            <ArrowRight className="w-4 h-4" />
-            موقع العائلة
-          </button>
+          <BackButton label="موقع العائلة" onClick={onClose} />
           <div className="flex-1" />
           {k && (
-            <button type="button" onClick={share} className="min-h-[44px] px-3 rounded-xl flex items-center gap-1.5 bg-emerald-800 hover:bg-emerald-900 text-white font-bold text-sm cursor-pointer">
+            <HeritageButton variant="gold" size="sm" onClick={share}>
               <Share2 className="w-4 h-4" />
               مشاركة
-            </button>
+            </HeritageButton>
           )}
         </div>
       </div>
@@ -415,9 +396,9 @@ const KhatmaView: React.FC<Props> = ({ id, registry, canManage, isPrivacyRestric
     </div>
   );
 
-  if (loadError) return shell(<div className="bg-white rounded-3xl border border-slate-200 p-6 text-center text-slate-700">تعذّر فتح الختمة الآن. تأكد من الاتصال بالإنترنت ثم أعد فتح الرابط.</div>);
-  if (k === undefined) return shell(<div className="bg-white rounded-3xl border border-slate-200 p-10 text-center text-slate-500 animate-pulse">جارٍ فتح الختمة…</div>);
-  if (k === null) return shell(<div className="bg-white rounded-3xl border border-slate-200 p-6 text-center text-slate-700">لم نجد هذه الختمة. ربما تغيّر الرابط؛ اطلب الرابط الصحيح ممن أرسله إليك.</div>);
+  if (loadError) return shell(<HeritageCard className="p-6 text-center text-base">تعذّر فتح الختمة الآن. تأكد من الاتصال بالإنترنت ثم أعد فتح الرابط.</HeritageCard>);
+  if (k === undefined) return shell(<HeritageCard className="p-10 text-center text-base animate-pulse">جارٍ فتح الختمة…</HeritageCard>);
+  if (k === null) return shell(<HeritageCard className="p-6 text-center text-base">لم نجد هذه الختمة. ربما تغيّر الرابط؛ اطلب الرابط الصحيح ممن أرسله إليك.</HeritageCard>);
 
   const done = k.status === 'done';
   const closed = k.status === 'closed';
@@ -429,9 +410,8 @@ const KhatmaView: React.FC<Props> = ({ id, registry, canManage, isPrivacyRestric
       {shell(
         <>
           {/* ===== رأس البطاقة (مختصر) ===== */}
-          <section className="relative bg-gradient-to-b from-emerald-900 via-emerald-800 to-slate-900 rounded-3xl p-4 sm:p-6 overflow-hidden shadow-xl border border-emerald-950/50">
-            <div aria-hidden className="absolute inset-0 opacity-10 pointer-events-none" style={{ backgroundImage: 'radial-gradient(circle, #ffffff 1px, transparent 1px)', backgroundSize: '24px 24px' }} />
-            <div className="relative z-10 space-y-3">
+          <HeritageBanner className="p-4 sm:p-6">
+            <div className="space-y-3">
               <p className="font-['Amiri',serif] text-amber-200 text-lg text-center">ختمة القرآن الكريم لروح</p>
               <div className="flex items-center gap-3">
                 <img
@@ -466,17 +446,17 @@ const KhatmaView: React.FC<Props> = ({ id, registry, canManage, isPrivacyRestric
                 </div>
               ) : null}
             </div>
-          </section>
+          </HeritageBanner>
 
           {msg && (
-            <div role="status" className={`rounded-2xl px-4 py-3 text-base font-bold border ${msg.kind === 'ok' ? 'bg-emerald-50 border-emerald-200 text-emerald-900' : 'bg-amber-50 border-amber-300 text-amber-900'}`}>
+            <HeritageAlert tone={msg.kind === 'ok' ? 'info' : 'gold'} className="text-base font-bold">
               {msg.text}
-            </div>
+            </HeritageAlert>
           )}
 
           {/* ===== الاكتمال ===== */}
           {done && (
-            <section className="bg-white rounded-3xl border border-amber-300 shadow-sm p-5 sm:p-7 text-center space-y-4">
+            <HeritageCard framed className="p-5 sm:p-7 text-center space-y-4">
               <p className="font-['Alexandria',sans-serif] font-bold text-emerald-900 text-lg">{justDone ? 'اكتملت الختمة بقراءتك' : 'اكتملت الختمة'} — تقبّل الله من الجميع</p>
               <p className="text-xs text-slate-500">
                 الختمة رقم {k.round} · شارك فيها {k.readers} من فاعلي الخير{k.doneAt ? ` · ${formatHijriAr(new Date(k.doneAt).toISOString().slice(0, 10)) || ''}` : ''}
@@ -491,15 +471,15 @@ const KhatmaView: React.FC<Props> = ({ id, registry, canManage, isPrivacyRestric
                 «اللَّهُمَّ صَلِّ عَلَى مُحَمَّدٍ وَآلِ مُحَمَّدٍ، وَاجْعَلْ ثَوَابَ مَا قَرَأْنَاهُ مِنْ كِتَابِكَ هَدِيَّةً وَاصِلَةً إِلَى رُوحِ {honor} {person?.name || fullName.split(' ')[0]}، اللَّهُمَّ اغْفِرْ {female ? 'لَهَا وَارْحَمْهَا' : 'لَهُ وَارْحَمْهُ'}، وَنَوِّرْ {female ? 'قَبْرَهَا' : 'قَبْرَهُ'}، وَاجْعَلْهُ رَوْضَةً مِنْ رِيَاضِ الْجَنَّةِ، وَاحْشُرْ{female ? 'هَا' : 'هُ'} مَعَ مُحَمَّدٍ وَآلِ مُحَمَّدٍ الطَّيِّبِينَ الطَّاهِرِينَ»
               </p>
               {k.doneCount > 1 && <p className="text-xs text-slate-500">عدد الختمات المكتملة لروح{female ? 'ها' : 'ه'}: {k.doneCount}</p>}
-            </section>
+            </HeritageCard>
           )}
 
           {closed && !canManage && (
-            <div className="bg-white rounded-3xl border border-slate-200 p-5 text-center text-slate-700 text-sm">أوقف المشرف المشاركة في هذه الختمة مؤقتاً.</div>
+            <HeritageAlert tone="gold" className="text-base">أوقف المشرف المشاركة في هذه الختمة مؤقتاً.</HeritageAlert>
           )}
 
           {/* ===== التقدّم (مبسّط) ===== */}
-          <section className="bg-white rounded-3xl border border-slate-200 shadow-sm p-4 sm:p-6 space-y-3">
+          <HeritageCard className="p-4 sm:p-6 space-y-3">
             <div className="flex items-baseline justify-between gap-2">
               <p className="font-['Alexandria',sans-serif] font-bold text-slate-900 text-lg">
                 قُرئ <span className="text-emerald-800 text-3xl">{read}</span> من {TOTAL_PAGES} صفحة
@@ -513,11 +493,11 @@ const KhatmaView: React.FC<Props> = ({ id, registry, canManage, isPrivacyRestric
             <p className="text-sm text-slate-600">
               شارك {k.readers} من فاعلي الخير{k.round > 1 ? ` · الختمة رقم ${k.round}` : ''}
             </p>
-          </section>
+          </HeritageCard>
 
           {/* ===== قراءتي ===== */}
           {mine.length > 0 && !done && (
-            <section className="bg-amber-50 rounded-3xl border-2 border-amber-300 p-4 sm:p-5 space-y-3">
+            <HeritageCard warm framed className="p-4 sm:p-5 space-y-3">
               {mine.map(([rid, v]) => {
                 const rs = reservationRanges(v);
                 const pages: number[] = [];
@@ -532,39 +512,37 @@ const KhatmaView: React.FC<Props> = ({ id, registry, canManage, isPrivacyRestric
                         {pagesWord(pages.length)} · محجوزة لك {timeLeft(v.t + RESERVE_MS - now)}
                       </div>
                     </div>
-                    <button type="button" onClick={() => setReader({ rid, pages, title })} className="w-full min-h-[56px] rounded-2xl bg-emerald-800 hover:bg-emerald-900 text-white font-bold text-lg flex items-center justify-center gap-2 cursor-pointer shadow-sm">
+                    <HeritageButton size="lg" block onClick={() => setReader({ rid, pages, title })}>
                       <BookOpen className="w-5 h-5" />
                       افتح المصحف واقرأ
-                    </button>
-                    <div className="grid grid-cols-2 gap-2">
-                      <button type="button" disabled={busy} onClick={() => finish(rid)} className="min-h-[48px] rounded-2xl bg-white border-2 border-emerald-600 text-emerald-900 font-bold text-base flex items-center justify-center gap-1.5 disabled:opacity-60 cursor-pointer">
-                        <Check className="w-5 h-5" />
-                        أتممتُ القراءة
-                      </button>
-                      <button type="button" disabled={busy} onClick={() => cancel(rid)} className="min-h-[48px] rounded-2xl bg-white border border-slate-200 text-slate-600 font-bold text-base cursor-pointer">
-                        إلغاء
-                      </button>
-                    </div>
+                    </HeritageButton>
+                    <HeritageButton variant="gold" size="lg" block disabled={busy} onClick={() => finish(rid)}>
+                      <Check className="w-5 h-5" />
+                      أتممتُ القراءة
+                    </HeritageButton>
+                    <HeritageButton variant="ghost" block disabled={busy} onClick={() => cancel(rid)}>
+                      إلغاء الحجز
+                    </HeritageButton>
                   </div>
                 );
               })}
-            </section>
+            </HeritageCard>
           )}
 
           {/* ===== الاختيار ===== */}
           {!done && !closed && (
-            <section className="bg-white rounded-3xl border border-slate-200 shadow-sm p-4 sm:p-6 space-y-4">
+            <HeritageCard className="p-4 sm:p-6 space-y-4">
               {firstFreeJuz && mine.length === 0 && (
-                <button type="button" onClick={() => openChoice(`الجزء ${firstFreeJuz}`, juzRange(firstFreeJuz))} className="w-full min-h-[60px] rounded-2xl bg-emerald-800 hover:bg-emerald-900 text-white font-bold text-lg flex items-center justify-center gap-2 shadow-md cursor-pointer">
+                <HeritageButton size="lg" block onClick={() => openChoice(`الجزء ${firstFreeJuz}`, juzRange(firstFreeJuz))}>
                   <BookOpen className="w-5 h-5" />
                   اقرأ الجزء {firstFreeJuz} الآن
-                </button>
+                </HeritageButton>
               )}
               <div>
                 <h2 className="font-['Alexandria',sans-serif] font-bold text-slate-900 text-lg">{firstFreeJuz && mine.length === 0 ? 'أو اختر جزءاً' : 'اختر جزءاً'}</h2>
                 <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-slate-600 mt-1">
                   <span className="inline-flex items-center gap-1.5"><span className="w-3.5 h-3.5 rounded bg-emerald-700" />قُرئ</span>
-                  <span className="inline-flex items-center gap-1.5"><span className="w-3.5 h-3.5 rounded bg-amber-300" />محجوز</span>
+                  <span className="inline-flex items-center gap-1.5"><span className="w-3.5 h-3.5 rounded border bg-[var(--hds-gold-soft)] border-[var(--hds-gold)]" />محجوز</span>
                   <span className="inline-flex items-center gap-1.5"><span className="w-3.5 h-3.5 rounded border border-slate-300 bg-white" />متاح</span>
                 </div>
               </div>
@@ -584,7 +562,7 @@ const KhatmaView: React.FC<Props> = ({ id, registry, canManage, isPrivacyRestric
                       onClick={() => openChoice(`الجزء ${n}`, r)}
                       aria-label={`الجزء ${n}: ${full ? 'قُرئ' : none ? 'محجوز' : c.free < total ? `${c.free} صفحة متاحة` : 'متاح'}`}
                       className={`relative min-h-[56px] rounded-xl border-2 text-lg font-bold flex items-center justify-center overflow-hidden cursor-pointer disabled:cursor-default ${
-                        full ? 'bg-emerald-700 border-emerald-700 text-white' : none ? 'bg-amber-200 border-amber-300 text-amber-900' : 'bg-white border-slate-200 text-slate-800 hover:border-emerald-500'
+                        full ? 'bg-emerald-700 border-emerald-700 text-white' : none ? 'bg-[var(--hds-gold-soft)] border-[var(--hds-gold)] text-[var(--hds-gold-text)]' : 'bg-white border-slate-200 text-slate-800 hover:border-emerald-500'
                       }`}
                     >
                       {full ? <Check className="w-5 h-5" /> : n}
@@ -600,38 +578,23 @@ const KhatmaView: React.FC<Props> = ({ id, registry, canManage, isPrivacyRestric
               </div>
 
               {/* خيارات أخرى: مطوية حتى لا تطول الصفحة */}
-              <button
-                type="button"
-                onClick={() => setMore((v) => !v)}
-                aria-expanded={more}
-                className="w-full min-h-[52px] rounded-2xl border-2 border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-800 font-bold text-base flex items-center justify-center gap-2 cursor-pointer"
-              >
-                {more ? 'إخفاء الخيارات' : 'اختيار سورة أو حزب أو صفحات'}
+              <HeritageButton variant="secondary" size="lg" block onClick={() => setMore((v) => !v)} aria-expanded={more}>
+                {more ? 'إخفاء الخيارات' : 'سورة أو حزب أو صفحات'}
                 <ChevronLeft className={`w-5 h-5 transition-transform ${more ? '-rotate-90' : ''}`} />
-              </button>
+              </HeritageButton>
 
               {more && (
                 <div className="space-y-4">
-                  <div className="grid grid-cols-3 gap-1 p-1 bg-slate-100 rounded-2xl" role="tablist">
-                    {(
-                      [
-                        ['surah', 'سورة'],
-                        ['hizb', 'حزب'],
-                        ['pages', 'صفحات']
-                      ] as Array<[Tab, string]>
-                    ).map(([t, label]) => (
-                      <button
-                        key={t}
-                        type="button"
-                        role="tab"
-                        aria-selected={tab === t}
-                        onClick={() => setTab(t)}
-                        className={`min-h-[48px] rounded-xl text-base font-bold cursor-pointer transition-colors ${tab === t ? 'bg-white text-emerald-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'}`}
-                      >
-                        {label}
-                      </button>
-                    ))}
-                  </div>
+                  <HeritageTabs<Tab>
+                    label="طريقة الاختيار"
+                    value={tab}
+                    onChange={setTab}
+                    tabs={[
+                      { id: 'surah', label: 'سورة' },
+                      { id: 'hizb', label: 'حزب' },
+                      { id: 'pages', label: 'صفحات' }
+                    ]}
+                  />
 
                   {tab === 'hizb' && (
                     <div className="grid grid-cols-6 sm:grid-cols-10 gap-1.5">
@@ -650,7 +613,7 @@ const KhatmaView: React.FC<Props> = ({ id, registry, canManage, isPrivacyRestric
                             onClick={() => openChoice(`الحزب ${n}`, r)}
                             aria-label={`الحزب ${n}`}
                             className={`min-h-[48px] rounded-xl border text-base font-bold flex items-center justify-center cursor-pointer disabled:cursor-default ${
-                              full ? 'bg-emerald-700 border-emerald-700 text-white' : none ? 'bg-amber-200 border-amber-300 text-amber-900' : 'bg-white border-slate-200 text-slate-800 hover:border-emerald-500'
+                              full ? 'bg-emerald-700 border-emerald-700 text-white' : none ? 'bg-[var(--hds-gold-soft)] border-[var(--hds-gold)] text-[var(--hds-gold-text)]' : 'bg-white border-slate-200 text-slate-800 hover:border-emerald-500'
                             }`}
                           >
                             {full ? <Check className="w-4 h-4" /> : n}
@@ -662,13 +625,7 @@ const KhatmaView: React.FC<Props> = ({ id, registry, canManage, isPrivacyRestric
 
                   {tab === 'surah' && (
                     <div className="space-y-2">
-                      <input
-                        type="search"
-                        value={surahQ}
-                        onChange={(e) => setSurahQ(e.target.value)}
-                        placeholder="اكتب اسم السورة"
-                        className="w-full min-h-[48px] px-4 rounded-xl border border-slate-200 bg-slate-50 text-base focus:outline-none focus:ring-2 focus:ring-emerald-600"
-                      />
+                      <HeritageSearch value={surahQ} onChange={(e) => setSurahQ(e.target.value)} placeholder="اكتب اسم السورة" aria-label="البحث عن سورة" />
                       <div className="max-h-[340px] overflow-y-auto overscroll-contain divide-y divide-slate-100 rounded-2xl border border-slate-200">
                         {surahList.map((s) => {
                           const r = { from: s.from, to: s.to };
@@ -706,7 +663,7 @@ const KhatmaView: React.FC<Props> = ({ id, registry, canManage, isPrivacyRestric
                               const end = Math.min(TOTAL_PAGES, start + n - 1);
                               openChoice(spanLabel(start, end), { from: start, to: end });
                             }}
-                            className="min-h-[52px] rounded-xl border-2 border-slate-200 bg-white hover:border-emerald-500 text-base font-bold text-slate-800 cursor-pointer"
+                            className="hds-btn hds-btn--secondary hds-btn--lg"
                           >
                             {n === 1 ? 'صفحة واحدة' : pagesWord(n)}
                           </button>
@@ -715,11 +672,11 @@ const KhatmaView: React.FC<Props> = ({ id, registry, canManage, isPrivacyRestric
                       <div className="flex items-end gap-2">
                         <label className="flex-1 text-sm font-bold text-slate-600">
                           من صفحة
-                          <input inputMode="numeric" value={pFrom} onChange={(e) => setPFrom(e.target.value.replace(/\D/g, '').slice(0, 3))} className="mt-1 w-full min-h-[48px] px-3 rounded-xl border border-slate-200 bg-slate-50 text-lg text-center" />
+                          <HeritageInput inputMode="numeric" value={pFrom} onChange={(e) => setPFrom(e.target.value.replace(/\D/g, '').slice(0, 3))} className="mt-1 text-lg text-center" />
                         </label>
                         <label className="flex-1 text-sm font-bold text-slate-600">
                           إلى صفحة
-                          <input inputMode="numeric" value={pTo} onChange={(e) => setPTo(e.target.value.replace(/\D/g, '').slice(0, 3))} className="mt-1 w-full min-h-[48px] px-3 rounded-xl border border-slate-200 bg-slate-50 text-lg text-center" />
+                          <HeritageInput inputMode="numeric" value={pTo} onChange={(e) => setPTo(e.target.value.replace(/\D/g, '').slice(0, 3))} className="mt-1 text-lg text-center" />
                         </label>
                         <button
                           type="button"
@@ -729,7 +686,7 @@ const KhatmaView: React.FC<Props> = ({ id, registry, canManage, isPrivacyRestric
                             if (!pFrom) return setMsg({ text: 'اكتب رقم الصفحة الأولى.', kind: 'err' });
                             openChoice(spanLabel(a, b), { from: a, to: b });
                           }}
-                          className="min-h-[48px] px-4 rounded-xl bg-emerald-800 text-white font-bold text-base cursor-pointer"
+                          className="hds-btn hds-btn--primary"
                         >
                           اختيار
                         </button>
@@ -738,16 +695,16 @@ const KhatmaView: React.FC<Props> = ({ id, registry, canManage, isPrivacyRestric
                   )}
                 </div>
               )}
-            </section>
+            </HeritageCard>
           )}
 
           {/* ===== إدارة المشرف ===== */}
           {canManage && (
-            <section className="bg-white rounded-3xl border border-slate-200 p-4 sm:p-5 space-y-3">
+            <HeritageCard className="p-4 sm:p-5 space-y-3">
               <h2 className="font-['Alexandria',sans-serif] font-bold text-slate-900 text-sm">إدارة الختمة (للمشرفين)</h2>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 {done ? (
-                  <button type="button" disabled={busy} onClick={() => adminAction(() => startNewRound(k.id), 'بدأت ختمة جديدة بالرابط نفسه.')} className="min-h-[44px] rounded-xl bg-emerald-800 text-white font-bold text-sm flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-60">
+                  <button type="button" disabled={busy} onClick={() => adminAction(() => startNewRound(k.id), 'بدأت ختمة جديدة بالرابط نفسه.')} className="hds-btn hds-btn--primary disabled:opacity-60">
                     <RotateCcw className="w-4 h-4" />
                     بدء ختمة جديدة
                   </button>
@@ -756,7 +713,7 @@ const KhatmaView: React.FC<Props> = ({ id, registry, canManage, isPrivacyRestric
                     type="button"
                     disabled={busy}
                     onClick={() => adminAction(() => setKhatmaClosed(k.id, !closed), closed ? 'فُتحت الختمة للمشاركة.' : 'أُوقفت المشاركة مؤقتاً.')}
-                    className="min-h-[44px] rounded-xl border border-slate-200 bg-white text-slate-800 font-bold text-sm flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-60"
+                    className="hds-btn hds-btn--secondary disabled:opacity-60"
                   >
                     {closed ? <Unlock className="w-4 h-4" /> : <Lock className="w-4 h-4" />}
                     {closed ? 'فتح المشاركة' : 'إيقاف المشاركة مؤقتاً'}
@@ -767,14 +724,14 @@ const KhatmaView: React.FC<Props> = ({ id, registry, canManage, isPrivacyRestric
                     type="button"
                     disabled={busy}
                     onClick={() => adminAction(() => startNewRound(k.id), 'أُعيد بدء الختمة من أولها.', 'إعادة البدء تمسح كل ما قُرئ في هذه الختمة والحجوزات. هل أنت متأكد؟')}
-                    className="min-h-[44px] rounded-xl border border-amber-300 bg-amber-50 text-amber-900 font-bold text-sm flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-60"
+                    className="hds-btn hds-btn--danger disabled:opacity-60"
                   >
                     <RotateCcw className="w-4 h-4" />
                     إعادة البدء من الأول
                   </button>
                 )}
               </div>
-            </section>
+            </HeritageCard>
           )}
 
           <p className="text-center text-[11px] text-slate-400 leading-relaxed">
@@ -785,37 +742,31 @@ const KhatmaView: React.FC<Props> = ({ id, registry, canManage, isPrivacyRestric
 
       {/* ===== تأكيد الاختيار ===== */}
       {choice && choiceCount && (
-        <div className="fixed inset-0 z-[96] flex items-end sm:items-center justify-center bg-slate-900/50 p-0 sm:p-4" dir="rtl" onClick={() => !busy && setChoice(null)}>
-          <div className="w-full sm:max-w-md bg-white rounded-t-3xl sm:rounded-3xl p-5 space-y-4 shadow-2xl" onClick={(e) => e.stopPropagation()} style={{ paddingBottom: 'max(1.25rem, env(safe-area-inset-bottom))' }}>
+        <HeritageModal open size="sm" icon={BookOpen} title={choice.title} onClose={() => !busy && setChoice(null)}>
+          <div className="space-y-4">
             <div>
-              <h3 className="font-['Alexandria',sans-serif] font-bold text-slate-900 text-2xl">{choice.title}</h3>
-              <p className="text-base text-slate-600 mt-1">
+              <p className="text-lg font-bold text-slate-900">
                 {choice.title.startsWith('الصفح') ? pagesWord(choicePages) : `${spanLabel(choice.range.from, choice.range.to)} · ${pagesWord(choicePages)}`}
               </p>
               {choiceCount.free < choicePages && (
-                <p className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 mt-2">
+                <HeritageAlert tone="gold" className="mt-2">
                   بعض صفحاته قُرئت أو حجزها غيرك؛ سيُحجز لك الباقي ({pagesWord(choiceCount.free)}).
-                </p>
+                </HeritageAlert>
               )}
-              <p className="text-sm text-slate-500 mt-2">تُحجز لك 48 ساعة باسم «فاعل خير». يمكنك القراءة من المصحف هنا أو من مصحفك.</p>
-              {choiceCount.free > MAX_RESERVE_PAGES && <p className="text-xs text-amber-800 mt-2">الحد في الحجز الواحد {MAX_RESERVE_PAGES} صفحة.</p>}
+              <p className="text-base text-slate-600 mt-2">تُحجز لك 48 ساعة باسم «فاعل خير». يمكنك القراءة من المصحف هنا أو من مصحفك.</p>
+              {choiceCount.free > MAX_RESERVE_PAGES && <HeritageAlert tone="gold" className="mt-2">الحد في الحجز الواحد {MAX_RESERVE_PAGES} صفحة.</HeritageAlert>}
             </div>
             <div className="grid grid-cols-1 gap-2">
-              <button
-                type="button"
-                disabled={busy || choiceCount.free === 0 || choiceCount.free > MAX_RESERVE_PAGES}
-                onClick={() => reserveAndRead(choice)}
-                className="min-h-[60px] rounded-2xl bg-emerald-800 hover:bg-emerald-900 text-white font-bold text-lg flex items-center justify-center gap-2 disabled:opacity-60 cursor-pointer"
-              >
+              <HeritageButton size="lg" block disabled={busy || choiceCount.free === 0 || choiceCount.free > MAX_RESERVE_PAGES} onClick={() => reserveAndRead(choice)}>
                 <BookOpen className="w-5 h-5" />
                 {busy ? 'جارٍ الفتح…' : 'افتح المصحف واقرأ'}
-              </button>
-              <button type="button" disabled={busy} onClick={() => setChoice(null)} className="min-h-[52px] rounded-2xl border border-slate-200 text-slate-700 font-bold text-base cursor-pointer">
+              </HeritageButton>
+              <HeritageButton variant="secondary" size="lg" block disabled={busy} onClick={() => setChoice(null)}>
                 رجوع
-              </button>
+              </HeritageButton>
             </div>
           </div>
-        </div>
+        </HeritageModal>
       )}
 
       {reader && (
