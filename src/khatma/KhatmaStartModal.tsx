@@ -8,7 +8,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { doc, getDoc } from 'firebase/firestore';
 import { db } from '../firebase/config';
 import { COLLECTIVE_ID, decodeKhatma, type Khatma, type KhatmaInfo } from './khatmaService';
-import { COLLECTIVE_TITLE, buildCollectiveShareText, khatmaPercent } from './share';
+import { COLLECTIVE_TITLE, buildCollectiveShareText, khatmaPercent, shortFamilyName } from './share';
 import type { MemorialInfo } from '../utils/memorialShare';
 import MemorialShareModal from '../components/MemorialShareModal';
 import { isLazyGraveUrl, loadGravePhoto } from '../firebase/gravePhotoStore';
@@ -43,7 +43,7 @@ const KhatmaStartModal: React.FC<Props> = ({ personKey, fullName, female, info, 
   const mi = useMemo<MemorialInfo>(
     () => ({
       key: personKey,
-      fullName,
+      fullName: shortFamilyName(fullName) || fullName,
       female,
       deathDate: info.deathDate,
       deathYear: info.deathYear,

@@ -16,7 +16,7 @@ import { getSilhouetteDataUri } from '../components/MemberAvatar';
 import { BackButton, HeritageAlert, HeritageBanner, HeritageButton, HeritageCard, HeritageInput, HeritageModal, HeritageSearch, HeritageTabs, OVERLAY_CLASS, PAGE_CLASS } from '../design-system';
 import { auth } from '../firebase/config';
 import { isLazyGraveUrl, loadGravePhoto } from '../firebase/gravePhotoStore';
-import { COLLECTIVE_CALL, COLLECTIVE_DEDICATION, COLLECTIVE_INVITE, COLLECTIVE_TITLE, buildCollectiveShareText, buildKhatmaShareText, khatmaPercent } from './share';
+import { COLLECTIVE_CALL, COLLECTIVE_DEDICATION, COLLECTIVE_INVITE, COLLECTIVE_TITLE, buildCollectiveShareText, buildKhatmaShareText, khatmaPercent, shortFamilyName } from './share';
 import { normalizeArabic } from './search';
 import { AdminArchivePanel } from './KhatmaListView';
 import { SURAHS, TOTAL_PAGES } from './quranData';
@@ -217,7 +217,7 @@ const KhatmaView: React.FC<Props> = ({ id, dedicationFrom, registry, canManage, 
     if (!k) return null;
     return {
       key: k.personKey,
-      fullName,
+      fullName: shortFamilyName(fullName) || fullName,
       female,
       deathDate,
       deathYear,

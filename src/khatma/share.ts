@@ -25,9 +25,23 @@ export const COLLECTIVE_DEDICATION = 'إهداءً لأرواح جميع موت�
 export const COLLECTIVE_INVITE = 'ندعوكم للمشاركة في الختمة القرآنية الجماعية، سائلين الله أن يتقبل منا ومنكم صالح الأعمال، وأن يرحم موتانا وموتاكم.';
 export const COLLECTIVE_CALL = 'شاركوا معنا بقراءة جزء أو سورة أو صفحة من القرآن الكريم.';
 
-/** «إهداءً لروح فقيدنا العزيز … وأرواح جميع موتى المؤمنين والمؤمنات.» */
+/**
+ * الاسم المختصر للمشاركة: أول ثلاثة أسماء ثم لقب العائلة، بلا «بن/بنت».
+ * «محمد بن جعفر بن عبد الرؤوف بن إبراهيم …» ← «محمد جعفر عبد الرؤوف الفردان» (الأسماء المركّبة تبقى كاملة).
+ */
+export function shortFamilyName(full: string): string {
+  const parts = String(full || '').trim()
+    .split(/\s+(?:بن|بنت|ابن)\s+/)
+    .map((x) => x.replace(/\s+(?:ال)?فردان$/, '').trim())
+    .filter(Boolean);
+  if (!parts.length) return '';
+  const names = parts.slice(0, 3);
+  // «فردان» آخرَ النسب هو الجد الذي يحمل اللقب نفسه، فلا يتكرر بجانب «الفردان»
+  if (names.length > 1 && parts.length <= 3 && /^(?:ال)?فردان$/.test(names[names.length - 1])) names.pop();
+  return `${names.join(' ')} الفردان`;
+}
 export function dedicationLine(name: string, female: boolean): string {
-  return `إهداءً لروح ${female ? 'فقيدتنا العزيزة' : 'فقيدنا العزيز'} ${name} وأرواح جميع موتى المؤمنين والمؤمنات.`;
+  return `إهداءً لروح ${female ? 'فقيدتنا العزيزة' : 'فقيدنا العزيز'} ${shortFamilyName(name)} وأرواح جميع موتى المؤمنين والمؤمنات.`;
 }
 
 /** سطر الإنجاز في المشاركة: يوضّح أنه للختمة الجماعية الحالية */
