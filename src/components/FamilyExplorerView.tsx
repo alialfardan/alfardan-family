@@ -420,7 +420,7 @@ export const FamilyExplorerView: React.FC<FamilyExplorerViewProps> = ({
   // If in Home Mode: Show the Family Logo, Grandfather portal, and Major Branches
   if (isHome) {
     return (
-      <div className="min-h-full bg-gradient-to-b from-[#f8f9f6] via-[#f4f6f1] to-[#eef2ec] text-slate-800 font-['Readex_Pro',sans-serif] pb-24">
+      <div className="hv3-home min-h-full bg-gradient-to-b from-[#f8f9f6] via-[#f4f6f1] to-[#eef2ec] text-slate-800 font-['Readex_Pro',sans-serif] pb-24">
         {renderFamilyPasswordModal()}
 
         {/* Hero Section with Official Logo */}
@@ -428,7 +428,7 @@ export const FamilyExplorerView: React.FC<FamilyExplorerViewProps> = ({
           <div className="max-w-2xl mx-auto space-y-4">
             {/* Logo with Golden Glow */}
             <div className="relative inline-block mx-auto group">
-              <div className="w-32 h-32 sm:w-44 sm:h-44 mx-auto rounded-full p-1.5 bg-gradient-to-tr from-amber-400 via-amber-200 to-amber-500 shadow-2xl transition-transform duration-300 group-hover:scale-105">
+              <div className="hv3-logo-ring w-32 h-32 sm:w-44 sm:h-44 mx-auto rounded-full p-1.5 bg-gradient-to-tr from-amber-400 via-amber-200 to-amber-500 shadow-2xl transition-transform duration-300 group-hover:scale-105">
                 <div className="w-full h-full rounded-full overflow-hidden bg-white p-1">
                   <img
                     src="/fardan-logo.jpg"
@@ -446,20 +446,20 @@ export const FamilyExplorerView: React.FC<FamilyExplorerViewProps> = ({
                 alt="شجرة عائلة الفردان"
                 width={880}
                 height={258}
-                className="mx-auto w-[88%] max-w-[440px] h-auto drop-shadow-[0_2px_3px_rgba(6,78,59,0.18)]"
+                className="hv3-title mx-auto w-[88%] max-w-[440px] h-auto drop-shadow-[0_2px_3px_rgba(6,78,59,0.18)]"
               />
             </h1>
 
-            <p className="text-sm sm:text-lg font-bold font-['Alexandria'] text-emerald-800 tracking-wide text-center -mt-1">
+            <p className="hv3-place text-sm sm:text-lg font-bold font-['Alexandria'] text-emerald-800 tracking-wide text-center -mt-1">
               كرزكان - البحرين
             </p>
 
-            <p className="text-xs sm:text-base text-slate-600 max-w-lg mx-auto leading-relaxed px-2">
+            <p className="hv3-lead text-xs sm:text-base text-slate-600 max-w-lg mx-auto leading-relaxed px-2">
               موثقة ومحققة عبر الأجيال ابتداءً من الجد الأكبر <strong>الشيخ علي</strong>
             </p>
 
             {/* Registered Members & Generations Counter */}
-            <div className="flex flex-wrap items-center justify-center gap-2 pt-1 text-xs text-slate-600">
+            <div className="hv3-chips flex flex-wrap items-center justify-center gap-2 pt-1 text-xs text-slate-600">
               <span className="px-3.5 py-1.5 bg-white border border-slate-200 rounded-full font-bold shadow-2xs">
                 {registry.stats.totalCount} فرداً مسجلاً
               </span>
@@ -473,7 +473,7 @@ export const FamilyExplorerView: React.FC<FamilyExplorerViewProps> = ({
 
             {/* Prominent Search Bar directly under the 'أنا من العائلة' button */}
             <div ref={heroSearchRef} className="pt-2 max-w-xl mx-auto w-full relative z-50 text-right">
-              <div className="relative shadow-md hover:shadow-lg rounded-2xl bg-white border border-slate-200 hover:border-emerald-600 focus-within:border-emerald-700 focus-within:ring-4 focus-within:ring-emerald-600/15 transition-all">
+              <div className="hv3-search relative shadow-md hover:shadow-lg rounded-2xl bg-white border border-slate-200 hover:border-emerald-600 focus-within:border-emerald-700 focus-within:ring-4 focus-within:ring-emerald-600/15 transition-all">
                 <Search className="w-5 h-5 absolute right-4 top-3.5 text-emerald-700 pointer-events-none" />
                 <input
                   type="text"
@@ -607,7 +607,7 @@ export const FamilyExplorerView: React.FC<FamilyExplorerViewProps> = ({
                     key={tab}
                     type="button"
                     onClick={() => onQuickNav(tab)}
-                    className="group min-h-[64px] sm:min-h-[52px] flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 px-1 sm:px-3 rounded-2xl bg-gradient-to-b from-emerald-700 to-emerald-900 hover:from-emerald-800 hover:to-emerald-950 text-white border border-amber-400/70 shadow-md shadow-emerald-900/20 active:scale-95 transition-all cursor-pointer"
+                    className="hv3-quick group min-h-[64px] sm:min-h-[52px] flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 px-1 sm:px-3 rounded-2xl bg-gradient-to-b from-emerald-700 to-emerald-900 hover:from-emerald-800 hover:to-emerald-950 text-white border border-amber-400/70 shadow-md shadow-emerald-900/20 active:scale-95 transition-all cursor-pointer"
                   >
                     <Icon className="w-5 h-5 text-amber-300 flex-shrink-0 group-hover:scale-110 transition-transform" />
                     <span className="text-[13px] sm:text-sm font-bold font-['Alexandria'] leading-tight">{label}</span>
@@ -621,7 +621,7 @@ export const FamilyExplorerView: React.FC<FamilyExplorerViewProps> = ({
             {privacyModeEnabled && !isFamilyMember && (
               <div className="pt-1 space-y-3 px-2">
                 {!isFamilyMember && (
-                  <div className="max-w-xl mx-auto bg-white/85 backdrop-blur-xs border border-amber-200/80 rounded-2xl px-4 py-3 shadow-2xs text-center">
+                  <div className="hv3-notice max-w-xl mx-auto bg-white/85 backdrop-blur-xs border border-amber-200/80 rounded-2xl px-4 py-3 shadow-2xs text-center">
                     <p className="text-xs sm:text-sm text-slate-700 leading-relaxed font-medium">
                       <span className="font-bold text-amber-900">لأفراد عائلة الفردان:</span>{' '}
                       لإظهار كافة التفاصيل (الأمهات، الزوجات، والبنات)، اضغط على زر &quot;أنا من العائلة 🔒&quot; في أعلى الصفحة وأدخل الرمز السري. (للحصول على الرمز السري يُرجى التواصل عبر الواتساب في{' '}

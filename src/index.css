@@ -231,6 +231,7 @@
 }
 
 @import "./dark-theme.css";
+@import "./heritage-v3.css";
 
 /* الوضع الليلي: عناصر ألوانها مكتوبة في الكود مباشرة (style) فلا تشملها القواعد المولّدة */
 html.dark .drawer-hero {

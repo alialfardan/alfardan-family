@@ -183,7 +183,7 @@ export default function LatestUpdatesCard({ registry, archivalPhotos, isAuthoriz
       dir="rtl"
       aria-label="آخر التحديثات"
       aria-roledescription="carousel"
-      className="max-w-2xl mx-auto w-full bg-white/95 border-2 border-amber-200 rounded-3xl shadow-sm overflow-hidden text-right"
+      className="hv3-updates max-w-2xl mx-auto w-full bg-white/95 border-2 border-amber-200 rounded-3xl shadow-sm overflow-hidden text-right"
       onMouseEnter={() => setHover(true)}
       onMouseLeave={() => setHover(false)}
       onTouchStart={(e) => {

@@ -1,0 +1,236 @@
+/* =====================================================================
+   Alfardan Heritage UI V3 — الهوية البصرية المعتمدة (14 ديسمبر 2026)
+   تنسيقات بصرية فقط: ألوان، تدرجات، ظلال، إطارات، وزخارف خلفية.
+   لا تغيّر أي موضع أو حجم أو ترتيب: لا margin ولا padding ولا width/height
+   ولا عرض إطار مختلف عمّا في الكود. الزخارف في public/heritage/ مولّدة من
+   scripts/gen-heritage-ornaments.mjs، وهي طبقات خلفية لا تلتقط اللمس.
+   ===================================================================== */
+
+:root {
+  --hv3-cream-1: #fffdf7;
+  --hv3-cream-2: #faf4e6;
+  --hv3-cream-3: #f3ead6;
+  --hv3-gold-1: #f3dc96;
+  --hv3-gold-2: #d9b25a;
+  --hv3-gold-3: #b8892c;
+  --hv3-gold-4: #8a6420;
+  --hv3-emerald-1: #10603f;
+  --hv3-emerald-2: #0b4a33;
+  --hv3-emerald-3: #073626;
+  --hv3-emerald-4: #052419;
+}
+
+/* ---------- خلفية الرئيسية: ملمس تراثي + أغصان ذهبية + موجة سفلية ---------- */
+main:has(> #home-scroll-view) {
+  background-color: var(--hv3-cream-2);
+  background-image:
+    url('/heritage/leaves-top-light.svg'),
+    url('/heritage/leaves-bottom-light.svg'),
+    url('/heritage/wave-light.svg'),
+    url('/heritage/texture-light.svg'),
+    radial-gradient(ellipse 70% 60% at 50% 22%, var(--hv3-cream-1) 0%, var(--hv3-cream-2) 55%, var(--hv3-cream-3) 100%);
+  background-repeat: no-repeat, no-repeat, no-repeat, repeat, no-repeat;
+  background-position: left top, right bottom, left bottom, 0 0, center;
+  background-size: clamp(150px, 27vw, 400px) auto, clamp(120px, 21vw, 320px) auto, 100% clamp(56px, 9vw, 130px), 520px 520px, 100% 100%;
+}
+html.dark main:has(> #home-scroll-view) {
+  background-color: var(--hv3-emerald-3);
+  background-image:
+    url('/heritage/leaves-top-dark.svg'),
+    url('/heritage/leaves-bottom-dark.svg'),
+    url('/heritage/wave-dark.svg'),
+    url('/heritage/texture-dark.svg'),
+    radial-gradient(ellipse 75% 65% at 50% 25%, #0f4a37 0%, #0a3528 48%, var(--hv3-emerald-4) 100%);
+}
+/* الهاتف: الأغصان أصغر وأخفّ خلف الشعار، والموجة السفلية مخفية حتى لا تزاحم المحتوى */
+@media (max-width: 639px) {
+  main:has(> #home-scroll-view) {
+    background-image:
+      url('/heritage/leaves-top-light.svg'),
+      url('/heritage/leaves-top-right-light.svg'),
+      url('/heritage/texture-light.svg'),
+      radial-gradient(ellipse 90% 60% at 50% 22%, var(--hv3-cream-1) 0%, var(--hv3-cream-2) 55%, var(--hv3-cream-3) 100%);
+    background-repeat: no-repeat, no-repeat, repeat, no-repeat;
+    background-position: left top, right top, 0 0, center;
+    background-size: 118px auto, 118px auto, 420px 420px, 100% 100%;
+  }
+  html.dark main:has(> #home-scroll-view) {
+    background-image:
+      url('/heritage/leaves-top-dark.svg'),
+      url('/heritage/leaves-top-right-dark.svg'),
+      url('/heritage/texture-dark.svg'),
+      radial-gradient(ellipse 95% 65% at 50% 25%, #0f4a37 0%, #0a3528 48%, var(--hv3-emerald-4) 100%);
+  }
+}
+
+/* محتوى الرئيسية شفاف فوق الخلفية التراثية */
+.hv3-home,
+html.dark .hv3-home {
+  background: transparent !important;
+}
+
+/* ---------- الشعار: حلقة ذهبية مصقولة بتوهّج ناعم (الشعار الأصلي كما هو) ---------- */
+.hv3-logo-ring {
+  background: conic-gradient(from 210deg, var(--hv3-gold-3), var(--hv3-gold-1) 18%, var(--hv3-gold-2) 35%, var(--hv3-gold-4) 52%, var(--hv3-gold-1) 70%, var(--hv3-gold-2) 86%, var(--hv3-gold-3)) !important;
+  box-shadow:
+    0 0 0 1px rgba(184, 137, 44, 0.35),
+    0 0 0 7px rgba(255, 253, 247, 0.7),
+    0 0 0 8px rgba(217, 178, 90, 0.55),
+    0 14px 34px -8px rgba(138, 100, 32, 0.45),
+    0 0 46px 6px rgba(243, 220, 150, 0.45) !important;
+}
+html.dark .hv3-logo-ring {
+  box-shadow:
+    0 0 0 1px rgba(243, 220, 150, 0.5),
+    0 0 0 7px rgba(7, 54, 38, 0.85),
+    0 0 0 8px rgba(217, 178, 90, 0.6),
+    0 16px 36px -8px rgba(0, 0, 0, 0.6),
+    0 0 54px 10px rgba(217, 178, 90, 0.28) !important;
+}
+
+/* العنوان بالخط الذهبي الأصلي: ظلّ ذهبي دافئ */
+.hv3-title {
+  filter: drop-shadow(0 2px 2px rgba(138, 100, 32, 0.28)) drop-shadow(0 0 14px rgba(243, 220, 150, 0.35));
+}
+html.dark .hv3-title {
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.5)) drop-shadow(0 0 18px rgba(217, 178, 90, 0.3));
+}
+
+.hv3-place { color: var(--hv3-emerald-2) !important; }
+html.dark .hv3-place { color: var(--hv3-gold-1) !important; }
+.hv3-lead { color: #3b4a42 !important; }
+html.dark .hv3-lead { color: #e8efe9 !important; }
+html.dark .hv3-lead strong { color: #fff; }
+
+/* ---------- شارتا العدد: كبسولة عاجية بإطار ذهبي ---------- */
+.hv3-chips > span {
+  background: linear-gradient(180deg, #fffefb, #fbf4e3) !important;
+  border-color: rgba(201, 160, 74, 0.75) !important;
+  color: #2b2a22 !important;
+  box-shadow: 0 2px 6px -2px rgba(138, 100, 32, 0.25), inset 0 1px 0 #fff !important;
+}
+html.dark .hv3-chips > span {
+  background: linear-gradient(180deg, rgba(16, 72, 52, 0.75), rgba(7, 46, 33, 0.75)) !important;
+  border-color: rgba(217, 178, 90, 0.85) !important;
+  color: #fdf6e3 !important;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.15), 0 4px 14px -4px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(243, 220, 150, 0.18) !important;
+}
+
+/* ---------- البحث: كبسولة بيضاء ناعمة، وإطار ذهبي في الليلي ---------- */
+.hv3-search {
+  border-radius: 9999px !important;
+  background: rgba(255, 255, 255, 0.96) !important;
+  border-color: rgba(214, 196, 160, 0.9) !important;
+  box-shadow: 0 8px 22px -10px rgba(110, 84, 30, 0.35), inset 0 1px 0 #fff !important;
+}
+.hv3-search input { border-radius: 9999px !important; }
+.hv3-search:hover { border-color: var(--hv3-gold-2) !important; }
+.hv3-search:focus-within { border-color: var(--hv3-emerald-1) !important; }
+html.dark .hv3-search {
+  background: rgba(6, 40, 28, 0.55) !important;
+  border-color: rgba(217, 178, 90, 0.8) !important;
+  box-shadow: 0 8px 24px -10px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(243, 220, 150, 0.12) !important;
+}
+html.dark .hv3-search svg { color: var(--hv3-gold-1) !important; }
+html.dark .hv3-search input::placeholder { color: rgba(232, 239, 233, 0.62); }
+
+/* ---------- أزرار الوصول السريع: زمردي مصقول بإطار ذهبي ---------- */
+.hv3-quick {
+  background: linear-gradient(180deg, #13684a 0%, var(--hv3-emerald-2) 48%, var(--hv3-emerald-3) 100%) !important;
+  border-color: var(--hv3-gold-2) !important;
+  color: #fffdf5 !important;
+  box-shadow:
+    0 10px 20px -10px rgba(5, 36, 25, 0.7),
+    0 2px 4px rgba(5, 36, 25, 0.25),
+    inset 0 1px 0 rgba(243, 220, 150, 0.4),
+    inset 0 0 0 1px rgba(5, 36, 25, 0.35) !important;
+}
+.hv3-quick:hover {
+  background: linear-gradient(180deg, #0f5a40 0%, var(--hv3-emerald-3) 60%, var(--hv3-emerald-4) 100%) !important;
+  border-color: var(--hv3-gold-1) !important;
+}
+.hv3-quick svg { color: var(--hv3-gold-1) !important; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.35)); }
+html.dark .hv3-quick {
+  background: linear-gradient(180deg, #11593f 0%, #0a3f2c 55%, #062c1f 100%) !important;
+  border-color: rgba(233, 199, 110, 0.95) !important;
+  box-shadow:
+    0 0 18px -6px rgba(217, 178, 90, 0.45),
+    0 10px 22px -10px rgba(0, 0, 0, 0.7),
+    inset 0 1px 0 rgba(243, 220, 150, 0.35) !important;
+}
+
+/* ---------- تنويه أفراد العائلة: بطاقة عاجية بإطار ذهبي ---------- */
+.hv3-notice {
+  background: linear-gradient(180deg, rgba(255, 253, 246, 0.95), rgba(251, 244, 226, 0.95)) !important;
+  border-color: rgba(201, 160, 74, 0.7) !important;
+  box-shadow: 0 6px 18px -10px rgba(138, 100, 32, 0.35) !important;
+}
+.hv3-notice .text-amber-900 { color: #8a5a12 !important; }
+html.dark .hv3-notice {
+  background: linear-gradient(180deg, rgba(8, 50, 36, 0.72), rgba(5, 36, 25, 0.72)) !important;
+  border-color: rgba(217, 178, 90, 0.7) !important;
+  box-shadow: 0 8px 22px -10px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(243, 220, 150, 0.1) !important;
+}
+html.dark .hv3-notice p { color: #eef3ef !important; }
+html.dark .hv3-notice .text-amber-900 { color: var(--hv3-gold-1) !important; }
+html.dark .hv3-notice button { color: #9fe0c0 !important; }
+
+/* ---------- بطاقة «آخر التحديثات»: إطار ذهبي ناعم ---------- */
+.hv3-updates {
+  border-color: rgba(217, 178, 90, 0.75) !important;
+  box-shadow: 0 14px 34px -18px rgba(110, 84, 30, 0.45), inset 0 0 0 1px rgba(255, 255, 255, 0.8) !important;
+}
+html.dark .hv3-updates {
+  background: linear-gradient(180deg, rgba(10, 56, 40, 0.9), rgba(6, 36, 26, 0.92)) !important;
+  border-color: rgba(217, 178, 90, 0.7) !important;
+  box-shadow: 0 14px 34px -18px rgba(0, 0, 0, 0.7), inset 0 0 0 1px rgba(243, 220, 150, 0.08) !important;
+}
+
+/* ---------- الرأس (للزائر فقط؛ ألوان المشرف/المراقب تبقى كما هي لأنها تدل على الدور) ---------- */
+.hv3-header.bg-white\/95 {
+  background: linear-gradient(180deg, rgba(255, 253, 247, 0.96), rgba(250, 244, 230, 0.94)) !important;
+  border-bottom-color: rgba(217, 178, 90, 0.45) !important;
+  box-shadow: 0 6px 18px -14px rgba(110, 84, 30, 0.5);
+}
+html.dark .hv3-header.bg-white\/95 {
+  background: linear-gradient(180deg, rgba(6, 40, 28, 0.97), rgba(7, 48, 34, 0.95)) !important;
+  border-bottom-color: rgba(217, 178, 90, 0.35) !important;
+  box-shadow: 0 8px 22px -14px rgba(0, 0, 0, 0.8);
+}
+.hv3-brand {
+  --tw-ring-color: rgba(217, 178, 90, 0.75) !important;
+  box-shadow: 0 0 0 2px rgba(217, 178, 90, 0.75), 0 4px 12px -4px rgba(138, 100, 32, 0.45) !important;
+  border-radius: 9999px !important;
+}
+
+/* ---------- القائمة الجانبية/العلوية ---------- */
+.hv3-rail {
+  background: linear-gradient(180deg, rgba(255, 253, 247, 0.96), rgba(248, 241, 225, 0.96)) !important;
+  border-color: rgba(217, 178, 90, 0.4) !important;
+}
+html.dark .hv3-rail {
+  background: linear-gradient(180deg, rgba(6, 40, 28, 0.97), rgba(5, 32, 23, 0.97)) !important;
+  border-color: rgba(217, 178, 90, 0.3) !important;
+}
+/* العنصر النشط: دائرة زمردية بحلقة ذهبية */
+.hv3-rail .bg-emerald-800.text-white {
+  background: linear-gradient(180deg, #13684a, var(--hv3-emerald-3)) !important;
+  box-shadow: 0 0 0 1.5px var(--hv3-gold-2), 0 6px 14px -6px rgba(5, 36, 25, 0.6) !important;
+}
+.hv3-rail .text-emerald-800 { color: var(--hv3-emerald-2) !important; }
+html.dark .hv3-rail .text-emerald-800 { color: var(--hv3-gold-1) !important; }
+
+/* شريط التقدّم في «آخر التحديثات» بتدرّج ذهبي بدل الأصفر الساطع */
+.hv3-updates .bg-amber-300 {
+  background: linear-gradient(90deg, var(--hv3-gold-3), var(--hv3-gold-1) 50%, var(--hv3-gold-3)) !important;
+}
+
+/* بقية بطاقات الرئيسية: إطارات ذهبية متناسقة، وخلفية زمردية في الليلي */
+.hv3-home .border-amber-300,
+.hv3-home .border-amber-200 {
+  border-color: rgba(217, 178, 90, 0.7) !important;
+}
+html.dark .hv3-home .rounded-3xl.bg-white,
+html.dark .hv3-home .rounded-3xl.bg-white\/95 {
+  background: linear-gradient(180deg, rgba(10, 56, 40, 0.9), rgba(6, 36, 26, 0.92)) !important;
+}

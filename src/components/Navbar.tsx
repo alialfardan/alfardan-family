@@ -240,7 +240,7 @@ export const Navbar: React.FC<NavbarProps> = ({
         // في الآيفون (التطبيق المثبّت وملء الشاشة) تمتد الصفحة تحت شريط الساعة والبطارية:
         // نترك مسافة بقدره حتى لا يختفي الرأس تحته (تساوي صفراً في بقية الأجهزة)
         style={{ paddingTop: 'env(safe-area-inset-top, 0px)' }}
-        className={`sticky top-0 w-full right-0 left-0 z-40 backdrop-blur-md border-b font-['Readex_Pro',sans-serif] transition-colors ${
+        className={`hv3-header sticky top-0 w-full right-0 left-0 z-40 backdrop-blur-md border-b font-['Readex_Pro',sans-serif] transition-colors ${
           isAuthorized
             ? isModerator
               ? 'bg-amber-50/95 border-amber-300'
@@ -255,7 +255,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               className="flex items-center gap-2.5 sm:gap-3.5 cursor-pointer min-w-0"
               onClick={() => onTabChange('home')}
             >
-              <div className="relative w-10 h-10 sm:w-11 sm:h-11 rounded-2xl overflow-hidden ring-2 ring-amber-500/30 shadow-md flex-shrink-0">
+              <div className="hv3-brand relative w-10 h-10 sm:w-11 sm:h-11 rounded-2xl overflow-hidden ring-2 ring-amber-500/30 shadow-md flex-shrink-0">
                 <img src="/fardan-logo.jpg" alt="شعار عائلة الفردان" className="w-full h-full object-cover" />
               </div>
               <div className="min-w-0">
@@ -329,7 +329,7 @@ export const Navbar: React.FC<NavbarProps> = ({
       <aside
         aria-label="التنقل الرئيسي"
         style={headerHeight ? { top: `${headerHeight}px` } : undefined}
-        className="mobile-bottom-nav fixed right-0 top-16 sm:top-18 bottom-0 z-30 w-16 sm:w-20 lg:w-22 bg-white/95 backdrop-blur-md border-l border-stone-200/70 shadow-sm flex flex-col justify-between gap-2 items-center pt-4 pb-24 sm:pb-6 px-1 select-none overflow-y-auto scrollbar-none"
+        className="hv3-rail mobile-bottom-nav fixed right-0 top-16 sm:top-18 bottom-0 z-30 w-16 sm:w-20 lg:w-22 bg-white/95 backdrop-blur-md border-l border-stone-200/70 shadow-sm flex flex-col justify-between gap-2 items-center pt-4 pb-24 sm:pb-6 px-1 select-none overflow-y-auto scrollbar-none"
       >
         {/* 1. الرئيسية وتصفح الذرية */}
         <button
