@@ -125,8 +125,15 @@ function wrapLines(ctx: CanvasRenderingContext2D, text: string, maxW: number): s
   return lines;
 }
 
+/** نصوص بديلة لاستعمال البطاقة نفسها في غير الذكرى (مثل ختمة القرآن) */
+export interface MemorialCardText {
+  title?: string; // بدل «ذكرى وفاة»
+  subtitle?: string | null; // بدل سطر رقم الذكرى
+  closing?: string; // بدل «الفاتحة إلى روحه الطاهرة»
+}
+
 /** يرسم بطاقة الذكرى (1080×1350) ويعيدها صورة PNG. */
-export async function renderMemorialCard(info: MemorialInfo): Promise<Blob | null> {
+export async function renderMemorialCard(info: MemorialInfo, custom: MemorialCardText = {}): Promise<Blob | null> {
   const W = 1080;
   const H = 1350;
   const canvas = document.createElement('canvas');
@@ -137,7 +144,7 @@ export async function renderMemorialCard(info: MemorialInfo): Promise<Blob | nul
   try {
     // تحميل خطوط البطاقة بحروفها العربية قبل الرسم (وإلا يُرسم بخط بديل)
     const fonts = (document as any).fonts;
-    const sample = 'ذكرى وفاة الفاتحة إلى روحه الفردان ١٢٣ 123';
+    const sample = `ذكرى وفاة الفاتحة إلى روحه الفردان ١٢٣ 123 ${custom.title || ''} ${custom.subtitle || ''} ${custom.closing || ''}`;
     await Promise.all(
       ['700 58px Amiri', '700 44px Alexandria', '600 34px Alexandria', '500 28px "Readex Pro"', '600 30px "Readex Pro"', '700 34px "Readex Pro"'].map((f) =>
         fonts?.load(f, sample).catch(() => null)
@@ -180,11 +187,12 @@ export async function renderMemorialCard(info: MemorialInfo): Promise<Blob | nul
   }
   ctx.fillStyle = '#fcd34d';
   ctx.font = '700 58px Amiri, "Noto Naskh Arabic", serif';
-  ctx.fillText('ذكرى وفاة', W / 2, 270);
-  if (info.anniversary) {
+  ctx.fillText(custom.title || 'ذكرى وفاة', W / 2, 270);
+  const sub = custom.subtitle !== undefined ? custom.subtitle : info.anniversary;
+  if (sub) {
     ctx.fillStyle = '#d1fae5';
     ctx.font = '600 34px Alexandria, "Readex Pro", sans-serif';
-    ctx.fillText(info.anniversary, W / 2, 320);
+    ctx.fillText(sub, W / 2, 320);
   }
 
   // الصورتان: المرحوم (يمين) والقبر (يسار)
@@ -257,7 +265,7 @@ export async function renderMemorialCard(info: MemorialInfo): Promise<Blob | nul
   // الفاتحة
   ctx.fillStyle = '#fef3c7';
   ctx.font = '700 40px Amiri, "Noto Naskh Arabic", serif';
-  ctx.fillText(`الفاتحة إلى ${info.female ? 'روحها' : 'روحه'} الطاهرة`, W / 2, Math.min(Math.max(y + 24, H - 205), H - 175));
+  ctx.fillText(custom.closing || `الفاتحة إلى ${info.female ? 'روحها' : 'روحه'} الطاهرة`, W / 2, Math.min(Math.max(y + 24, H - 205), H - 175));
 
   // أسفل البطاقة: دعوة لزيارة الموقع الرسمي
   ctx.strokeStyle = 'rgba(251,191,36,0.45)';
@@ -284,11 +292,11 @@ export async function renderMemorialCard(info: MemorialInfo): Promise<Blob | nul
 }
 
 /** المشاركة: من الجوال صورة + نص عبر قائمة المشاركة؛ وإلا يفتح واتساب بالنص. */
-export async function shareMemorial(info: MemorialInfo, card: Blob | null, textOverride?: string): Promise<'shared' | 'whatsapp' | 'cancelled'> {
+export async function shareMemorial(info: MemorialInfo, card: Blob | null, textOverride?: string, fileName?: string): Promise<'shared' | 'whatsapp' | 'cancelled'> {
   const text = (textOverride ?? '').trim() || buildMemorialText(info);
   const nav = navigator as Navigator & { canShare?: (d: ShareData) => boolean };
   if (card && nav.share && nav.canShare) {
-    const file = new File([card], `ذكرى-${info.key}.png`, { type: 'image/png' });
+    const file = new File([card], fileName || `ذكرى-${info.key}.png`, { type: 'image/png' });
     const data: ShareData = { files: [file], text };
     if (nav.canShare(data)) {
       try {

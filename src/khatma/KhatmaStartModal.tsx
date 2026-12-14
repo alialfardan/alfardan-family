@@ -9,6 +9,9 @@ import { HeritageAlert, HeritageButton, HeritageModal } from '../design-system';
 import { createKhatma, findKhatmaForPerson, readCount, type Khatma, type KhatmaInfo } from './khatmaService';
 import { buildKhatmaShareText } from './share';
 import { openKhatmaPage } from './nav';
+import { renderMemorialCard, shareMemorial, type MemorialInfo } from '../utils/memorialShare';
+import { isLazyGraveUrl, loadGravePhoto } from '../firebase/gravePhotoStore';
+import { getSilhouetteDataUri } from '../components/MemberAvatar';
 import { TOTAL_PAGES } from './quranData';
 
 interface Props {
@@ -49,8 +52,38 @@ const KhatmaStartModal: React.FC<Props> = ({ personKey, fullName, female, info, 
     }
   };
 
+  // بطاقة مصوّرة مثل بطاقة ذكرى الوفاة، تُجهَّز مسبقاً حتى تعمل المشاركة من الجوال فوراً
+  const [card, setCard] = useState<{ info: MemorialInfo; blob: Blob | null } | null>(null);
+  useEffect(() => {
+    if (!k) return;
+    let alive = true;
+    (async () => {
+      const g = info.graveUrl ? (isLazyGraveUrl(info.graveUrl) ? await loadGravePhoto(info.graveUrl).catch(() => null) : info.graveUrl) : null;
+      const mi: MemorialInfo = {
+        key: personKey,
+        fullName,
+        female,
+        deathDate: info.deathDate,
+        deathYear: info.deathYear,
+        burialPlace: info.burialPlace,
+        photoUrl: info.photoUrl,
+        defaultPhotoUrl: getSilhouetteDataUri(female ? 'f' : 'm'),
+        graveUrl: g
+      };
+      const read = readCount(k);
+      const sub = k.status === 'done' ? 'اكتملت الختمة بحمد الله' : read ? `قُرئ ${read} من ${TOTAL_PAGES} صفحة` : `${TOTAL_PAGES} صفحة متاحة للقراءة`;
+      const blob = await renderMemorialCard(mi, { title: 'ختمة القرآن الكريم', subtitle: sub, closing: `شاركونا قراءة القرآن ${female ? 'لروحها' : 'لروحه'} الطاهرة` }).catch(() => null);
+      if (alive) setCard({ info: mi, blob });
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [k]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const share = (x: Khatma) => {
-    window.open(`https://wa.me/?text=${encodeURIComponent(buildKhatmaShareText(x))}`, '_blank', 'noopener');
+    const text = buildKhatmaShareText(x);
+    if (card) void shareMemorial(card.info, card.blob, text, `ختمة-${x.id}.png`);
+    else window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
   };
 
   return (
