@@ -38,6 +38,8 @@ import { SmartVoiceAdvisor } from './SmartVoiceAdvisor';
 import LatestUpdatesCard from './LatestUpdatesCard';
 import { FamilyInstagramCard } from './FamilyInstagramCard';
 import { InstallAppButton } from './InstallAppButton';
+import { MushafIcon } from '../khatma/ui/MushafIcon';
+import { openKhatmaList } from '../khatma/nav';
 import { TermsOfUseModal } from './TermsOfUseModal';
 
 interface FamilyExplorerViewProps {
@@ -594,22 +596,22 @@ export const FamilyExplorerView: React.FC<FamilyExplorerViewProps> = ({
               )}
             </div>
 
-            {/* أزرار الوصول السريع: الشجرة · الذكريات · الوثائق · الراحلون */}
+            {/* أزرار الوصول السريع: الشجرة · الذكريات · الختمات · الراحلون (الختمات بدل الوثائق بطلب المالك 15 ديسمبر 2026؛ الوثائق في الشريط العلوي) */}
             {onQuickNav && (
               <nav aria-label="وصول سريع" className="grid grid-cols-4 gap-2 sm:gap-3 max-w-xl mx-auto w-full pt-1">
                 {[
-                  { tab: 'tree' as const, label: 'الشجرة', Icon: GitBranch },
-                  { tab: 'memories' as const, label: 'الذكريات', Icon: Images },
-                  { tab: 'doc' as const, label: 'الوثائق', Icon: FileText },
-                  { tab: 'graves' as const, label: 'الراحلون', Icon: Flower2 }
-                ].map(({ tab, label, Icon }) => (
+                  { key: 'tree', label: 'الشجرة', icon: <GitBranch className="w-5 h-5 text-amber-300 flex-shrink-0 group-hover:scale-110 transition-transform" />, go: () => onQuickNav('tree') },
+                  { key: 'memories', label: 'الذكريات', icon: <Images className="w-5 h-5 text-amber-300 flex-shrink-0 group-hover:scale-110 transition-transform" />, go: () => onQuickNav('memories') },
+                  { key: 'khatma', label: 'الختمات', icon: <MushafIcon className="w-6 h-6 flex-shrink-0 group-hover:scale-110 transition-transform" />, go: () => openKhatmaList() },
+                  { key: 'graves', label: 'الراحلون', icon: <Flower2 className="w-5 h-5 text-amber-300 flex-shrink-0 group-hover:scale-110 transition-transform" />, go: () => onQuickNav('graves') }
+                ].map(({ key, label, icon, go }) => (
                   <button
-                    key={tab}
+                    key={key}
                     type="button"
-                    onClick={() => onQuickNav(tab)}
+                    onClick={go}
                     className="hv3-quick group min-h-[64px] sm:min-h-[52px] flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 px-1 sm:px-3 rounded-2xl bg-gradient-to-b from-emerald-700 to-emerald-900 hover:from-emerald-800 hover:to-emerald-950 text-white border border-amber-400/70 shadow-md shadow-emerald-900/20 active:scale-95 transition-all cursor-pointer"
                   >
-                    <Icon className="w-5 h-5 text-amber-300 flex-shrink-0 group-hover:scale-110 transition-transform" />
+                    {icon}
                     <span className="text-[13px] sm:text-sm font-bold font-['Alexandria'] leading-tight">{label}</span>
                   </button>
                 ))}
