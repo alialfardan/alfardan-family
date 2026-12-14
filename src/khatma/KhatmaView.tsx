@@ -47,13 +47,6 @@ interface Choice {
   range: PageRange;
 }
 
-const STATE_STYLE: Record<PageState, string> = {
-  read: 'bg-emerald-700',
-  mine: 'bg-amber-500',
-  reserved: 'bg-amber-300',
-  free: 'bg-slate-200'
-};
-
 function countIn(states: PageState[], r: PageRange) {
   const c = { read: 0, mine: 0, reserved: 0, free: 0 };
   for (let p = r.from; p <= r.to; p++) c[states[p - 1]]++;
@@ -217,7 +210,7 @@ const Reader: React.FC<{
           type="button"
           onClick={() => go(-1)}
           disabled={i === 0}
-          className="min-h-[48px] px-4 rounded-2xl border border-slate-200 bg-white text-slate-800 font-bold text-sm flex items-center gap-1 disabled:opacity-40 cursor-pointer"
+          className="min-h-[56px] px-4 rounded-2xl border border-slate-200 bg-white text-slate-800 font-bold text-base flex items-center gap-1 disabled:opacity-40 cursor-pointer"
         >
           <ChevronRight className="w-4 h-4" />
           السابقة
@@ -227,7 +220,7 @@ const Reader: React.FC<{
             type="button"
             onClick={onDone}
             disabled={busy}
-            className="flex-1 min-h-[48px] px-4 rounded-2xl bg-emerald-800 hover:bg-emerald-900 text-white font-bold text-sm flex items-center justify-center gap-1.5 shadow-sm disabled:opacity-60 cursor-pointer"
+            className="flex-1 min-h-[56px] px-4 rounded-2xl bg-emerald-800 hover:bg-emerald-900 text-white font-bold text-base flex items-center justify-center gap-1.5 shadow-sm disabled:opacity-60 cursor-pointer"
           >
             <Check className="w-4 h-4" />
             أتممتُ القراءة
@@ -237,7 +230,7 @@ const Reader: React.FC<{
             type="button"
             onClick={() => go(1)}
             disabled={last}
-            className="flex-1 min-h-[48px] px-4 rounded-2xl bg-emerald-800 hover:bg-emerald-900 text-white font-bold text-sm flex items-center justify-center gap-1 disabled:opacity-40 cursor-pointer"
+            className="flex-1 min-h-[56px] px-4 rounded-2xl bg-emerald-800 hover:bg-emerald-900 text-white font-bold text-base flex items-center justify-center gap-1 disabled:opacity-40 cursor-pointer"
           >
             التالية
             <ChevronLeft className="w-4 h-4" />
@@ -252,7 +245,8 @@ const Reader: React.FC<{
 const KhatmaView: React.FC<Props> = ({ id, registry, canManage, isPrivacyRestricted, onClose }) => {
   const [k, setK] = useState<Khatma | null | undefined>(undefined);
   const [loadError, setLoadError] = useState(false);
-  const [tab, setTab] = useState<Tab>('juz');
+  const [tab, setTab] = useState<Tab>('surah');
+  const [more, setMore] = useState(false);
   const [choice, setChoice] = useState<Choice | null>(null);
   const [reader, setReader] = useState<{ rid: string | null; pages: number[]; title: string } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -434,55 +428,48 @@ const KhatmaView: React.FC<Props> = ({ id, registry, canManage, isPrivacyRestric
     <>
       {shell(
         <>
-          {/* ===== رأس البطاقة ===== */}
-          <section className="relative bg-gradient-to-b from-emerald-900 via-emerald-800 to-slate-900 rounded-3xl p-5 sm:p-7 overflow-hidden shadow-xl border border-emerald-950/50 text-center">
+          {/* ===== رأس البطاقة (مختصر) ===== */}
+          <section className="relative bg-gradient-to-b from-emerald-900 via-emerald-800 to-slate-900 rounded-3xl p-4 sm:p-6 overflow-hidden shadow-xl border border-emerald-950/50">
             <div aria-hidden className="absolute inset-0 opacity-10 pointer-events-none" style={{ backgroundImage: 'radial-gradient(circle, #ffffff 1px, transparent 1px)', backgroundSize: '24px 24px' }} />
             <div className="relative z-10 space-y-3">
-              <p className="font-['Amiri',serif] text-amber-200 text-lg sm:text-xl">ختمة القرآن الكريم</p>
-              <div className="flex items-end justify-center gap-3">
-                <figure className="flex flex-col items-center">
-                  {graveSrc && !graveFailed ? (
-                    <img src={graveSrc} alt="صورة القبر" onError={() => setGraveFailed(true)} className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl object-cover border-2 border-amber-300/70 shadow-md" />
-                  ) : (
-                    <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl border border-white/20 bg-white/5 flex items-center justify-center text-[10px] text-emerald-100/80 p-1.5">لا توجد صورة</div>
+              <p className="font-['Amiri',serif] text-amber-200 text-lg text-center">ختمة القرآن الكريم لروح</p>
+              <div className="flex items-center gap-3">
+                <img
+                  src={photo || getSilhouetteDataUri(female ? 'f' : 'm')}
+                  alt={photo ? fullName : ''}
+                  className="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl object-cover border-2 border-amber-300 shadow-lg bg-emerald-50 shrink-0"
+                />
+                <div className="flex-1 min-w-0">
+                  <h1 className="font-['Alexandria',sans-serif] font-bold text-white text-lg sm:text-xl leading-snug break-words">
+                    {honor} {fullName}
+                  </h1>
+                  {(hijri || greg) && (
+                    <p className="text-sm text-amber-200 font-bold mt-1.5 leading-relaxed">
+                      {hijri && <span className="block">{hijri}</span>}
+                      {greg && <span className="block text-amber-200/80">{greg}</span>}
+                    </p>
                   )}
-                  <figcaption className="text-[10px] font-bold text-emerald-100/90 mt-1">القبر</figcaption>
-                </figure>
-                <figure className="flex flex-col items-center">
-                  <img
-                    src={photo || getSilhouetteDataUri(female ? 'f' : 'm')}
-                    alt={photo ? fullName : ''}
-                    className="w-28 h-28 sm:w-32 sm:h-32 rounded-2xl object-cover border-2 border-amber-300 shadow-lg bg-emerald-50"
-                  />
-                  <figcaption className="text-[10px] font-bold text-emerald-100/90 mt-1">{honor}</figcaption>
-                </figure>
+                </div>
               </div>
-              <h1 className="font-['Alexandria',sans-serif] font-bold text-white text-lg sm:text-2xl leading-relaxed break-words">
-                لروح {honor} {fullName}
-              </h1>
-              {(hijri || greg) && (
-                <p className="text-sm text-amber-200 font-bold">
-                  توفي{female ? 'ت' : ''} {hijri ? <span className="whitespace-nowrap">{hijri}</span> : null}
-                  {hijri && greg ? <span className="text-amber-200/60"> · </span> : null}
-                  {greg ? <span className="whitespace-nowrap">{greg}</span> : null}
-                </p>
-              )}
-              {(burialPlace || mapUrl) && (
-                <div className="flex flex-wrap items-center justify-center gap-2 text-xs text-emerald-50">
-                  {burialPlace && <span>مكان الدفن: {burialPlace}</span>}
+              {(graveSrc && !graveFailed) || burialPlace || mapUrl ? (
+                <div className="flex items-center gap-3 rounded-2xl bg-white/5 border border-white/10 p-2">
+                  {graveSrc && !graveFailed && (
+                    <img src={graveSrc} alt="صورة القبر" onError={() => setGraveFailed(true)} className="w-14 h-14 rounded-xl object-cover border border-amber-300/60 shrink-0" />
+                  )}
+                  <div className="flex-1 min-w-0 text-sm text-emerald-50 leading-snug">{burialPlace || 'القبر'}</div>
                   {mapUrl && (
-                    <a href={mapUrl} target="_blank" rel="noopener noreferrer" className="min-h-[44px] inline-flex items-center gap-1 px-3 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 font-bold">
-                      <MapPin className="w-3.5 h-3.5" />
-                      موقع القبر
+                    <a href={mapUrl} target="_blank" rel="noopener noreferrer" className="min-h-[44px] inline-flex items-center gap-1 px-3 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-sm font-bold text-white shrink-0">
+                      <MapPin className="w-4 h-4" />
+                      الموقع
                     </a>
                   )}
                 </div>
-              )}
+              ) : null}
             </div>
           </section>
 
           {msg && (
-            <div role="status" className={`rounded-2xl px-4 py-3 text-sm font-bold border ${msg.kind === 'ok' ? 'bg-emerald-50 border-emerald-200 text-emerald-900' : 'bg-amber-50 border-amber-300 text-amber-900'}`}>
+            <div role="status" className={`rounded-2xl px-4 py-3 text-base font-bold border ${msg.kind === 'ok' ? 'bg-emerald-50 border-emerald-200 text-emerald-900' : 'bg-amber-50 border-amber-300 text-amber-900'}`}>
               {msg.text}
             </div>
           )}
@@ -511,82 +498,53 @@ const KhatmaView: React.FC<Props> = ({ id, registry, canManage, isPrivacyRestric
             <div className="bg-white rounded-3xl border border-slate-200 p-5 text-center text-slate-700 text-sm">أوقف المشرف المشاركة في هذه الختمة مؤقتاً.</div>
           )}
 
-          {/* ===== التقدّم ===== */}
+          {/* ===== التقدّم (مبسّط) ===== */}
           <section className="bg-white rounded-3xl border border-slate-200 shadow-sm p-4 sm:p-6 space-y-3">
-            <div className="flex items-end justify-between gap-3 flex-wrap">
-              <div>
-                <div className="text-xs font-bold text-slate-500">الختمة رقم {k.round}</div>
-                <div className="font-['Alexandria',sans-serif] font-bold text-emerald-900 text-2xl sm:text-3xl leading-tight">
-                  {read} <span className="text-base text-slate-500 font-bold">من {TOTAL_PAGES} صفحة</span>
-                </div>
-              </div>
-              <div className="text-left">
-                <div className="font-['Alexandria',sans-serif] font-bold text-amber-600 text-2xl">{pct}%</div>
-                <div className="text-xs text-slate-500">{k.readers} من فاعلي الخير</div>
-              </div>
+            <div className="flex items-baseline justify-between gap-2">
+              <p className="font-['Alexandria',sans-serif] font-bold text-slate-900 text-lg">
+                قُرئ <span className="text-emerald-800 text-3xl">{read}</span> من {TOTAL_PAGES} صفحة
+              </p>
+              <span className="font-['Alexandria',sans-serif] font-bold text-amber-600 text-2xl">{pct}%</span>
             </div>
-            <div className="h-3 rounded-full bg-slate-100 overflow-hidden flex" dir="rtl">
+            <div className="h-4 rounded-full bg-slate-100 overflow-hidden flex">
               <div className="h-full bg-emerald-700" style={{ width: `${(read / TOTAL_PAGES) * 100}%` }} />
               <div className="h-full bg-amber-300" style={{ width: `${(reservedCount / TOTAL_PAGES) * 100}%` }} />
             </div>
-            {/* خريطة الصفحات: كل مربع صفحة، كل صف جزء */}
-            <div className="space-y-[3px]" aria-label="خريطة صفحات المصحف">
-              {Array.from({ length: 30 }, (_, j) => {
-                const r = juzRange(j + 1);
-                return (
-                  <div key={j} className="flex items-center gap-1.5">
-                    <span className="w-5 text-[9px] font-bold text-slate-400 text-center shrink-0">{j + 1}</span>
-                    <div className="flex-1 flex gap-[2px]">
-                      {Array.from({ length: r.to - r.from + 1 }, (_, x) => (
-                        <span key={x} className={`flex-1 h-2 rounded-[2px] ${STATE_STYLE[states[r.from + x - 1]]}`} />
-                      ))}
-                      {Array.from({ length: Math.max(0, 23 - (r.to - r.from + 1)) }, (_, x) => (
-                        <span key={`e${x}`} className="flex-1 h-2" />
-                      ))}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-            <div className="flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-slate-600 font-bold">
-              <span className="inline-flex items-center gap-1"><span className="w-3 h-3 rounded-sm bg-emerald-700" />مقروءة</span>
-              <span className="inline-flex items-center gap-1"><span className="w-3 h-3 rounded-sm bg-amber-300" />محجوزة</span>
-              <span className="inline-flex items-center gap-1"><span className="w-3 h-3 rounded-sm bg-amber-500" />حجزك</span>
-              <span className="inline-flex items-center gap-1"><span className="w-3 h-3 rounded-sm bg-slate-200" />متاحة</span>
-            </div>
+            <p className="text-sm text-slate-600">
+              شارك {k.readers} من فاعلي الخير{k.round > 1 ? ` · الختمة رقم ${k.round}` : ''}
+            </p>
           </section>
 
-          {/* ===== حجوزاتي ===== */}
+          {/* ===== قراءتي ===== */}
           {mine.length > 0 && !done && (
-            <section className="bg-amber-50 rounded-3xl border border-amber-300 p-4 sm:p-5 space-y-3">
-              <h2 className="font-['Alexandria',sans-serif] font-bold text-amber-900 text-base">قراءتك المحجوزة</h2>
+            <section className="bg-amber-50 rounded-3xl border-2 border-amber-300 p-4 sm:p-5 space-y-3">
               {mine.map(([rid, v]) => {
                 const rs = reservationRanges(v);
                 const pages: number[] = [];
                 for (const [a, b] of rs) for (let p = a; p <= b; p++) pages.push(p);
                 const title = describeRanges(rs);
                 return (
-                  <div key={rid} className="bg-white rounded-2xl border border-amber-200 p-3 space-y-2">
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="min-w-0">
-                        <div className="font-bold text-slate-900 text-sm">{title}</div>
-                        <div className="text-xs text-slate-500">{pagesWord(pages.length)}</div>
+                  <div key={rid} className="space-y-2.5">
+                    <div>
+                      <div className="text-sm font-bold text-amber-800">قراءتك</div>
+                      <div className="font-['Alexandria',sans-serif] font-bold text-slate-900 text-lg">{title}</div>
+                      <div className="text-sm text-slate-600">
+                        {pagesWord(pages.length)} · محجوزة لك {timeLeft(v.t + RESERVE_MS - now)}
                       </div>
-                      <div className="text-[11px] text-amber-800 font-bold shrink-0">يبقى {timeLeft(v.t + RESERVE_MS - now)}</div>
                     </div>
+                    <button type="button" onClick={() => setReader({ rid, pages, title })} className="w-full min-h-[56px] rounded-2xl bg-emerald-800 hover:bg-emerald-900 text-white font-bold text-lg flex items-center justify-center gap-2 cursor-pointer shadow-sm">
+                      <BookOpen className="w-5 h-5" />
+                      افتح المصحف واقرأ
+                    </button>
                     <div className="grid grid-cols-2 gap-2">
-                      <button type="button" onClick={() => setReader({ rid, pages, title })} className="min-h-[44px] rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white font-bold text-sm flex items-center justify-center gap-1.5 cursor-pointer">
-                        <BookOpen className="w-4 h-4" />
-                        أقرأ الآن
-                      </button>
-                      <button type="button" disabled={busy} onClick={() => finish(rid)} className="min-h-[44px] rounded-xl bg-white border border-emerald-300 text-emerald-900 font-bold text-sm flex items-center justify-center gap-1.5 disabled:opacity-60 cursor-pointer">
-                        <Check className="w-4 h-4" />
+                      <button type="button" disabled={busy} onClick={() => finish(rid)} className="min-h-[48px] rounded-2xl bg-white border-2 border-emerald-600 text-emerald-900 font-bold text-base flex items-center justify-center gap-1.5 disabled:opacity-60 cursor-pointer">
+                        <Check className="w-5 h-5" />
                         أتممتُ القراءة
                       </button>
+                      <button type="button" disabled={busy} onClick={() => cancel(rid)} className="min-h-[48px] rounded-2xl bg-white border border-slate-200 text-slate-600 font-bold text-base cursor-pointer">
+                        إلغاء
+                      </button>
                     </div>
-                    <button type="button" disabled={busy} onClick={() => cancel(rid)} className="w-full min-h-[44px] text-xs font-bold text-slate-500 hover:text-slate-800 cursor-pointer">
-                      إلغاء الحجز
-                    </button>
                   </div>
                 );
               })}
@@ -596,154 +554,188 @@ const KhatmaView: React.FC<Props> = ({ id, registry, canManage, isPrivacyRestric
           {/* ===== الاختيار ===== */}
           {!done && !closed && (
             <section className="bg-white rounded-3xl border border-slate-200 shadow-sm p-4 sm:p-6 space-y-4">
-              <div>
-                <h2 className="font-['Alexandria',sans-serif] font-bold text-slate-900 text-base sm:text-lg">اختر ما تقرؤه</h2>
-                <p className="text-xs text-slate-500 mt-1">تُحجز لك القراءة 48 ساعة، ويظهر اسمك «فاعل خير». اقرأ من المصحف هنا أو من مصحفك، ثم اضغط «أتممتُ القراءة».</p>
-              </div>
-              {firstFreeJuz && (
-                <button type="button" onClick={() => openChoice(`الجزء ${firstFreeJuz}`, juzRange(firstFreeJuz))} className="w-full min-h-[48px] rounded-2xl bg-emerald-800 hover:bg-emerald-900 text-white font-bold text-sm flex items-center justify-center gap-2 shadow-sm cursor-pointer">
-                  <BookOpen className="w-4 h-4" />
-                  اقرأ أول جزء متاح (الجزء {firstFreeJuz})
+              {firstFreeJuz && mine.length === 0 && (
+                <button type="button" onClick={() => openChoice(`الجزء ${firstFreeJuz}`, juzRange(firstFreeJuz))} className="w-full min-h-[60px] rounded-2xl bg-emerald-800 hover:bg-emerald-900 text-white font-bold text-lg flex items-center justify-center gap-2 shadow-md cursor-pointer">
+                  <BookOpen className="w-5 h-5" />
+                  اقرأ الجزء {firstFreeJuz} الآن
                 </button>
               )}
-              <div className="grid grid-cols-4 gap-1 p-1 bg-slate-100 rounded-2xl" role="tablist">
-                {(
-                  [
-                    ['juz', 'جزء'],
-                    ['surah', 'سورة'],
-                    ['hizb', 'حزب'],
-                    ['pages', 'صفحات']
-                  ] as Array<[Tab, string]>
-                ).map(([t, label]) => (
-                  <button
-                    key={t}
-                    type="button"
-                    role="tab"
-                    aria-selected={tab === t}
-                    onClick={() => setTab(t)}
-                    className={`min-h-[44px] rounded-xl text-sm font-bold cursor-pointer transition-colors ${tab === t ? 'bg-white text-emerald-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'}`}
-                  >
-                    {label}
-                  </button>
-                ))}
+              <div>
+                <h2 className="font-['Alexandria',sans-serif] font-bold text-slate-900 text-lg">{firstFreeJuz && mine.length === 0 ? 'أو اختر جزءاً' : 'اختر جزءاً'}</h2>
+                <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-slate-600 mt-1">
+                  <span className="inline-flex items-center gap-1.5"><span className="w-3.5 h-3.5 rounded bg-emerald-700" />قُرئ</span>
+                  <span className="inline-flex items-center gap-1.5"><span className="w-3.5 h-3.5 rounded bg-amber-300" />محجوز</span>
+                  <span className="inline-flex items-center gap-1.5"><span className="w-3.5 h-3.5 rounded border border-slate-300 bg-white" />متاح</span>
+                </div>
+              </div>
+              <div className="grid grid-cols-5 sm:grid-cols-6 gap-2">
+                {Array.from({ length: 30 }, (_, x) => {
+                  const n = x + 1;
+                  const r = juzRange(n);
+                  const c = countIn(states, r);
+                  const total = r.to - r.from + 1;
+                  const full = c.read === total;
+                  const none = c.free === 0;
+                  return (
+                    <button
+                      key={n}
+                      type="button"
+                      disabled={none}
+                      onClick={() => openChoice(`الجزء ${n}`, r)}
+                      aria-label={`الجزء ${n}: ${full ? 'قُرئ' : none ? 'محجوز' : c.free < total ? `${c.free} صفحة متاحة` : 'متاح'}`}
+                      className={`relative min-h-[56px] rounded-xl border-2 text-lg font-bold flex items-center justify-center overflow-hidden cursor-pointer disabled:cursor-default ${
+                        full ? 'bg-emerald-700 border-emerald-700 text-white' : none ? 'bg-amber-200 border-amber-300 text-amber-900' : 'bg-white border-slate-200 text-slate-800 hover:border-emerald-500'
+                      }`}
+                    >
+                      {full ? <Check className="w-5 h-5" /> : n}
+                      {!full && !none && c.free < total && (
+                        <span className="absolute bottom-0 inset-x-0 h-1.5 flex bg-slate-100">
+                          <span className="h-full bg-emerald-700" style={{ width: `${(c.read / total) * 100}%` }} />
+                          <span className="h-full bg-amber-400" style={{ width: `${((c.reserved + c.mine) / total) * 100}%` }} />
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
               </div>
 
-              {(tab === 'juz' || tab === 'hizb') && (
-                <div className={`grid gap-1.5 ${tab === 'juz' ? 'grid-cols-5 sm:grid-cols-6' : 'grid-cols-6 sm:grid-cols-10'}`}>
-                  {Array.from({ length: tab === 'juz' ? 30 : 60 }, (_, x) => {
-                    const n = x + 1;
-                    const r = tab === 'juz' ? juzRange(n) : hizbRange(n);
-                    const c = countIn(states, r);
-                    const total = r.to - r.from + 1;
-                    const full = c.read === total;
-                    const none = c.free === 0;
-                    const label = tab === 'juz' ? `الجزء ${n}` : `الحزب ${n}`;
-                    return (
+              {/* خيارات أخرى: مطوية حتى لا تطول الصفحة */}
+              <button
+                type="button"
+                onClick={() => setMore((v) => !v)}
+                aria-expanded={more}
+                className="w-full min-h-[52px] rounded-2xl border-2 border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-800 font-bold text-base flex items-center justify-center gap-2 cursor-pointer"
+              >
+                {more ? 'إخفاء الخيارات' : 'اختيار سورة أو حزب أو صفحات'}
+                <ChevronLeft className={`w-5 h-5 transition-transform ${more ? '-rotate-90' : ''}`} />
+              </button>
+
+              {more && (
+                <div className="space-y-4">
+                  <div className="grid grid-cols-3 gap-1 p-1 bg-slate-100 rounded-2xl" role="tablist">
+                    {(
+                      [
+                        ['surah', 'سورة'],
+                        ['hizb', 'حزب'],
+                        ['pages', 'صفحات']
+                      ] as Array<[Tab, string]>
+                    ).map(([t, label]) => (
                       <button
-                        key={n}
+                        key={t}
                         type="button"
-                        disabled={none}
-                        onClick={() => openChoice(label, r)}
-                        aria-label={`${label}: ${full ? 'مقروء' : none ? 'محجوز' : `${c.free} صفحة متاحة`}`}
-                        className={`relative min-h-[48px] rounded-xl border text-sm font-bold flex flex-col items-center justify-center overflow-hidden cursor-pointer disabled:cursor-default ${
-                          full ? 'bg-emerald-700 border-emerald-700 text-white' : none ? 'bg-amber-100 border-amber-300 text-amber-900' : 'bg-white border-slate-200 text-slate-800 hover:border-emerald-400'
-                        }`}
+                        role="tab"
+                        aria-selected={tab === t}
+                        onClick={() => setTab(t)}
+                        className={`min-h-[48px] rounded-xl text-base font-bold cursor-pointer transition-colors ${tab === t ? 'bg-white text-emerald-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'}`}
                       >
-                        <span>{full ? <Check className="w-4 h-4" /> : n}</span>
-                        {!full && (c.read > 0 || c.reserved + c.mine > 0) && (
-                          <span className="absolute bottom-0 inset-x-0 h-1 flex bg-slate-100">
-                            <span className="h-full bg-emerald-700" style={{ width: `${(c.read / total) * 100}%` }} />
-                            <span className="h-full bg-amber-400" style={{ width: `${((c.reserved + c.mine) / total) * 100}%` }} />
-                          </span>
-                        )}
+                        {label}
                       </button>
-                    );
-                  })}
-                </div>
-              )}
-
-              {tab === 'surah' && (
-                <div className="space-y-2">
-                  <input
-                    type="search"
-                    value={surahQ}
-                    onChange={(e) => setSurahQ(e.target.value)}
-                    placeholder="ابحث باسم السورة أو رقمها"
-                    className="w-full min-h-[44px] px-4 rounded-xl border border-slate-200 bg-slate-50 text-base focus:outline-none focus:ring-2 focus:ring-emerald-600"
-                  />
-                  <div className="max-h-[360px] overflow-y-auto overscroll-contain divide-y divide-slate-100 rounded-2xl border border-slate-200">
-                    {surahList.map((s) => {
-                      const r = { from: s.from, to: s.to };
-                      const c = countIn(states, r);
-                      const total = s.to - s.from + 1;
-                      const status = c.read === total ? 'مقروءة' : c.free === 0 ? 'محجوزة' : c.free < total ? `${c.free} صفحة متاحة` : 'متاحة';
-                      return (
-                        <button
-                          key={s.n}
-                          type="button"
-                          disabled={c.free === 0}
-                          onClick={() => openChoice(`سورة ${s.name}`, r)}
-                          className="w-full min-h-[48px] px-3 py-2 flex items-center gap-3 text-right hover:bg-emerald-50 disabled:hover:bg-transparent cursor-pointer disabled:cursor-default"
-                        >
-                          <span className="w-8 h-8 rounded-lg bg-slate-100 text-slate-600 text-xs font-bold flex items-center justify-center shrink-0">{s.n}</span>
-                          <span className="flex-1 min-w-0">
-                            <span className="block font-bold text-slate-900 text-sm">{s.name}</span>
-                            <span className="block text-[11px] text-slate-500">{spanLabel(s.from, s.to)}</span>
-                          </span>
-                          <span className={`text-[11px] font-bold shrink-0 ${c.read === total ? 'text-emerald-700' : c.free === 0 ? 'text-amber-700' : 'text-slate-500'}`}>{status}</span>
-                        </button>
-                      );
-                    })}
-                    {!surahList.length && <div className="p-4 text-center text-sm text-slate-500">لا توجد سورة بهذا الاسم</div>}
+                    ))}
                   </div>
-                  <p className="text-[11px] text-slate-500">السور القصيرة قد تشترك في صفحة واحدة؛ تُحجز الصفحة كاملة.</p>
-                </div>
-              )}
 
-              {tab === 'pages' && (
-                <div className="space-y-3">
-                  <div className="flex items-end gap-2">
-                    <label className="flex-1 text-xs font-bold text-slate-600">
-                      من صفحة
-                      <input inputMode="numeric" value={pFrom} onChange={(e) => setPFrom(e.target.value.replace(/\D/g, '').slice(0, 3))} className="mt-1 w-full min-h-[44px] px-3 rounded-xl border border-slate-200 bg-slate-50 text-base text-center" placeholder="1" />
-                    </label>
-                    <label className="flex-1 text-xs font-bold text-slate-600">
-                      إلى صفحة
-                      <input inputMode="numeric" value={pTo} onChange={(e) => setPTo(e.target.value.replace(/\D/g, '').slice(0, 3))} className="mt-1 w-full min-h-[44px] px-3 rounded-xl border border-slate-200 bg-slate-50 text-base text-center" placeholder={pFrom || '20'} />
-                    </label>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const a = Math.max(1, Math.min(TOTAL_PAGES, Number(pFrom) || 0));
-                        const b = Math.max(a, Math.min(TOTAL_PAGES, Number(pTo) || a));
-                        if (!pFrom) return setMsg({ text: 'اكتب رقم الصفحة الأولى.', kind: 'err' });
-                        openChoice(spanLabel(a, b), { from: a, to: b });
-                      }}
-                      className="min-h-[44px] px-4 rounded-xl bg-emerald-800 text-white font-bold text-sm cursor-pointer"
-                    >
-                      اختيار
-                    </button>
-                  </div>
-                  <div>
-                    <div className="text-xs font-bold text-slate-600 mb-1.5">أو خذ أول الصفحات المتاحة:</div>
-                    <div className="grid grid-cols-4 gap-2">
-                      {[1, 5, 10, 20].map((n) => (
+                  {tab === 'hizb' && (
+                    <div className="grid grid-cols-6 sm:grid-cols-10 gap-1.5">
+                      {Array.from({ length: 60 }, (_, x) => {
+                        const n = x + 1;
+                        const r = hizbRange(n);
+                        const c = countIn(states, r);
+                        const total = r.to - r.from + 1;
+                        const full = c.read === total;
+                        const none = c.free === 0;
+                        return (
+                          <button
+                            key={n}
+                            type="button"
+                            disabled={none}
+                            onClick={() => openChoice(`الحزب ${n}`, r)}
+                            aria-label={`الحزب ${n}`}
+                            className={`min-h-[48px] rounded-xl border text-base font-bold flex items-center justify-center cursor-pointer disabled:cursor-default ${
+                              full ? 'bg-emerald-700 border-emerald-700 text-white' : none ? 'bg-amber-200 border-amber-300 text-amber-900' : 'bg-white border-slate-200 text-slate-800 hover:border-emerald-500'
+                            }`}
+                          >
+                            {full ? <Check className="w-4 h-4" /> : n}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+
+                  {tab === 'surah' && (
+                    <div className="space-y-2">
+                      <input
+                        type="search"
+                        value={surahQ}
+                        onChange={(e) => setSurahQ(e.target.value)}
+                        placeholder="اكتب اسم السورة"
+                        className="w-full min-h-[48px] px-4 rounded-xl border border-slate-200 bg-slate-50 text-base focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                      />
+                      <div className="max-h-[340px] overflow-y-auto overscroll-contain divide-y divide-slate-100 rounded-2xl border border-slate-200">
+                        {surahList.map((s) => {
+                          const r = { from: s.from, to: s.to };
+                          const c = countIn(states, r);
+                          const total = s.to - s.from + 1;
+                          const status = c.read === total ? 'قُرئت' : c.free === 0 ? 'محجوزة' : '';
+                          return (
+                            <button
+                              key={s.n}
+                              type="button"
+                              disabled={c.free === 0}
+                              onClick={() => openChoice(`سورة ${s.name}`, r)}
+                              className="w-full min-h-[52px] px-4 py-2 flex items-center gap-3 text-right hover:bg-emerald-50 disabled:hover:bg-transparent cursor-pointer disabled:cursor-default"
+                            >
+                              <span className="flex-1 font-bold text-slate-900 text-base">{s.name}</span>
+                              {status && <span className={`text-sm font-bold ${c.read === total ? 'text-emerald-700' : 'text-amber-700'}`}>{status}</span>}
+                            </button>
+                          );
+                        })}
+                        {!surahList.length && <div className="p-4 text-center text-base text-slate-500">لا توجد سورة بهذا الاسم</div>}
+                      </div>
+                    </div>
+                  )}
+
+                  {tab === 'pages' && (
+                    <div className="space-y-3">
+                      <div className="grid grid-cols-2 gap-2">
+                        {[1, 5, 10, 20].map((n) => (
+                          <button
+                            key={n}
+                            type="button"
+                            onClick={() => {
+                              const start = states.indexOf('free') + 1;
+                              if (!start) return setMsg({ text: 'لا توجد صفحات متاحة الآن.', kind: 'err' });
+                              const end = Math.min(TOTAL_PAGES, start + n - 1);
+                              openChoice(spanLabel(start, end), { from: start, to: end });
+                            }}
+                            className="min-h-[52px] rounded-xl border-2 border-slate-200 bg-white hover:border-emerald-500 text-base font-bold text-slate-800 cursor-pointer"
+                          >
+                            {n === 1 ? 'صفحة واحدة' : pagesWord(n)}
+                          </button>
+                        ))}
+                      </div>
+                      <div className="flex items-end gap-2">
+                        <label className="flex-1 text-sm font-bold text-slate-600">
+                          من صفحة
+                          <input inputMode="numeric" value={pFrom} onChange={(e) => setPFrom(e.target.value.replace(/\D/g, '').slice(0, 3))} className="mt-1 w-full min-h-[48px] px-3 rounded-xl border border-slate-200 bg-slate-50 text-lg text-center" />
+                        </label>
+                        <label className="flex-1 text-sm font-bold text-slate-600">
+                          إلى صفحة
+                          <input inputMode="numeric" value={pTo} onChange={(e) => setPTo(e.target.value.replace(/\D/g, '').slice(0, 3))} className="mt-1 w-full min-h-[48px] px-3 rounded-xl border border-slate-200 bg-slate-50 text-lg text-center" />
+                        </label>
                         <button
-                          key={n}
                           type="button"
                           onClick={() => {
-                            const start = states.indexOf('free') + 1;
-                            if (!start) return setMsg({ text: 'لا توجد صفحات متاحة الآن.', kind: 'err' });
-                            const end = Math.min(TOTAL_PAGES, start + n - 1);
-                            openChoice(spanLabel(start, end), { from: start, to: end });
+                            const a = Math.max(1, Math.min(TOTAL_PAGES, Number(pFrom) || 0));
+                            const b = Math.max(a, Math.min(TOTAL_PAGES, Number(pTo) || a));
+                            if (!pFrom) return setMsg({ text: 'اكتب رقم الصفحة الأولى.', kind: 'err' });
+                            openChoice(spanLabel(a, b), { from: a, to: b });
                           }}
-                          className="min-h-[44px] rounded-xl border border-slate-200 bg-white hover:border-emerald-400 text-sm font-bold text-slate-800 cursor-pointer"
+                          className="min-h-[48px] px-4 rounded-xl bg-emerald-800 text-white font-bold text-base cursor-pointer"
                         >
-                          {n === 1 ? 'صفحة' : `${n} صفحات`}
+                          اختيار
                         </button>
-                      ))}
+                      </div>
                     </div>
-                  </div>
+                  )}
                 </div>
               )}
             </section>
@@ -796,8 +788,8 @@ const KhatmaView: React.FC<Props> = ({ id, registry, canManage, isPrivacyRestric
         <div className="fixed inset-0 z-[96] flex items-end sm:items-center justify-center bg-slate-900/50 p-0 sm:p-4" dir="rtl" onClick={() => !busy && setChoice(null)}>
           <div className="w-full sm:max-w-md bg-white rounded-t-3xl sm:rounded-3xl p-5 space-y-4 shadow-2xl" onClick={(e) => e.stopPropagation()} style={{ paddingBottom: 'max(1.25rem, env(safe-area-inset-bottom))' }}>
             <div>
-              <h3 className="font-['Alexandria',sans-serif] font-bold text-slate-900 text-lg">{choice.title}</h3>
-              <p className="text-sm text-slate-600 mt-1">
+              <h3 className="font-['Alexandria',sans-serif] font-bold text-slate-900 text-2xl">{choice.title}</h3>
+              <p className="text-base text-slate-600 mt-1">
                 {choice.title.startsWith('الصفح') ? pagesWord(choicePages) : `${spanLabel(choice.range.from, choice.range.to)} · ${pagesWord(choicePages)}`}
               </p>
               {choiceCount.free < choicePages && (
@@ -805,6 +797,7 @@ const KhatmaView: React.FC<Props> = ({ id, registry, canManage, isPrivacyRestric
                   بعض صفحاته قُرئت أو حجزها غيرك؛ سيُحجز لك الباقي ({pagesWord(choiceCount.free)}).
                 </p>
               )}
+              <p className="text-sm text-slate-500 mt-2">تُحجز لك 48 ساعة باسم «فاعل خير». يمكنك القراءة من المصحف هنا أو من مصحفك.</p>
               {choiceCount.free > MAX_RESERVE_PAGES && <p className="text-xs text-amber-800 mt-2">الحد في الحجز الواحد {MAX_RESERVE_PAGES} صفحة.</p>}
             </div>
             <div className="grid grid-cols-1 gap-2">
@@ -812,12 +805,12 @@ const KhatmaView: React.FC<Props> = ({ id, registry, canManage, isPrivacyRestric
                 type="button"
                 disabled={busy || choiceCount.free === 0 || choiceCount.free > MAX_RESERVE_PAGES}
                 onClick={() => reserveAndRead(choice)}
-                className="min-h-[48px] rounded-2xl bg-emerald-800 hover:bg-emerald-900 text-white font-bold text-sm flex items-center justify-center gap-2 disabled:opacity-60 cursor-pointer"
+                className="min-h-[60px] rounded-2xl bg-emerald-800 hover:bg-emerald-900 text-white font-bold text-lg flex items-center justify-center gap-2 disabled:opacity-60 cursor-pointer"
               >
-                <BookOpen className="w-4 h-4" />
-                {busy ? 'جارٍ الحجز…' : 'احجز وابدأ القراءة'}
+                <BookOpen className="w-5 h-5" />
+                {busy ? 'جارٍ الفتح…' : 'افتح المصحف واقرأ'}
               </button>
-              <button type="button" disabled={busy} onClick={() => setChoice(null)} className="min-h-[44px] rounded-2xl border border-slate-200 text-slate-700 font-bold text-sm cursor-pointer">
+              <button type="button" disabled={busy} onClick={() => setChoice(null)} className="min-h-[52px] rounded-2xl border border-slate-200 text-slate-700 font-bold text-base cursor-pointer">
                 رجوع
               </button>
             </div>
