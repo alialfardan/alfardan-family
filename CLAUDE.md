@@ -46,7 +46,7 @@
 - **أي صفحة جديدة ترث الهوية تلقائياً**: حاويتها في `App.tsx` تحمل `PAGE_CLASS` (`hds-skin hds-page`)، وكل نافذة منبثقة تحمل `OVERLAY_CLASS` (`hds-overlay`) أو تُبنى بـ `HeritageModal`.
 - **أي ميزة جديدة تستعمل المكوّنات المركزية** من `src/design-system` (`PageHeader`، `HeritageButton`، `HeritageCard`، `NavCard`، `HeritageSearch`، `HeritageInput`، `StatCard`، `HeritageTable`، `HeritageAlert`، `HeritageModal`...).
 - **يُمنع إنشاء تصميم مستقل لأي صفحة**، ويُمنع استخدام ألوان أو أزرار أو خطوط خارج النظام دون موافقة المالك. الألوان في `src/design-system/tokens.css` فقط.
-- **يُمنع تعديل الشعار أو الأصول الفنية المعتمدة** (`public/heritage/`، `design-system/`) أو إعادة توليدها أو رسم زخارف بديلة بالكود. التحقق: `node scripts/check-design-assets.mjs`.
+- **يُمنع تعديل الشعار أو الأصول الفنية المعتمدة** (`public/heritage/`، `design-system/`) أو إعادة توليدها أو رسم زخارف بديلة بالكود. التحقق: `npm run check:design` (الأصول + حارس الهوية: الملفات المقفلة والنوافذ والخطوط والألوان)، ويعمل آلياً في `.github/workflows/design-guard.yml`. لا تُشغّل `check-design-identity.mjs --approve-owner-change` دون موافقة المالك الصريحة.
 - **الرئيسية محمية**: لا تعديل على `src/heritage-v3.css` ولا مظهر الرئيسية؛ أي تغيير يجب أن يجتاز `tools/preview/home-diff.mjs` (مطابقة بكسلاً ببكسل) أو يُعتمد من المالك.
 - **يجب دعم الوضعين النهاري والليلي وكل المقاسات** (360/390/768/1440/1920)، RTL، PWA، كل زر 44 بكسل على الأقل، ولا تمرير أفقي.
 - **يجب إجراء الاختبارات الآلية والمراجعة البصرية قبل اعتماد أي تطوير**: `tools/preview/pages.mjs` لكل الصفحات بالوضعين، وواجهة المالك بـ `ADMIN_UI=1`، ثم صور للمالك.

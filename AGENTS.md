@@ -19,4 +19,4 @@
 8. لا يجوز تغيير الهوية الرسمية دون موافقة صريحة من مالك الموقع.
 
 ## قبل التسليم
-`npx tsc --noEmit` ← `npx vite build --base=/` ← `node scripts/check-design-assets.mjs` ← `tools/preview/pages.mjs` بالوضعين ← `tools/preview/home-diff.mjs` للرئيسية. اذكر أي اختبار لم يُنفَّذ وسببه.
+`npx tsc --noEmit` ← `npx vite build --base=/` ← `npm run check:design` (الأصول وحارس الهوية؛ لا `--approve-owner-change` دون موافقة المالك) ← `tools/preview/pages.mjs` بالوضعين ← `tools/preview/home-diff.mjs` للرئيسية. اذكر أي اختبار لم يُنفَّذ وسببه.

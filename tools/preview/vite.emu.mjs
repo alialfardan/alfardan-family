@@ -21,6 +21,14 @@ export default defineConfig({
         if (!c.includes('connectFirestoreEmulator(db')) throw new Error('emulator patch failed');
         return c;
     } },
+    // EMU_SEED=1: بناء «بذر» لمرة واحدة فقط يرفع حدّي الحفظ حتى يكتب أول حفظ للمالك الشجرة الاصطناعية كاملة في المحاكي.
+    // اختبارات الصلاحيات نفسها تُجرى بالبناء العادي (الحدود كما هي).
+    { name: 'emu-seed', enforce: 'pre', transform(code, id) {
+        if (!process.env.EMU_SEED || !id.endsWith('src/firebase/peopleTreeService.ts')) return;
+        const c = code.replace('MAX_DOCS_PER_SYNC = 60;', 'MAX_DOCS_PER_SYNC = 100000;').replace('MAX_DOC_WRITES_PER_HOUR = 600;', 'MAX_DOC_WRITES_PER_HOUR = 100000;');
+        if (c === code) throw new Error('emu-seed patch failed');
+        return c;
+    } },
     react(), tailwindcss(),
   ],
   resolve: { alias: { '@': ROOT } },

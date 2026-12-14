@@ -113,7 +113,13 @@ export const NewSectionView = () => (
 
 ## 6. الاختبار قبل أي اعتماد
 1. `npx tsc --noEmit` و `npx vite build --base=/`.
-2. `node scripts/check-design-assets.mjs` (الأصول المعتمدة سليمة).
+2. `npm run check:design` = `node scripts/check-design-assets.mjs` (الأصول المعتمدة سليمة) + `node scripts/check-design-identity.mjs` (حارس الهوية):
+   - ملفات الهوية المقفلة (`src/heritage-v3.css` تنسيقات الرئيسية، `src/design-system/tokens.css` الألوان، بصمات الأرشيف وسكربته) مطابقة لبصماتها في `design-system/LOCKED-SOURCES`.
+   - كل `fixed inset-0` يحمل `hds-overlay`/`OVERLAY_CLASS`.
+   - لا خطوط خارج Alexandria وReadex Pro وAmiri (والخط النسخي القائم لأسماء الشجرة).
+   - لا ألوان hex جديدة خارج `tokens.css`: خط الأساس `design-system/hex-baseline.json` يمكن أن ينقص ولا يزيد.
+   - يُشغَّلان آلياً مجاناً في GitHub Actions (`.github/workflows/design-guard.yml`) عند كل دفع وطلب دمج، مع فحص الأنواع. بلا أسرار ولا Firebase ولا نشر.
+   - `--approve-owner-change` يعيد تسجيل البصمات وخط الأساس، **ولا يُستعمل إلا بعد موافقة صريحة من المالك**.
 3. `bash tools/preview/run.sh 4300` ثم `node tools/preview/pages.mjs http://127.0.0.1:4300/ /tmp/pages` — كل الصفحات على 360/390/768/1440/1920 بالوضعين؛ التقرير `report.json` يجب أن يكون بلا تمرير أفقي ولا عناصر خارج الشاشة ولا أخطاء.
 4. واجهة المالك: `ADMIN_UI=1 bash tools/preview/run.sh 4302` ثم `PAGES=admin-home,moderation,backup,add-member,admin-auth node tools/preview/pages.mjs http://127.0.0.1:4302/ /tmp/admin` (بلا Firebase).
 5. الرئيسية: `node tools/preview/home-diff.mjs <المرجع> <الفرع> /tmp/home` — يجب أن تكون 10/10 متطابقة ما لم يوافق المالك على تغييرها.
@@ -125,3 +131,4 @@ export const NewSectionView = () => (
 | الإصدار | التاريخ | الوصف |
 |---|---|---|
 | V1.0 | 14 ديسمبر 2026 | اعتماد الرئيسية (0f3bfce) مرجعاً، إنشاء النظام المركزي، وتعميمه على كل الصفحات. الفرع `ai/heritage-design-system-v1`. |
+| V1.0 (تحقق نهائي) | 14 ديسمبر 2026 | ترويسة الوثائق (عمودان من 1024، هوامش 20 على الهاتف، أداة الرفع للمالك والمشرف فقط، توسيط الشارات، «المزيد»)، وحارس الهوية الآلي. |

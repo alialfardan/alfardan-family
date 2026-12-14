@@ -23,7 +23,6 @@ import {
   Search,
   Users,
   ExternalLink,
-  Lock,
   ChevronRight,
   ChevronLeft,
   Image as ImageIcon
@@ -87,6 +86,8 @@ export const DocumentArchiveView: React.FC<DocumentArchiveViewProps> = ({
   isPrivacyRestricted = false
 }) => {
   const [docZoom, setDocZoom] = useState(1);
+  // ترويسة الصفحة على الهاتف: الوصف مختصر حتى يضغط الزائر «المزيد»
+  const [heroDescOpen, setHeroDescOpen] = useState(false);
   const [docPan, setDocPan] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
   const [isDocDragging, setIsDocDragging] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
@@ -602,10 +603,10 @@ export const DocumentArchiveView: React.FC<DocumentArchiveViewProps> = ({
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-10 font-['Readex_Pro',sans-serif]">
       {/* 1. Hero Header */}
-      <div className="hds-banner p-6 sm:p-8 text-white">
+      <div className="hds-banner p-5 sm:p-8 text-white">
         <div className="hds-banner__ornament" aria-hidden="true" />
 
-        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
+        <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
           <div className="space-y-3 max-w-2xl">
             <div className="inline-flex items-center gap-2 px-3 py-1 bg-amber-500/20 text-amber-300 border border-amber-400/30 rounded-full text-xs font-bold">
               <ShieldCheck className="w-4 h-4 text-amber-400" />
@@ -616,11 +617,24 @@ export const DocumentArchiveView: React.FC<DocumentArchiveViewProps> = ({
               وثائق وصور عائلة الفردان الكرزكاني
             </h2>
 
-            <p className="text-xs sm:text-sm text-emerald-100/90 leading-relaxed">
+            <p
+              id="docs-hero-desc"
+              className={`text-xs sm:text-sm text-emerald-100/90 leading-relaxed ${heroDescOpen ? '' : 'max-sm:line-clamp-2'}`}
+            >
               يجمع هذا القسم الوثيقة التاريخية الأصلية المحققة عن خط المرحوم الحاج كاظم بن إبراهيم الفردان، وشعار وهوية العائلة، ومعرض الصور التذكارية والمخطوطات المعتمدة في سجل بصري موحد ومتكامل.
             </p>
+            {/* الهاتف فقط: الوصف مختصر في سطرين مع زر لإظهاره كاملاً */}
+            <button
+              type="button"
+              onClick={() => setHeroDescOpen((v) => !v)}
+              aria-expanded={heroDescOpen}
+              aria-controls="docs-hero-desc"
+              className="sm:hidden -mt-1 min-h-[44px] px-1 text-xs font-bold text-amber-300 underline underline-offset-4 decoration-amber-300/50 cursor-pointer"
+            >
+              {heroDescOpen ? 'إخفاء' : 'المزيد'}
+            </button>
 
-            <div className="flex flex-wrap items-center gap-2 pt-1">
+            <div className="flex flex-wrap items-center justify-center lg:justify-start gap-2 pt-1 text-center">
               <span className="px-3 py-1 bg-emerald-800/60 border border-emerald-700/60 rounded-xl text-xs font-semibold text-emerald-200">
                 الوثيقة الأصلية المعتمدة: <strong className="text-amber-300">1442 هـ / 2020 م</strong>
               </span>
@@ -636,8 +650,8 @@ export const DocumentArchiveView: React.FC<DocumentArchiveViewProps> = ({
           </div>
 
           {/* Admin Upload Action */}
-          <div className="flex-shrink-0 flex flex-col items-start md:items-end gap-2.5">
-            {isAuthorized ? (
+          {isAuthorized && (
+          <div className="flex-shrink-0 flex flex-col items-start lg:items-end gap-2.5">
               <div className="space-y-2 text-right">
                 <button
                   onClick={handleUploadTrigger}
@@ -651,20 +665,8 @@ export const DocumentArchiveView: React.FC<DocumentArchiveViewProps> = ({
                   <span>وضع المشرف مفعّل: تُحفظ وتُزامن الوثائق والصور لحظياً</span>
                 </p>
               </div>
-            ) : (
-              onOpenAuthModal && (
-                <div className="bg-white/10 backdrop-blur-md border border-white/15 rounded-2xl p-3.5 max-w-xs text-right space-y-2">
-                  <div className="flex items-center gap-2 text-amber-300 text-xs font-bold">
-                    <Lock className="w-3.5 h-3.5" />
-                    <span>إدارة ورفع الوثائق والصور</span>
-                  </div>
-                  <p className="text-[11px] text-slate-200 leading-relaxed">
-                    يمكن لجميع الزوار استعراض وتكبير كافة الوثائق والصور التاريخية بجودة عالية. الإضافة والتعديل مخصصان للمشرف الموثق.
-                  </p>
-                </div>
-              )
-            )}
           </div>
+        )}
         </div>
       </div>
 
