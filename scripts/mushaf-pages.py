@@ -4,6 +4,7 @@
 المصدر: https://github.com/Miftah-Fentaw/Quran-Images (ترخيص MIT)،
 وأصلها من مشروع quran.com-images. الصور لا تُحفظ في المستودع؛ تُرفع إلى R2 فقط.
 
+رُفعت مرة واحدة في 14 ديسمبر 2026 (604 صفحة، ~61MB) إلى R2 تحت mushaf/NNN.webp.
 الاستعمال: python3 -I scripts/mushaf-pages.py <مجلد webp الأصلي> <مجلد الناتج>
 كل صفحة تُدمج على ورق كريمي (#FFFDF5) وتُصغَّر إلى 900×1200 وتُحفظ webp بجودة 60.
 """
