@@ -93,7 +93,7 @@ export default function ModeratorWelcomeModal({ uid, name, personKey, photo, gen
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[200000] bg-slate-950/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4"
+      className="hds-overlay fixed inset-0 z-[200000] bg-slate-950/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4"
       onClick={canDismiss ? dismiss : undefined}
     >
       <div

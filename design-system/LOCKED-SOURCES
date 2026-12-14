@@ -1,0 +1,4 @@
+7c14362bc8526cda5214f44aab2d34ec78760853b92848ba13a928afc86f5686  src/heritage-v3.css
+48371d47a0d17fd14cb543c8def9cbdb46375af5a1f3bce4890e10bd92f1e582  src/design-system/tokens.css
+fa7fe4fe44466fb0b7649f3d650c57ab56e9b1e5758b7070130385e5906b1daa  design-system/SHA256SUMS
+2d55a81662ab98526e1f739d22cd8709fd769cb974b3ad815407f9dd19405b78  scripts/check-design-assets.mjs

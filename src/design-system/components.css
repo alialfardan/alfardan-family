@@ -1,0 +1,423 @@
+/* =====================================================================
+   Al Fardan Heritage Design System V1.0 — فئات المكوّنات (hds-*)
+   تستعملها مكوّنات React في src/design-system/components. لا تكتب ألواناً هنا:
+   كل لون يأتي من tokens.css. الفئات في طبقة components حتى تبقى فئات Tailwind
+   (المسافات والمقاسات) قادرة على ضبط المكان دون أن تغيّر الهوية.
+   ===================================================================== */
+
+@layer components {
+  /* ---------- 1. خلفية الصفحات الداخلية + زخرفة الأغصان الأصلية في الزاويتين ---------- */
+  .hds-page {
+    background-color: var(--hds-canvas);
+    background-image: var(--hds-asset-botanical-right), var(--hds-asset-botanical-left);
+    background-repeat: no-repeat, no-repeat;
+    background-position: right -18px top -10px, left -18px top -10px;
+    background-size: 150px auto, 150px auto;
+    background-attachment: local, local;
+  }
+  @media (min-width: 640px) {
+    .hds-page { background-size: 230px auto, 230px auto; }
+  }
+  @media (min-width: 1280px) {
+    .hds-page { background-size: 300px auto, 300px auto; }
+  }
+
+  /* ---------- 2. ترويسة الصفحة (عاجية) ---------- */
+  .hds-page-header {
+    position: relative;
+    overflow: hidden;
+    text-align: center;
+    border: 1px solid var(--hds-gold-border);
+    border-radius: var(--hds-radius-xl);
+    background:
+      radial-gradient(ellipse at 50% 0%, rgba(197, 160, 89, 0.1), transparent 62%),
+      linear-gradient(180deg, var(--hds-surface-ivory) 0%, var(--hds-surface-warm) 100%);
+    box-shadow: var(--hds-shadow-card);
+  }
+  .hds-page-header::before,
+  .hds-banner::before {
+    content: '';
+    position: absolute;
+    inset: 6px;
+    border: 1px solid rgba(197, 160, 89, 0.32);
+    border-radius: calc(var(--hds-radius-xl) - 6px);
+    pointer-events: none;
+  }
+  .hds-page-header__title {
+    font-family: var(--hds-font-display);
+    color: var(--hds-emerald);
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+  }
+  .hds-page-header__subtitle {
+    color: var(--hds-text-secondary);
+    line-height: 1.75;
+    overflow-wrap: anywhere;
+  }
+  html.dark .hds-page-header {
+    background:
+      radial-gradient(ellipse at 50% 0%, rgba(212, 175, 55, 0.1), transparent 62%),
+      linear-gradient(180deg, #163424 0%, #11281D 100%);
+  }
+  html.dark .hds-page-header__title { color: var(--hds-text); }
+
+  /* ---------- 3. اللافتة الزمردية (للأرشيف والوثائق والصفحات الرسمية والأدعية) ---------- */
+  .hds-banner {
+    position: relative;
+    overflow: hidden;
+    color: var(--hds-text-on-emerald);
+    border: 1px solid rgba(197, 160, 89, 0.6);
+    border-radius: var(--hds-radius-xl);
+    background:
+      radial-gradient(ellipse at 50% -10%, rgba(230, 204, 140, 0.16), transparent 60%),
+      linear-gradient(165deg, var(--hds-emerald-from) 0%, var(--hds-emerald-to) 62%, #0C2C1F 100%);
+    box-shadow: var(--hds-shadow-btn);
+  }
+  .hds-banner::before { border-color: rgba(230, 204, 140, 0.38); }
+  /* زخرفة الأغصان (النسخة الليلية الأصلية) في زاويتي اللافتة، خافتة ولا تلتقط اللمس */
+  .hds-banner__ornament {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0.42;
+    background-image: url('/heritage/bg-botanical-dark.png'), url('/heritage/bg-botanical-dark-left.png');
+    background-repeat: no-repeat, no-repeat;
+    background-position: right -24px top -22px, left -24px top -22px;
+    background-size: 150px auto, 150px auto;
+  }
+  /* الترويسة العاجية بلا أغصان داخلية: أغصان الصفحة نفسها في الزاويتين تكفي (تجنّب الازدحام) */
+  .hds-page-header .hds-banner__ornament { display: none; }
+  @media (min-width: 640px) {
+    .hds-banner__ornament { background-size: 210px auto, 210px auto; }
+  }
+  .hds-banner > :not(.hds-banner__ornament),
+  .hds-page-header > :not(.hds-banner__ornament) { position: relative; }
+
+  /* ---------- 4. الفاصل الزخرفي الذهبي (خطّان رفيعان ومعيّن، كما في «كرزكان - البحرين») ---------- */
+  .hds-ornament {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.6rem;
+  }
+  .hds-ornament::before,
+  .hds-ornament::after {
+    content: '';
+    height: 1px;
+    width: 3.25rem;
+  }
+  .hds-ornament::before { background: linear-gradient(to left, var(--hds-gold), transparent); }
+  .hds-ornament::after { background: linear-gradient(to right, var(--hds-gold), transparent); }
+  .hds-ornament > i {
+    width: 7px;
+    height: 7px;
+    transform: rotate(45deg);
+    background: var(--hds-gold);
+    box-shadow: 0 0 0 2px var(--hds-surface-ivory), 0 0 0 3px rgba(197, 160, 89, 0.5);
+  }
+  .hds-banner .hds-ornament > i { box-shadow: 0 0 0 2px var(--hds-emerald-to), 0 0 0 3px rgba(230, 204, 140, 0.55); background: var(--hds-gold-light); }
+  .hds-banner .hds-ornament::before { background: linear-gradient(to left, var(--hds-gold-light), transparent); }
+  .hds-banner .hds-ornament::after { background: linear-gradient(to right, var(--hds-gold-light), transparent); }
+
+  /* ---------- 5. البطاقات والإطارات الذهبية ---------- */
+  .hds-card {
+    background-color: var(--hds-surface);
+    border: 1px solid var(--hds-gold-border);
+    border-radius: var(--hds-radius-xl);
+    box-shadow: var(--hds-shadow-card);
+  }
+  .hds-card--warm { background-color: var(--hds-surface-ivory); }
+  .hds-card--interactive {
+    cursor: pointer;
+    transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+  }
+  .hds-card--interactive:hover {
+    border-color: var(--hds-gold);
+    box-shadow: var(--hds-shadow-card-hover);
+    transform: translateY(-2px);
+  }
+  .hds-card--interactive:focus-visible { outline: none; box-shadow: var(--hds-ring-focus), var(--hds-shadow-card); }
+  /* الإطار الذهبي بزخرفة الزوايا الأربع (نفس زخرفة صندوق التنبيه المعتمد في الرئيسية) */
+  .hds-frame { position: relative; }
+  .hds-frame::after {
+    content: '';
+    position: absolute;
+    inset: 3px;
+    border: 13px solid transparent;
+    border-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 60'%3E%3Cg%3E%3Cpath d='M3 17V8Q3 3 8 3H17' fill='none' stroke='%23C5A059' stroke-width='1.2'/%3E%3Cpath d='M7 15Q7 7 15 7' fill='none' stroke='%23C5A059' stroke-width='.9'/%3E%3Cpath d='M10.5 10.5l1.6-1.6 1.6 1.6-1.6 1.6z' fill='%23C5A059'/%3E%3C/g%3E%3Cg transform='translate(60 0) scale(-1 1)'%3E%3Cpath d='M3 17V8Q3 3 8 3H17' fill='none' stroke='%23C5A059' stroke-width='1.2'/%3E%3Cpath d='M7 15Q7 7 15 7' fill='none' stroke='%23C5A059' stroke-width='.9'/%3E%3Cpath d='M10.5 10.5l1.6-1.6 1.6 1.6-1.6 1.6z' fill='%23C5A059'/%3E%3C/g%3E%3Cg transform='translate(0 60) scale(1 -1)'%3E%3Cpath d='M3 17V8Q3 3 8 3H17' fill='none' stroke='%23C5A059' stroke-width='1.2'/%3E%3Cpath d='M7 15Q7 7 15 7' fill='none' stroke='%23C5A059' stroke-width='.9'/%3E%3Cpath d='M10.5 10.5l1.6-1.6 1.6 1.6-1.6 1.6z' fill='%23C5A059'/%3E%3C/g%3E%3Cg transform='translate(60 60) scale(-1 -1)'%3E%3Cpath d='M3 17V8Q3 3 8 3H17' fill='none' stroke='%23C5A059' stroke-width='1.2'/%3E%3Cpath d='M7 15Q7 7 15 7' fill='none' stroke='%23C5A059' stroke-width='.9'/%3E%3Cpath d='M10.5 10.5l1.6-1.6 1.6 1.6-1.6 1.6z' fill='%23C5A059'/%3E%3C/g%3E%3C/svg%3E") 20 stretch;
+    pointer-events: none;
+    opacity: 0.85;
+  }
+
+  /* ---------- 6. مربّع الأيقونة التراثي (زمردي بإطار ذهبي مزدوج وزوايا مقطوعة — مثل أزرار الرئيسية) ---------- */
+  .hds-icon-tile {
+    position: relative;
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--hds-icon-on-emerald);
+    background: linear-gradient(180deg, var(--hds-emerald-from) 0%, var(--hds-emerald-to) 100%);
+    clip-path: polygon(7px 0, calc(100% - 7px) 0, 100% 7px, 100% calc(100% - 7px), calc(100% - 7px) 100%, 7px 100%, 0 calc(100% - 7px), 0 7px);
+  }
+  .hds-icon-tile::after,
+  .hds-btn--heritage::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border: 12px solid transparent;
+    border-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Cpath d='M7 .75H29L35.25 7V29L29 35.25H7L.75 29V7Z' fill='none' stroke='%23C5A059' stroke-width='1.5'/%3E%3Cpath d='M8.5 4.5H27.5A4 4 0 0 0 31.5 8.5V27.5A4 4 0 0 0 27.5 31.5H8.5A4 4 0 0 0 4.5 27.5V8.5A4 4 0 0 0 8.5 4.5Z' fill='none' stroke='rgba(230,204,140,.75)' stroke-width='1'/%3E%3C/svg%3E") 12 stretch;
+    pointer-events: none;
+  }
+  .hds-icon-tile--sm { width: 44px; height: 44px; }
+  .hds-icon-tile--md { width: 56px; height: 56px; }
+  .hds-icon-tile--lg { width: 68px; height: 68px; }
+
+  /* ---------- 7. الأزرار ---------- */
+  .hds-btn {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: var(--hds-touch);
+    padding: 0.55rem 1.15rem;
+    border: 1px solid transparent;
+    border-radius: 0.9rem;
+    font-family: var(--hds-font-body);
+    font-weight: 700;
+    font-size: 0.875rem;
+    line-height: 1.3;
+    text-align: center;
+    cursor: pointer;
+    transition: filter 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease, border-color 0.18s ease;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .hds-btn:active { transform: scale(0.97); }
+  .hds-btn:focus-visible { outline: none; box-shadow: var(--hds-ring-focus); }
+  .hds-btn:disabled { opacity: 0.55; cursor: not-allowed; transform: none; }
+  .hds-btn--sm { font-size: 0.8125rem; padding: 0.4rem 0.9rem; border-radius: 0.8rem; }
+  .hds-btn--lg { min-height: 54px; font-size: 1rem; padding: 0.7rem 1.5rem; border-radius: 1rem; }
+  .hds-btn--block { width: 100%; }
+  /* أساسي: زمردي ملكي + إطار ذهبي */
+  .hds-btn--primary {
+    color: var(--hds-text-on-emerald);
+    background: linear-gradient(180deg, var(--hds-emerald-from) 0%, var(--hds-emerald-to) 100%);
+    border-color: var(--hds-gold);
+    box-shadow: inset 0 0 0 1px rgba(212, 175, 55, 0.42), var(--hds-shadow-btn);
+  }
+  .hds-btn--primary svg { color: var(--hds-icon-on-emerald); }
+  .hds-btn--primary:hover:not(:disabled) { filter: brightness(1.08); }
+  /* ذهبي: للإجراء المميّز (مثل «أنا من العائلة») */
+  .hds-btn--gold {
+    color: var(--hds-gold-ink);
+    background: linear-gradient(180deg, var(--hds-gold-btn-from) 0%, var(--hds-gold-btn-to) 100%);
+    border-color: var(--hds-gold);
+    box-shadow: var(--hds-shadow-gold);
+  }
+  .hds-btn--gold:hover:not(:disabled) { filter: brightness(1.05); }
+  /* ثانوي: سطح أبيض/عاجي بإطار ذهبي ونص زمردي */
+  .hds-btn--secondary {
+    color: var(--hds-emerald);
+    background-color: var(--hds-surface);
+    border-color: var(--hds-gold-border-strong);
+    box-shadow: 0 2px 8px -4px rgba(133, 102, 45, 0.25);
+  }
+  .hds-btn--secondary:hover:not(:disabled) { border-color: var(--hds-gold); background-color: var(--hds-surface-ivory); }
+  html.dark .hds-btn--secondary { color: var(--hds-text); }
+  /* خفيف: بلا إطار */
+  .hds-btn--ghost { color: var(--hds-text-secondary); background-color: transparent; }
+  .hds-btn--ghost:hover:not(:disabled) { background-color: var(--hds-surface-warm); color: var(--hds-emerald); }
+  html.dark .hds-btn--ghost:hover:not(:disabled) { color: var(--hds-text); }
+  /* خطر: للحذف فقط */
+  .hds-btn--danger {
+    color: var(--hds-danger);
+    background-color: var(--hds-danger-soft);
+    border-color: var(--hds-danger-border);
+  }
+  /* تراثي: نفس إطار أزرار الوصول السريع في الرئيسية (زوايا مقطوعة وإطار مزدوج) */
+  .hds-btn--heritage {
+    color: #FFFFFF;
+    border-radius: 0;
+    border-color: transparent;
+    background: linear-gradient(180deg, var(--hds-emerald-from) 0%, var(--hds-emerald-to) 100%);
+    clip-path: polygon(7px 0, calc(100% - 7px) 0, 100% 7px, 100% calc(100% - 7px), calc(100% - 7px) 100%, 7px 100%, 0 calc(100% - 7px), 0 7px);
+    filter: drop-shadow(0 5px 8px rgba(20, 69, 50, 0.28));
+  }
+  .hds-btn--heritage svg { color: var(--hds-icon-on-emerald); }
+  .hds-btn--heritage:hover:not(:disabled) { filter: brightness(1.08) drop-shadow(0 5px 8px rgba(20, 69, 50, 0.28)); }
+
+  /* زر الرجوع الموحّد */
+  .hds-back { box-shadow: 0 10px 22px -12px rgba(20, 69, 50, 0.35); }
+
+  /* ---------- 8. الحقول والبحث ---------- */
+  .hds-field-label {
+    display: block;
+    font-size: 0.8125rem;
+    font-weight: 700;
+    color: var(--hds-text-secondary);
+    margin-bottom: 0.35rem;
+  }
+  .hds-input {
+    width: 100%;
+    min-height: var(--hds-touch);
+    padding: 0.6rem 0.95rem;
+    font-family: var(--hds-font-body);
+    font-size: 0.9375rem;
+    color: var(--hds-text);
+    background-color: var(--hds-surface);
+    border: 1px solid #D5BC8D;
+    border-radius: var(--hds-radius-md);
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  }
+  html.dark .hds-input { border-color: rgba(212, 175, 55, 0.3); background-color: #0F2419; }
+  .hds-input::placeholder { color: var(--hds-text-muted); }
+  .hds-input:hover { border-color: var(--hds-gold); }
+  .hds-input:focus { outline: none; border-color: var(--hds-gold); box-shadow: var(--hds-ring-focus); }
+  textarea.hds-input { min-height: 96px; line-height: 1.7; }
+  .hds-search { position: relative; }
+  .hds-search .hds-input { border-radius: var(--hds-radius-pill); padding-inline-start: 3.1rem; box-shadow: 0 8px 24px -14px rgba(133, 102, 45, 0.25); }
+  .hds-search__icon {
+    position: absolute;
+    inset-inline-start: 6px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 34px;
+    height: 34px;
+    border-radius: 9999px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+    color: var(--hds-gold-ink);
+    background: radial-gradient(circle at 35% 30%, #FBF0CF 0%, #E8CE8E 45%, #C5A059 100%);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), 0 2px 6px -1px rgba(139, 105, 30, 0.4);
+  }
+  html.dark .hds-search__icon { background: radial-gradient(circle at 35% 30%, #F3D98B 0%, #D4AF37 50%, #A9852A 100%); }
+
+  /* ---------- 9. الشارات ---------- */
+  .hds-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.2rem 0.7rem;
+    border: 1px solid;
+    border-radius: var(--hds-radius-pill);
+    font-size: 0.75rem;
+    font-weight: 700;
+    line-height: 1.5;
+  }
+  .hds-badge--gold { background-color: var(--hds-gold-soft); color: var(--hds-gold-soft-text); border-color: var(--hds-gold-border); }
+  .hds-badge--emerald { background-color: var(--hds-emerald-soft); color: var(--hds-emerald-soft-text); border-color: #BFE3CE; }
+  html.dark .hds-badge--emerald { border-color: rgba(16, 185, 129, 0.3); }
+  .hds-badge--on-emerald { background-color: rgba(230, 204, 140, 0.14); color: var(--hds-gold-light); border-color: rgba(230, 204, 140, 0.35); }
+
+  /* ---------- 10. الإحصائيات ---------- */
+  .hds-stat {
+    position: relative;
+    text-align: center;
+    padding: 1rem 0.75rem;
+    background: linear-gradient(180deg, #FFFCF3 0%, #F6EACB 100%);
+    border: 1px solid var(--hds-gold-border-strong);
+    border-radius: var(--hds-radius-lg);
+    box-shadow: inset 0 1px 0 #FFFFFF, inset 0 0 0 2px rgba(255, 253, 247, 0.9), inset 0 0 0 3px rgba(197, 160, 89, 0.28), var(--hds-shadow-gold);
+  }
+  html.dark .hds-stat {
+    background: linear-gradient(180deg, rgba(212, 175, 55, 0.2) 0%, rgba(212, 175, 55, 0.08) 100%);
+    box-shadow: inset 0 1px 0 rgba(243, 217, 139, 0.18), inset 0 0 0 2px rgba(13, 31, 22, 0.6), inset 0 0 0 3px rgba(212, 175, 55, 0.22), var(--hds-shadow-gold);
+  }
+  .hds-stat__value { font-family: var(--hds-font-display); font-weight: 800; font-size: 1.6rem; line-height: 1.2; color: var(--hds-emerald); }
+  html.dark .hds-stat__value { color: #F3D98B; }
+  .hds-stat__label { margin-top: 0.25rem; font-size: 0.78rem; font-weight: 700; color: var(--hds-gold-ink); overflow-wrap: anywhere; }
+  html.dark .hds-stat__label { color: var(--hds-text-secondary); }
+
+  /* ---------- 11. الجداول ---------- */
+  .hds-table-wrap { overflow-x: auto; border: 1px solid var(--hds-gold-border); border-radius: var(--hds-radius-lg); background: var(--hds-surface); }
+  .hds-table { width: 100%; border-collapse: collapse; font-size: 0.875rem; color: var(--hds-text); }
+  .hds-table th {
+    text-align: start;
+    padding: 0.7rem 0.9rem;
+    font-weight: 700;
+    color: var(--hds-emerald);
+    background: var(--hds-surface-warm);
+    border-bottom: 1px solid var(--hds-gold-border-strong);
+    white-space: nowrap;
+  }
+  html.dark .hds-table th { color: #F3D98B; }
+  .hds-table td { padding: 0.65rem 0.9rem; border-bottom: 1px solid var(--hds-gold-border); }
+  .hds-table tbody tr:nth-child(even) td { background: var(--hds-surface-ivory); }
+  .hds-table tbody tr:last-child td { border-bottom: 0; }
+
+  /* ---------- 12. التبويبات والقوائم ---------- */
+  .hds-tabs { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+  .hds-tab {
+    min-height: var(--hds-touch);
+    padding: 0.45rem 1rem;
+    border: 1px solid var(--hds-gold-border);
+    border-radius: var(--hds-radius-md);
+    background-color: var(--hds-surface-ivory);
+    color: var(--hds-text-secondary);
+    font-weight: 700;
+    font-size: 0.875rem;
+    cursor: pointer;
+  }
+  .hds-tab[aria-selected='true'] {
+    color: #FFFFFF;
+    border-color: var(--hds-gold);
+    background: linear-gradient(180deg, var(--hds-emerald-from) 0%, var(--hds-emerald-to) 100%);
+  }
+  .hds-menu { display: flex; flex-direction: column; gap: 0.25rem; padding: 0.35rem; }
+  .hds-menu__item {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    min-height: var(--hds-touch);
+    padding: 0.5rem 0.75rem;
+    border-radius: var(--hds-radius-sm);
+    color: var(--hds-text);
+    font-weight: 600;
+    text-align: start;
+  }
+  .hds-menu__item svg { color: var(--hds-gold); }
+  .hds-menu__item:hover { background-color: var(--hds-surface-warm); }
+
+  /* ---------- 13. النوافذ المنبثقة ---------- */
+  .hds-modal-backdrop { background-color: rgba(13, 31, 22, 0.62); backdrop-filter: blur(4px); }
+  .hds-modal {
+    background-color: var(--hds-surface);
+    border: 1px solid var(--hds-gold-border-strong);
+    border-radius: var(--hds-radius-xl);
+    box-shadow: var(--hds-shadow-modal);
+    overflow: hidden;
+  }
+  .hds-modal__header {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 1rem 1.25rem;
+    color: #FFFFFF;
+    background: linear-gradient(180deg, var(--hds-emerald-from) 0%, var(--hds-emerald-to) 100%);
+    border-bottom: 2px solid var(--hds-gold);
+  }
+  .hds-modal__title { font-family: var(--hds-font-display); font-weight: 700; font-size: 1.05rem; line-height: 1.4; overflow-wrap: anywhere; }
+
+  /* ---------- 14. التنبيهات ---------- */
+  .hds-alert {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.65rem;
+    padding: 0.85rem 1rem;
+    border: 1px solid;
+    border-radius: var(--hds-radius-md);
+    font-size: 0.875rem;
+    line-height: 1.7;
+  }
+  .hds-alert svg { flex-shrink: 0; margin-top: 0.2rem; }
+  .hds-alert--info { background: var(--hds-emerald-soft); color: var(--hds-emerald-soft-text); border-color: #BFE3CE; }
+  html.dark .hds-alert--info { border-color: rgba(16, 185, 129, 0.3); }
+  .hds-alert--gold { background: var(--hds-gold-soft); color: var(--hds-gold-soft-text); border-color: var(--hds-gold-border-strong); }
+  .hds-alert--danger { background: var(--hds-danger-soft); color: var(--hds-danger); border-color: var(--hds-danger-border); }
+}

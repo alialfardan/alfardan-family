@@ -115,7 +115,7 @@ export const Navbar: React.FC<NavbarProps> = ({
       onClick={toggleTheme}
       aria-label={isDark ? 'التحويل إلى الوضع النهاري' : 'التحويل إلى الوضع الليلي'}
       title={isDark ? 'الوضع النهاري' : 'الوضع الليلي'}
-      className="min-h-[44px] min-w-[44px] px-1 flex items-center justify-center flex-shrink-0 cursor-pointer rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-500"
+      className="hv3-theme min-h-[44px] min-w-[44px] px-1 flex items-center justify-center flex-shrink-0 cursor-pointer rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-500"
     >
       <span
         dir="ltr"
@@ -147,7 +147,7 @@ export const Navbar: React.FC<NavbarProps> = ({
       onClick={onOpenFamilyGate}
       title={isFamilyMember ? 'وضع العائلة مفعّل — اضغط للتحكم' : 'أدخل الرمز السري لأفراد العائلة لعرض الشجرة كاملة'}
       aria-label={isFamilyMember ? 'وضع العائلة مفعّل' : 'أنا من العائلة'}
-      className={`min-h-[44px] min-w-[44px] flex items-center justify-center gap-1.5 px-0 sm:px-3 rounded-full border-2 text-xs sm:text-sm font-extrabold font-['Alexandria'] whitespace-nowrap flex-shrink-0 shadow-sm active:scale-95 transition-all cursor-pointer ${
+      className={`hv3-family min-h-[44px] min-w-[44px] flex items-center justify-center gap-1.5 px-0 sm:px-3 rounded-full border-2 text-xs sm:text-sm font-extrabold font-['Alexandria'] whitespace-nowrap flex-shrink-0 shadow-sm active:scale-95 transition-all cursor-pointer ${
         isFamilyMember
           ? 'bg-emerald-800 hover:bg-emerald-900 text-white border-amber-400'
           : 'bg-amber-50 hover:bg-amber-100 text-amber-900 border-amber-400'
@@ -240,7 +240,7 @@ export const Navbar: React.FC<NavbarProps> = ({
         // في الآيفون (التطبيق المثبّت وملء الشاشة) تمتد الصفحة تحت شريط الساعة والبطارية:
         // نترك مسافة بقدره حتى لا يختفي الرأس تحته (تساوي صفراً في بقية الأجهزة)
         style={{ paddingTop: 'env(safe-area-inset-top, 0px)' }}
-        className={`sticky top-0 w-full right-0 left-0 z-40 backdrop-blur-md border-b font-['Readex_Pro',sans-serif] transition-colors ${
+        className={`hv3-header sticky top-0 w-full right-0 left-0 z-40 backdrop-blur-md border-b font-['Readex_Pro',sans-serif] transition-colors ${
           isAuthorized
             ? isModerator
               ? 'bg-amber-50/95 border-amber-300'
@@ -255,18 +255,18 @@ export const Navbar: React.FC<NavbarProps> = ({
               className="flex items-center gap-2.5 sm:gap-3.5 cursor-pointer min-w-0"
               onClick={() => onTabChange('home')}
             >
-              <div className="relative w-10 h-10 sm:w-11 sm:h-11 rounded-2xl overflow-hidden ring-2 ring-amber-500/30 shadow-md flex-shrink-0">
-                <img src="/fardan-logo.jpg" alt="شعار عائلة الفردان" className="w-full h-full object-cover" />
+              <div className="hv3-brand relative w-10 h-10 sm:w-11 sm:h-11 rounded-2xl overflow-hidden ring-2 ring-amber-500/30 shadow-md flex-shrink-0">
+                <img src="/heritage/logo-family-sm.webp" alt="شعار عائلة الفردان" className="w-full h-full object-cover" />
               </div>
               <div className="min-w-0">
                 <div className="flex items-center gap-1.5 sm:gap-2">
-                  <h1 className="text-base sm:text-lg font-bold font-['Alexandria'] text-slate-900 tracking-tight leading-tight whitespace-nowrap">
+                  <h1 className="hv3-sitename text-base sm:text-lg font-bold font-['Alexandria'] text-slate-900 tracking-tight leading-tight whitespace-nowrap">
                     شجرة عائلة الفردان
                   </h1>
-                  <span className="hidden md:inline-flex px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-200 whitespace-nowrap">
+                  <span className="hv3-badge-gold hidden md:inline-flex px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-200 whitespace-nowrap">
                     النسخة المعتمدة
                   </span>
-                  <span className="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200 whitespace-nowrap" title="متصل بقاعدة البيانات السحابية الحية (Firestore)">
+                  <span className="hv3-badge-sync hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200 whitespace-nowrap" title="متصل بقاعدة البيانات السحابية الحية (Firestore)">
                     <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
                     مزامنة لحظية
                   </span>
@@ -298,7 +298,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                   {themeSwitch}
                   <button
                     onClick={onOpenAuthModal}
-                    className="hidden xl:flex items-center gap-1.5 px-3.5 py-2 min-h-[44px] bg-slate-50 hover:bg-emerald-50 text-slate-700 hover:text-emerald-900 rounded-xl border border-slate-200 hover:border-emerald-300 transition-all text-sm font-bold flex-shrink-0 shadow-2xs active:scale-95 cursor-pointer"
+                    className="hv3-admin hidden xl:flex items-center gap-1.5 px-3.5 py-2 min-h-[44px] bg-slate-50 hover:bg-emerald-50 text-slate-700 hover:text-emerald-900 rounded-xl border border-slate-200 hover:border-emerald-300 transition-all text-sm font-bold flex-shrink-0 shadow-2xs active:scale-95 cursor-pointer"
                     title="بوابة المشرفين والمصرح لهم فقط"
                   >
                     <Lock className="w-3.5 h-3.5 text-slate-500" />
@@ -329,7 +329,7 @@ export const Navbar: React.FC<NavbarProps> = ({
       <aside
         aria-label="التنقل الرئيسي"
         style={headerHeight ? { top: `${headerHeight}px` } : undefined}
-        className="mobile-bottom-nav fixed right-0 top-16 sm:top-18 bottom-0 z-30 w-16 sm:w-20 lg:w-22 bg-white/95 backdrop-blur-md border-l border-stone-200/70 shadow-sm flex flex-col justify-between gap-2 items-center pt-4 pb-24 sm:pb-6 px-1 select-none overflow-y-auto scrollbar-none"
+        className="hv3-rail mobile-bottom-nav fixed right-0 top-16 sm:top-18 bottom-0 z-30 w-16 sm:w-20 lg:w-22 bg-white/95 backdrop-blur-md border-l border-stone-200/70 shadow-sm flex flex-col justify-between gap-2 items-center pt-4 pb-24 sm:pb-6 px-1 select-none overflow-y-auto scrollbar-none"
       >
         {/* 1. الرئيسية وتصفح الذرية */}
         <button

@@ -1,5 +1,6 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { createPortal } from 'react-dom';
+import { PageHeader, HeritageButton, BackButton } from '../design-system';
 import {
   Clapperboard,
   Play,
@@ -261,51 +262,22 @@ export const FamilyVideosView: React.FC<FamilyVideosViewProps> = ({
     >
       {/* 1) زر الرجوع */}
       <div className="sticky top-2 z-30 pointer-events-none">
-        <button
-          type="button"
-          onClick={onBack}
-          className="pointer-events-auto min-h-[44px] px-4 py-2 bg-white hover:bg-emerald-50 border border-emerald-200 text-emerald-900 font-bold rounded-2xl text-xs sm:text-sm inline-flex items-center justify-center transition-colors cursor-pointer shadow-lg shadow-emerald-900/10"
-        >
-          → الرجوع إلى أعلام العائلة
-        </button>
+        <BackButton label="الرجوع إلى أعلام العائلة" onClick={onBack} />
       </div>
 
       {/* 1) ترويسة الصفحة الفاخرة */}
-      <div className="relative bg-gradient-to-b from-emerald-900 via-emerald-800 to-slate-900 rounded-3xl p-6 sm:p-10 text-center overflow-hidden shadow-xl border border-emerald-950/50">
-        <div
-          className="absolute inset-0 opacity-10 pointer-events-none"
-          style={{
-            backgroundImage: 'radial-gradient(circle, #ffffff 1px, transparent 1px)',
-            backgroundSize: '24px 24px',
-          }}
-        ></div>
-        <div className="relative z-10 max-w-2xl mx-auto flex flex-col items-center">
-          <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-amber-400 to-amber-600 p-0.5 shadow-md mb-4">
-            <div className="w-full h-full bg-emerald-900 rounded-[14px] flex items-center justify-center">
-              <Clapperboard className="w-6 h-6 text-amber-300" />
-            </div>
-          </div>
-          <h2 className="text-2xl sm:text-3xl font-bold font-['Alexandria'] text-white tracking-tight">
-            مرئيات العائلة
-          </h2>
-          <div className="w-24 h-1 bg-gradient-to-r from-amber-400 to-amber-600 mx-auto mt-4 rounded-full"></div>
-          <p className="mt-4 text-emerald-100/90 text-sm sm:text-base max-w-lg mx-auto font-medium leading-relaxed">
-            مقاطع موثّقة من مناسبات العائلة ولقاءاتها وتراثها
-          </p>
-
-          {isAuthorized && (
-            <div className="mt-6">
-              <button
-                type="button"
-                onClick={handleOpenAddModal}
-                className="min-h-[44px] px-5 py-2.5 bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-500 hover:to-amber-600 text-slate-950 font-bold rounded-2xl text-xs sm:text-sm shadow-lg inline-flex items-center justify-center gap-2 transition-all cursor-pointer active:scale-95"
-              >
-                <span>＋ إضافة فيديو</span>
-              </button>
-            </div>
-          )}
-        </div>
-      </div>
+      <PageHeader
+        icon={Clapperboard}
+        title="مرئيات العائلة"
+        subtitle="مقاطع موثّقة من مناسبات العائلة ولقاءاتها وتراثها"
+        actions={
+          isAuthorized && (
+            <HeritageButton variant="gold" onClick={handleOpenAddModal}>
+              <span>＋ إضافة فيديو</span>
+            </HeritageButton>
+          )
+        }
+      />
 
       {/* 3) البحث والتصنيف */}
       <div className="bg-white border border-slate-200/80 rounded-3xl p-4 sm:p-5 shadow-sm space-y-4">
@@ -518,7 +490,7 @@ export const FamilyVideosView: React.FC<FamilyVideosViewProps> = ({
       {activeVideo && validActiveYoutubeId && createPortal(
         <div
           onClick={() => setActiveVideo(null)}
-          className="fixed inset-0 z-[100000] bg-black/80 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6 overflow-y-auto"
+          className="hds-overlay fixed inset-0 z-[100000] bg-black/80 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6 overflow-y-auto"
           style={{ paddingBottom: 'calc(12px + env(safe-area-inset-bottom))' }}
         >
           <div
@@ -640,7 +612,7 @@ export const FamilyVideosView: React.FC<FamilyVideosViewProps> = ({
       {isFormModalOpen && isAuthorized && createPortal(
         <div
           onClick={() => !isSaving && setIsFormModalOpen(false)}
-          className="fixed inset-0 z-[100000] bg-black/70 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6 overflow-y-auto"
+          className="hds-overlay fixed inset-0 z-[100000] bg-black/70 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6 overflow-y-auto"
           style={{ paddingBottom: 'calc(12px + env(safe-area-inset-bottom))' }}
         >
           <div

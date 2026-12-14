@@ -183,7 +183,7 @@ export default function LatestUpdatesCard({ registry, archivalPhotos, isAuthoriz
       dir="rtl"
       aria-label="آخر التحديثات"
       aria-roledescription="carousel"
-      className="max-w-2xl mx-auto w-full bg-white/95 border-2 border-amber-200 rounded-3xl shadow-sm overflow-hidden text-right"
+      className="hv3-updates max-w-2xl mx-auto w-full bg-white/95 border-2 border-amber-200 rounded-3xl shadow-sm overflow-hidden text-right"
       onMouseEnter={() => setHover(true)}
       onMouseLeave={() => setHover(false)}
       onTouchStart={(e) => {
@@ -211,7 +211,7 @@ export default function LatestUpdatesCard({ registry, archivalPhotos, isAuthoriz
           <h2 className="flex-1 min-w-0 text-base sm:text-lg font-extrabold text-emerald-900 font-['Alexandria']">آخر التحديثات</h2>
         </div>
         {segs.length > 1 && (
-          <div role="tablist" aria-label="أقسام آخر التحديثات" className="grid gap-1.5" style={{ gridTemplateColumns: `repeat(${segs.length}, minmax(0, 1fr))` }}>
+          <div role="tablist" aria-label="أقسام آخر التحديثات" className="hv3-tabs grid gap-1.5" style={{ gridTemplateColumns: `repeat(${segs.length}, minmax(0, 1fr))` }}>
             {segs.map((s) => (
               <button
                 key={s}

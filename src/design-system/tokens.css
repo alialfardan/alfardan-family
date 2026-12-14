@@ -1,0 +1,101 @@
+/* =====================================================================
+   Al Fardan Heritage Design System V1.0 — الرموز المركزية (Design Tokens)
+   ---------------------------------------------------------------------
+   المصدر الوحيد للألوان والخطوط والظلال والزوايا في الموقع كله.
+   القيم الأساسية مأخوذة حرفياً من حزمة المالك (design-system/original-assets/kit-v2/03-tokens/colors.json)
+   وهي نفسها متغيرات --heritage-* المعرّفة في src/heritage-v3.css (المرجع المعتمد للرئيسية).
+   ممنوع إضافة لون أو خط أو ظل خارج هذا الملف دون موافقة المالك. انظر docs/DESIGN-SYSTEM.md.
+   ===================================================================== */
+
+:root {
+  /* — الأسطح — */
+  --hds-canvas: var(--heritage-bg);                 /* #FAF7F0 عاجي رملي */
+  --hds-surface: var(--heritage-surface);           /* #FFFFFF */
+  --hds-surface-warm: var(--heritage-surface-warm); /* #F6F1E6 */
+  --hds-surface-ivory: #FFFDFA;
+  --hds-sidebar: var(--heritage-sidebar);
+
+  /* — الزمردي الملكي — */
+  --hds-emerald: var(--heritage-emerald);           /* #144532 */
+  --hds-emerald-hover: var(--heritage-emerald-hover);
+  --hds-emerald-from: #17503A;
+  --hds-emerald-to: #113B2A;
+  --hds-emerald-soft: var(--heritage-emerald-soft);
+  --hds-emerald-soft-text: var(--heritage-emerald-soft-text);
+
+  /* — الذهبي — */
+  --hds-gold: var(--heritage-gold);                 /* #C5A059 */
+  --hds-gold-hover: var(--heritage-gold-hover);
+  --hds-gold-light: #E6CC8C;
+  --hds-gold-border: var(--heritage-gold-border);   /* #E6D5B8 */
+  --hds-gold-border-strong: #D2B477;
+  --hds-gold-soft: var(--heritage-gold-soft-bg);
+  --hds-gold-soft-text: var(--heritage-gold-soft-text);
+  --hds-gold-btn-from: #F6E7C1;
+  --hds-gold-btn-to: #E8CE8E;
+  --hds-gold-ink: #5E4512;
+
+  /* — النصوص — */
+  --hds-text: var(--heritage-text);
+  --hds-text-secondary: var(--heritage-text-secondary);
+  --hds-text-muted: var(--heritage-text-muted);
+  --hds-text-on-emerald: #FFFFFF;
+  --hds-icon-on-emerald: var(--heritage-icon-on-emerald);
+
+  /* — الحالات (معنى ثابت؛ لا تُستعمل للزينة) — */
+  --hds-danger: #B91C1C;
+  --hds-danger-soft: #FEF2F2;
+  --hds-danger-border: #FECACA;
+
+  /* — الخطوط — */
+  --hds-font-display: 'Alexandria', 'Readex Pro', sans-serif;  /* العناوين */
+  --hds-font-body: 'Readex Pro', -apple-system, BlinkMacSystemFont, sans-serif; /* النص */
+  --hds-font-quran: 'Amiri', serif;                             /* الآيات والأدعية */
+
+  /* — الزوايا — */
+  --hds-radius-sm: 0.75rem;
+  --hds-radius-md: 1rem;
+  --hds-radius-lg: 1.125rem;
+  --hds-radius-xl: 1.5rem;   /* rounded-3xl */
+  --hds-radius-pill: 9999px;
+
+  /* — الظلال — */
+  --hds-shadow-card: 0 10px 28px -16px rgba(20, 69, 50, 0.16);
+  --hds-shadow-card-hover: 0 16px 32px -16px rgba(20, 69, 50, 0.26);
+  --hds-shadow-btn: 0 6px 16px -6px rgba(20, 69, 50, 0.34);
+  --hds-shadow-gold: 0 3px 8px -3px rgba(139, 105, 30, 0.35);
+  --hds-shadow-modal: 0 30px 60px -20px rgba(15, 53, 38, 0.45);
+  --hds-ring-focus: 0 0 0 3px rgba(197, 160, 89, 0.28);
+
+  /* — الأصول المعتمدة (لا تُستبدل ولا يُعاد توليدها) — */
+  --hds-asset-logo: url('/heritage/logo-family.webp');
+  --hds-asset-logo-sm: url('/heritage/logo-family-sm.webp');
+  --hds-asset-botanical-right: url('/heritage/bg-botanical-light.png');
+  --hds-asset-botanical-left: url('/heritage/bg-botanical-light-left.png');
+
+  /* — الأحجام — */
+  --hds-touch: 44px;       /* أدنى حجم لأي زر */
+}
+
+html.dark {
+  --hds-surface-ivory: #142E21;
+  --hds-emerald-from: #1A5940;
+  --hds-emerald-to: #113D2B;
+  --hds-gold-light: #E8CE86;
+  --hds-gold-border-strong: rgba(212, 175, 55, 0.55);
+  --hds-gold-btn-from: #D4AF37;
+  --hds-gold-btn-to: #B38A26;
+  --hds-gold-ink: #0D1F16;
+  --hds-text-on-emerald: #F8F5EC;
+  --hds-danger: #FCA5A5;
+  --hds-danger-soft: rgba(127, 29, 29, 0.25);
+  --hds-danger-border: rgba(248, 113, 113, 0.35);
+  --hds-shadow-card: 0 12px 30px -18px rgba(0, 0, 0, 0.6);
+  --hds-shadow-card-hover: 0 18px 36px -18px rgba(0, 0, 0, 0.7);
+  --hds-shadow-btn: 0 8px 20px -6px rgba(0, 0, 0, 0.45);
+  --hds-shadow-gold: 0 4px 10px -4px rgba(0, 0, 0, 0.5);
+  --hds-shadow-modal: 0 30px 60px -20px rgba(0, 0, 0, 0.75);
+  --hds-ring-focus: 0 0 0 3px rgba(212, 175, 55, 0.3);
+  --hds-asset-botanical-right: url('/heritage/bg-botanical-dark.png');
+  --hds-asset-botanical-left: url('/heritage/bg-botanical-dark-left.png');
+}
