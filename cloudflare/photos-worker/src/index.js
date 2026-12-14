@@ -201,7 +201,7 @@ function photoAllowed(req, env) {
 
 async function handleGet(req, env, ctx, path) {
   const key = path.slice(3); // بعد /p/
-  if (!/^(avatars|graves|archive|notables)\/[a-f0-9]{32}\.(jpg|png|webp)$/.test(key)) return new Response('not found', { status: 404 });
+  if (!/^(avatars|graves|archive|notables)\/[a-f0-9]{32}\.(jpg|png|webp)$/.test(key) && !/^mushaf\/\d{3}\.webp$/.test(key)) return new Response('not found', { status: 404 });
   if (!photoAllowed(req, env)) {
     return new Response('الصور متاحة داخل موقع عائلة الفردان فقط — alfardanfamily.com', {
       status: 403,

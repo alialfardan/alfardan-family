@@ -1,0 +1,38 @@
+name: Upload mushaf pages to R2
+
+# رفع لمرة واحدة: صفحات المصحف (604) إلى حاوية R2 تحت mushaf/NNN.webp.
+# يُحذف هذا الملف من الفرع بعد نجاح الرفع، ولا يُدمج في main.
+on:
+  push:
+    branches: ['claude/**']
+    paths: ['.github/workflows/upload-mushaf.yml', 'scripts/mushaf-pages.py']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch source pages
+        run: |
+          git clone --depth 1 --filter=blob:none --sparse https://github.com/Miftah-Fentaw/Quran-Images.git "$RUNNER_TEMP/src"
+          git -C "$RUNNER_TEMP/src" sparse-checkout set webp
+          ls "$RUNNER_TEMP/src/webp" | grep -cE '^[0-9]{3}\.webp$'
+      - name: Compress
+        run: |
+          pip install --quiet pillow
+          python3 -I scripts/mushaf-pages.py "$RUNNER_TEMP/src/webp" "$RUNNER_TEMP/out"
+      - name: Upload
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          npm install --no-save --silent wrangler@4
+          cd "$RUNNER_TEMP/out"
+          ls *.webp | xargs -P 8 -I{} sh -c 'for i in 1 2 3; do npx --no-install wrangler r2 object put "alfardan-photos/mushaf/{}" --file "{}" --content-type image/webp --remote >/dev/null 2>&1 && echo ok && exit 0; sleep 3; done; echo "FAIL {}"' > "$RUNNER_TEMP/log.txt" || true
+          echo "ok=$(grep -c '^ok' $RUNNER_TEMP/log.txt)"
+          grep FAIL "$RUNNER_TEMP/log.txt" && exit 1 || echo "كل الصفحات رُفعت"
