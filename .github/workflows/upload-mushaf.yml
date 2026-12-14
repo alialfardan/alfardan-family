@@ -24,8 +24,9 @@ jobs:
           ls "$RUNNER_TEMP/src/webp" | grep -cE '^[0-9]{3}\.webp$'
       - name: Compress
         run: |
-          pip install --quiet pillow
-          python3 -I scripts/mushaf-pages.py "$RUNNER_TEMP/src/webp" "$RUNNER_TEMP/out"
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install --quiet pillow
+          "$RUNNER_TEMP/venv/bin/python" -I scripts/mushaf-pages.py "$RUNNER_TEMP/src/webp" "$RUNNER_TEMP/out"
       - name: Upload
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
