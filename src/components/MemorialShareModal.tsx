@@ -4,14 +4,19 @@
  */
 import React, { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Copy, Check, Loader2, X } from 'lucide-react';
-import { buildMemorialText, renderMemorialCard, shareMemorial, type MemorialInfo } from '../utils/memorialShare';
+import { Copy, Check, Download, Loader2, X } from 'lucide-react';
+import { buildMemorialText, renderMemorialCard, shareMemorial, type MemorialCardText, type MemorialInfo } from '../utils/memorialShare';
 
 interface Props {
   info: MemorialInfo;
   /** المشرف العام والمشرفون: تعديل النص قبل الإرسال. الزائر: مشاركة مباشرة فقط */
   canEdit?: boolean;
   onClose: () => void;
+  /** لاستعمال النافذة نفسها في غير الذكرى (مثل ختمة القرآن) */
+  cardText?: MemorialCardText;
+  initialText?: string;
+  fileName?: string;
+  title?: string;
 }
 
 const WhatsAppIcon = () => (
@@ -20,19 +25,19 @@ const WhatsAppIcon = () => (
   </svg>
 );
 
-export default function MemorialShareModal({ info, canEdit = false, onClose }: Props) {
+export default function MemorialShareModal({ info, canEdit = false, onClose, cardText, initialText: givenText, fileName, title = 'مشاركة الذكرى في واتساب' }: Props) {
   const [card, setCard] = useState<Blob | null>(null);
   const [cardUrl, setCardUrl] = useState<string | null>(null);
   const [busy, setBusy] = useState(true);
   const [copied, setCopied] = useState(false);
-  const initialText = useMemo(() => buildMemorialText(info), [info]);
+  const initialText = useMemo(() => givenText || buildMemorialText(info), [info, givenText]);
   const [text, setText] = useState(initialText);
   useEffect(() => setText(initialText), [initialText]);
 
   useEffect(() => {
     let url: string | null = null;
     let alive = true;
-    renderMemorialCard(info)
+    renderMemorialCard(info, cardText)
       .then((b) => {
         if (!alive) return;
         setCard(b);
@@ -46,7 +51,7 @@ export default function MemorialShareModal({ info, canEdit = false, onClose }: P
       alive = false;
       if (url) URL.revokeObjectURL(url);
     };
-  }, [info]);
+  }, [info, cardText]);
 
   const copy = async () => {
     try {
@@ -63,12 +68,12 @@ export default function MemorialShareModal({ info, canEdit = false, onClose }: P
       <div
         role="dialog"
         aria-modal="true"
-        aria-label="مشاركة الذكرى"
+        aria-label={title}
         onClick={(e) => e.stopPropagation()}
         className="w-full sm:max-w-md max-h-[94dvh] overflow-y-auto bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl"
       >
         <div className="sticky top-0 z-10 bg-white/95 backdrop-blur px-4 py-3 border-b border-slate-100 flex items-center justify-between gap-2">
-          <h2 className="font-bold font-['Alexandria'] text-slate-900">مشاركة الذكرى في واتساب</h2>
+          <h2 className="font-bold font-['Alexandria'] text-slate-900">{title}</h2>
           <button type="button" onClick={onClose} aria-label="إغلاق" className="w-11 h-11 rounded-2xl hover:bg-slate-100 flex items-center justify-center cursor-pointer">
             <X className="w-5 h-5" />
           </button>
@@ -106,11 +111,20 @@ export default function MemorialShareModal({ info, canEdit = false, onClose }: P
           <button
             type="button"
             disabled={busy}
-            onClick={() => shareMemorial(info, card, text)}
+            onClick={() => shareMemorial(info, card, text, fileName)}
             className="w-full min-h-[52px] rounded-2xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold font-['Alexandria'] flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
           >
             <WhatsAppIcon /> مشاركة في واتساب
           </button>
+          {cardUrl && (
+            <a
+              href={cardUrl}
+              download={fileName || `ذكرى-${info.key}.png`}
+              className="w-full min-h-[48px] rounded-2xl border-2 border-amber-500 text-amber-800 font-bold flex items-center justify-center gap-2 cursor-pointer hover:bg-amber-50"
+            >
+              <Download className="w-5 h-5" /> حفظ الصورة
+            </a>
+          )}
           {canEdit && (
           <button
             type="button"
@@ -122,7 +136,7 @@ export default function MemorialShareModal({ info, canEdit = false, onClose }: P
           </button>
           )}
           <p className="text-[11px] text-slate-500 text-center leading-relaxed">
-            من الجوال تُرسل الصورة مع النص؛ اختر قروب العائلة من قائمة المشاركة.
+            من الجوال تُرسل الصورة مع النص؛ اختر قروب العائلة من قائمة المشاركة. من الكمبيوتر: احفظ الصورة ثم أرفقها في واتساب.
           </p>
         </div>
       </div>
