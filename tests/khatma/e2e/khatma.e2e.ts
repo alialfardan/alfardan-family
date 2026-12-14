@@ -261,7 +261,8 @@ async function main() {
   await A.page.getByText('سُجّلت قراءتك').waitFor({ timeout: 15000 });
   const m2 = await getMain('kone000001');
   const sg2: string = m2.sg.stringValue;
-  check('6.p', 'تسجيل الصفحات التي أتمها القارئ وإتاحة الباقي', pagesSegs([84, 85]).every((i) => sg2[i] === '1') && pagesSegs([90]).every((i) => sg2[i] === '0') && Object.keys(m2.rs?.mapValue?.fields || {}).length === 0);
+  const pd = (p: number) => pagesSegs([p]).map((i) => sg2[i]).join('');
+  check('6.p', 'تسجيل الصفحات التي أتمها القارئ وإتاحة الباقي', pagesSegs([84, 85]).every((i) => sg2[i] === '1') && pagesSegs([90]).every((i) => sg2[i] === '0') && Object.keys(m2.rs?.mapValue?.fields || {}).length === 0, `84:${pd(84)} 85:${pd(85)} 86:${pd(86)} 90:${pd(90)} rs:${Object.keys(m2.rs?.mapValue?.fields || {}).length}`);
 
   // 17: إلغاء الحجز الشخصي
   await A.page.getByRole('button', { name: /اقرأ الجزء/ }).click();
@@ -351,8 +352,16 @@ async function main() {
     const { ctx, page } = await ctxFor(browser, { w: 360 });
     await page.goto(`${SITE}/r/o70`);
     await page.getByRole('button', { name: 'الختمات القرآنية' }).waitFor({ timeout: 30000 });
-    const a = await page.getByRole('button', { name: 'خريطة المقابر' }).boundingBox();
-    const b = await page.getByRole('button', { name: 'الختمات القرآنية' }).boundingBox();
+    await page.getByRole('button', { name: 'الختمات القرآنية' }).scrollIntoViewIfNeeded();
+    await page.waitForTimeout(1500); // انتظار انتهاء التمرير التلقائي إلى بطاقة المتوفى
+    const [a, b] = await page.evaluate(() => {
+      const f = (t: string) => {
+        const el = [...document.querySelectorAll('button')].find((x) => x.textContent?.trim() === t)!;
+        const r = el.getBoundingClientRect();
+        return { x: r.x, y: r.y, width: r.width, height: r.height };
+      };
+      return [f('خريطة المقابر'), f('الختمات القرآنية')];
+    });
     check('8.row', 'زرّا خريطة المقابر والختمات في سطر واحد وبحجم واحد', !!a && !!b && Math.abs(a.y - b.y) < 2 && Math.abs(a.height - b.height) < 2 && Math.abs(a.width - b.width) < 2, JSON.stringify([a, b]));
     await page.getByRole('button', { name: 'الختمات القرآنية' }).scrollIntoViewIfNeeded();
     await shot(page, 'graves-buttons-360');

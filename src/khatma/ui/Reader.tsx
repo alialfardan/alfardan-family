@@ -99,7 +99,7 @@ export const Reader: React.FC<{
           <div className="text-sm sm:text-base font-bold font-['Alexandria',sans-serif] truncate">
             صفحة {page} · سورة {surahOfPage(page)} · الجزء {juzOfPage(page)}
           </div>
-          <div className="text-xs text-emerald-100/90 truncate">
+          <div className="text-xs text-emerald-100/90 leading-snug">
             {i + 1} من {pages.length}
             {pages.length - i - 1 > 0 ? ` · متبقٍ ${pagesWord(pages.length - i - 1)}` : ' · آخر صفحة'}
             {left !== null && left > 0 ? ` · الحجز ${timeLeft(left)}` : ''}

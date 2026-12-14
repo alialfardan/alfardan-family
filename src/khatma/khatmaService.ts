@@ -192,13 +192,43 @@ export function subscribeKhatma(id: string, cb: (k: Khatma | null) => void, onEr
   );
 }
 
-/** الختمات التي فيها قراءة مؤكدة (لصفحة المتابعة العامة) */
+/**
+ * الختمات التي فيها قراءة مؤكدة (لصفحة المتابعة العامة):
+ * listed == true (الإصدار الثاني بعد أول قراءة) + readers > 0 (يشمل ختمات الإصدار الأول التي فيها قراءات).
+ */
 export function subscribeListedKhatmas(cb: (list: Khatma[]) => void, onError?: (e: unknown) => void): Unsubscribe {
-  return onSnapshot(
+  const a = new Map<string, Khatma>();
+  const b = new Map<string, Khatma>();
+  let ready = 0;
+  const emit = () => {
+    if (ready !== 3) return;
+    const all = new Map([...b, ...a]);
+    cb(Array.from(all.values()).filter((k) => k.listed));
+  };
+  const u1 = onSnapshot(
     query(collection(db, KHATMA_COL), where('listed', '==', true)),
-    (qs) => cb(qs.docs.map((d) => decodeKhatma(d.id, d.data()))),
+    (qs) => {
+      a.clear();
+      qs.docs.forEach((d) => a.set(d.id, decodeKhatma(d.id, d.data())));
+      ready |= 1;
+      emit();
+    },
     (e) => onError?.(e)
   );
+  const u2 = onSnapshot(
+    query(collection(db, KHATMA_COL), where('readers', '>', 0)),
+    (qs) => {
+      b.clear();
+      qs.docs.forEach((d) => b.set(d.id, decodeKhatma(d.id, d.data())));
+      ready |= 2;
+      emit();
+    },
+    (e) => onError?.(e)
+  );
+  return () => {
+    u1();
+    u2();
+  };
 }
 
 /** للمشرف: كل الختمات (بما فيها التي لم تبدأ قراءتها، والإصدار الأول) */
