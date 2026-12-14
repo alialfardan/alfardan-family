@@ -115,26 +115,90 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
-    // ختمة القرآن لروح متوفى: يبدؤها المالك أو المشرف، ويشارك فيها أي زائر معه الرابط.
-    // الزائر يحجز الصفحات أو يُتمّها فقط (rd و res و readers وإكمال الختمة)، ولا يغيّر صاحبها ولا اسمه.
+    // ===== ختمة القرآن لروح متوفى — الإصدار الثاني (docs/QURAN-KHATMA.md) =====
+    // الزائر يشارك بهوية مجهولة من Firebase (request.auth مع isAnonymous)، ولا يملك أي صلاحية إدارية.
+    // الحقيقة: مستند لكل مقطع في khatmas/{id}/rounds/{n}/segs/{seg} (680 مقطعاً)؛ الملخص في المستند الرئيسي للعرض.
+    function signedIn() {
+      return request.auth != null;
+    }
+    function khatmaData(kid) {
+      return get(/databases/$(database)/documents/khatmas/$(kid)).data;
+    }
+    function roundOpen(kid, rn) {
+      let k = khatmaData(kid);
+      return k.status == 'open' && k.get('v', 1) == 2 && string(k.round) == rn;
+    }
+    function segIndexOk(seg) {
+      return seg.matches('^[0-9]{1,3}$') && int(seg) < 680;
+    }
+    function segExpired(d) {
+      return d.s == 'r' && request.time > d.t + duration.value(48, 'h');
+    }
+    // حجز جديد: صاحبه هو الطالب، ووقته وقت الخادم
+    function newSegRes() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['s', 'u', 't', 'rid']) && d.s == 'r' && d.u == request.auth.uid
+        && d.t == request.time && d.rid is string && d.rid.size() <= 20;
+    }
+    // إتمام حجز صاحبه فقط: يصبح مقروءاً نهائياً
+    function completeOwnSeg() {
+      let d = request.resource.data;
+      return resource.data.s == 'r' && resource.data.u == request.auth.uid
+        && d.keys().hasOnly(['s', 'u', 't', 'rid']) && d.s == 'd' && d.u == request.auth.uid
+        && d.t == request.time && d.rid == resource.data.rid;
+    }
+    // تحديث الزائر للملخص: حقول العرض فقط، ولا اكتمال إلا والمقاطع كلها مقروءة
     function khatmaVisitorUpdate() {
       let a = resource.data;
       let b = request.resource.data;
-      let changed = b.diff(a).affectedKeys();
-      return a.status == 'open'
-        && changed.hasOnly(['rd', 'res', 'readers', 'status', 'doneCount', 'doneAt', 'updatedAt'])
-        && b.rd is string && b.rd.matches('^[01]{604}$')
-        && b.res is map && b.res.size() <= 150
+      let ch = b.diff(a).affectedKeys();
+      return signedIn() && a.status == 'open' && a.get('v', 1) == 2
+        && ch.hasOnly(['sg', 'rs', 'readers', 'status', 'doneCount', 'doneAt', 'updatedAt', 'listed', 'firstReadAt', 'lastReadAt', 'hist'])
+        && b.sg is string && b.sg.size() == 680 && b.sg.matches('^[01]+$')
+        // التقدّم لا ينقص، ولا يزيد في الطلب الواحد أكثر من أكبر حجز ممكن (76 مقطعاً في 45 صفحة)
+        && b.sg.replace('0', '').size() >= a.sg.replace('0', '').size()
+        && b.sg.replace('0', '').size() - a.sg.replace('0', '').size() <= 76
+        && b.rs is map && b.rs.size() <= 200
         && b.updatedAt == request.time
         && (b.readers == a.readers || b.readers == a.readers + 1)
-        && ((b.status == 'open' && !changed.hasAny(['doneCount', 'doneAt']))
-            || (b.status == 'done' && b.rd == '1111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111'
-                && b.doneCount == a.doneCount + 1 && b.doneAt == request.time));
+        && (!ch.hasAny(['listed']) || b.listed == true)
+        && (!ch.hasAny(['firstReadAt']) || (!('firstReadAt' in a) && b.firstReadAt == request.time))
+        && (!ch.hasAny(['lastReadAt']) || b.lastReadAt == request.time)
+        && ((b.status == 'open' && !ch.hasAny(['doneCount', 'doneAt', 'hist']))
+            || (b.status == 'done' && b.sg == '11111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111'
+                && b.doneCount == a.get('doneCount', 0) + 1 && b.doneAt == request.time
+                && b.hist is list && b.hist.size() == a.get('hist', []).size() + 1));
     }
     match /khatmas/{khatmaId} {
       allow read: if true;
       allow create, delete: if isAdmin() || isModerator();
-      allow update: if isAdmin() || isModerator() || khatmaVisitorUpdate();
+      allow update: if isAdmin() || khatmaVisitorUpdate() || isModerator();
+
+      match /rounds/{rn}/segs/{seg} {
+        allow read: if true;
+        allow create: if isAdmin()
+          || (signedIn() && segIndexOk(seg) && roundOpen(khatmaId, rn) && newSegRes())
+          || isModerator();
+        allow update: if isAdmin()
+          || (signedIn() && segIndexOk(seg) && roundOpen(khatmaId, rn)
+              && ((segExpired(resource.data) && newSegRes()) || completeOwnSeg()))
+          || isModerator();
+        // المقروء نهائي: لا يحذفه زائر. الحجز يحذفه صاحبه، أو أي أحد بعد انتهاء مدته
+        allow delete: if isAdmin()
+          || (signedIn() && resource.data.s == 'r' && (resource.data.u == request.auth.uid || segExpired(resource.data)))
+          || isModerator();
+      }
+    }
+    // فهرس: ختمة واحدة لكل شخص (الإنشاء يفشل إن وُجدت)
+    match /khatma_person/{personKey} {
+      allow read: if true;
+      allow create, update: if isAdmin() || isModerator();
+      allow delete: if isAdmin();
+    }
+    // سجل الإجراءات الإدارية للختمات
+    match /khatma_logs/{logId} {
+      allow read: if isAdmin() || isModerator();
+      allow create: if (isAdmin() || isModerator()) && request.resource.data.by == request.auth.uid;
     }
 
     match /{other=**} {

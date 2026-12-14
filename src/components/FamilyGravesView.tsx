@@ -26,9 +26,11 @@ import {
 import { MemberAvatar, getSilhouetteDataUri } from './MemberAvatar';
 import MemorialShareModal from './MemorialShareModal';
 import KhatmaStartModal from '../khatma/KhatmaStartModal';
+import { MushafIcon } from '../khatma/ui/MushafIcon';
+import { openKhatmaList } from '../khatma/nav';
 import { buildMemorialInfo } from '../utils/memorialInfo';
 import type { MemorialInfo } from '../utils/memorialShare';
-import { Search, X, Camera, Image as ImageIcon, ZoomIn } from 'lucide-react';
+import { Search, X, Camera, Image as ImageIcon, ZoomIn, MapPinned } from 'lucide-react';
 import { isLazyGraveUrl, loadGravePhoto, deleteGravePhoto, parseGraveUrl, saveGravePhoto } from '../firebase/gravePhotoStore';
 
 /**
@@ -762,20 +764,17 @@ export const FamilyGravesView: React.FC<FamilyGravesViewProps> = ({
 
       {/* 4أ. زر خريطة المقابر والخريطة نفسها */}
       {!showMap ? (
-        <button
-          type="button"
-          onClick={() => setShowMap(true)}
-          className="w-full min-h-[56px] px-5 rounded-3xl bg-gradient-to-l from-emerald-900 via-emerald-800 to-slate-900 text-white shadow-sm flex items-center justify-between gap-3 cursor-pointer hover:shadow-md transition-shadow"
-        >
-          <span className="flex items-center gap-2.5">
-            <span className="text-xl">🗺️</span>
-            <span className="text-right">
-              <span className="block text-sm font-bold font-['Alexandria'] text-amber-300">خريطة المقابر</span>
-              <span className="block text-[11px] text-emerald-100/90">مواقع القبور على صور الأقمار الصناعية، والقبور القريبة منك</span>
-            </span>
-          </span>
-          <span className="text-amber-300 text-lg">‹</span>
-        </button>
+        // زرّا خريطة المقابر والختمات القرآنية: سطر واحد، حجم واحد، بالزر الرسمي (زمردي بإطار ذهبي)
+        <div className="grid grid-cols-2 gap-2 sm:gap-3">
+          <button type="button" onClick={() => setShowMap(true)} className="hds-btn hds-btn--primary hds-btn--lg w-full !min-h-[64px] !px-2 !text-base flex-col sm:flex-row !gap-1 sm:!gap-2 text-center leading-tight">
+            <MapPinned className="w-6 h-6 shrink-0 text-amber-300" aria-hidden />
+            <span>خريطة المقابر</span>
+          </button>
+          <button type="button" onClick={() => openKhatmaList()} className="hds-btn hds-btn--primary hds-btn--lg w-full !min-h-[64px] !px-2 !text-base flex-col sm:flex-row !gap-1 sm:!gap-2 text-center leading-tight">
+            <MushafIcon className="w-7 h-7 shrink-0" />
+            <span>الختمات القرآنية</span>
+          </button>
+        </div>
       ) : (
         <Suspense
           fallback={
@@ -1311,7 +1310,8 @@ export const FamilyGravesView: React.FC<FamilyGravesViewProps> = ({
                     onClick={() => setKhatmaInfo({ ...buildMemorialInfo(person, registry), graveUrl: person.graveImageUrl || null })}
                     className="w-full min-h-[44px] px-4 py-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-300 rounded-2xl text-xs sm:text-sm font-bold transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
                   >
-                    <span>📖 ختمة القرآن الكريم</span>
+                    <MushafIcon className="w-5 h-5" />
+                    <span>ختمة القرآن الكريم</span>
                   </button>
                 )}
 

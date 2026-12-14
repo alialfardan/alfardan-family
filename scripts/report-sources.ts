@@ -334,6 +334,7 @@ export const fmtBytes = (b: number) =>
   b >= 1024 ** 3 ? `${(b / 1024 ** 3).toFixed(2)} غيغابايت` : b >= 1024 ** 2 ? `${(b / 1024 ** 2).toFixed(1)} ميغابايت` : `${Math.round(b / 1024)} كيلوبايت`;
 
 // ===== ختمات القرآن (khatmas): مستندات قليلة وصغيرة =====
+import { SEG_COUNT, donePages } from '../src/khatma/segments';
 export interface KhatmaRow {
   id: string;
   name: string;
@@ -350,7 +351,7 @@ export async function khatmas(): Promise<KhatmaRow[]> {
   const r = await fetch(`${FS}:runQuery`, {
     method: 'POST',
     headers: { Authorization: `Bearer ${GCP}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ structuredQuery: { from: [{ collectionId: 'khatmas' }], select: select('name', 'status', 'rd', 'readers', 'round', 'doneCount', 'doneAt'), limit: 50 } })
+    body: JSON.stringify({ structuredQuery: { from: [{ collectionId: 'khatmas' }], select: select('name', 'status', 'rd', 'sg', 'readers', 'round', 'doneCount', 'doneAt'), limit: 50 } })
   });
   const j: any = await r.json();
   if (!r.ok) throw new Error(j?.error?.message || j?.[0]?.error?.message || `HTTP ${r.status}`);
@@ -363,7 +364,8 @@ export async function khatmas(): Promise<KhatmaRow[]> {
         id: String(x.document.name).split('/').pop() || '',
         name: str(f.name),
         status: str(f.status) || 'open',
-        read: (str(f.rd).match(/1/g) || []).length,
+        // الإصدار الثاني: الصفحات المكتملة من مقاطع الملخص؛ الأول: من نص الصفحات
+        read: str(f.sg).length === SEG_COUNT ? donePages(str(f.sg)) : (str(f.rd).match(/1/g) || []).length,
         readers: num(f.readers),
         round: num(f.round) || 1,
         doneCount: num(f.doneCount),
