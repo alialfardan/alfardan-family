@@ -24,7 +24,7 @@ jobs:
       - name: قواعد الهوية (الملفات المقفلة، النوافذ، الخطوط، الألوان)
         run: node scripts/check-design-identity.mjs
 
-  typecheck:
+  build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -36,3 +36,5 @@ jobs:
         run: bun install --frozen-lockfile
       - name: فحص الأنواع
         run: npx tsc --noEmit
+      - name: فحص البناء (بلا نشر)
+        run: npx vite build --base=/

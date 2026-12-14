@@ -191,7 +191,10 @@ export const BackupModal: React.FC<BackupModalProps> = ({
             </h3>
           </div>
           <button
+            type="button"
             onClick={onClose}
+            aria-label="إغلاق"
+            title="إغلاق"
             className="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-200 rounded-full transition-colors cursor-pointer"
           >
             <X className="w-5 h-5" />
