@@ -1,19 +1,18 @@
 /**
- * نافذة المشرف من سجل الراحلين: يبدأ ختمة القرآن لروح المتوفى، أو يفتح الختمة القائمة ويشاركها.
- * قراءة واحدة عند الفتح (بحث عن ختمة الشخص)، وكتابة واحدة عند البدء.
+ * مشاركة الختمة من بطاقة المتوفى في سجل الراحلين (V3):
+ * لا تُنشأ ختمة فردية. البطاقة المصوّرة نفسها (الصورة، القبر، الاسم، التاريخان، المقبرة، الشعار، الموقع)
+ * تصبح دعوة للمشاركة في الختمة القرآنية الجماعية إهداءً لروح المتوفى وأرواح جميع المؤمنين، والرابط دائماً /k.
+ * قراءة واحدة لمستند الختمة الجماعية (لنسبة الإنجاز) عند فتح النافذة.
  */
 import React, { useEffect, useMemo, useState } from 'react';
-import { BookOpen, Share2 } from 'lucide-react';
-import { auth } from '../firebase/config';
-import { HeritageAlert, HeritageButton, HeritageModal } from '../design-system';
-import { createKhatma, findKhatmaForPerson, readCount, type Khatma, type KhatmaInfo } from './khatmaService';
-import { buildKhatmaShareText } from './share';
-import { openKhatmaPage } from './nav';
+import { doc, getDoc } from 'firebase/firestore';
+import { db } from '../firebase/config';
+import { COLLECTIVE_ID, decodeKhatma, type Khatma, type KhatmaInfo } from './khatmaService';
+import { COLLECTIVE_TITLE, buildCollectiveShareText, khatmaPercent } from './share';
 import type { MemorialInfo } from '../utils/memorialShare';
 import MemorialShareModal from '../components/MemorialShareModal';
 import { isLazyGraveUrl, loadGravePhoto } from '../firebase/gravePhotoStore';
 import { getSilhouetteDataUri } from '../components/MemberAvatar';
-import { TOTAL_PAGES } from './quranData';
 
 interface Props {
   personKey: string;
@@ -25,126 +24,58 @@ interface Props {
 
 const KhatmaStartModal: React.FC<Props> = ({ personKey, fullName, female, info, onClose }) => {
   const [k, setK] = useState<Khatma | null | undefined>(undefined);
-  const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState<string | null>(null);
-  const honor = female ? 'المرحومة' : 'المرحوم';
+  const [grave, setGrave] = useState<string | null | undefined>(undefined);
 
   useEffect(() => {
     let alive = true;
-    findKhatmaForPerson(personKey)
-      .then((x) => alive && setK(x))
-      .catch(() => alive && (setK(null), setErr('تعذّر التحقق من وجود ختمة سابقة. تأكد من الاتصال.')));
+    getDoc(doc(db, 'khatmas', COLLECTIVE_ID))
+      .then((s) => alive && setK(s.exists() ? decodeKhatma(s.id, s.data()) : null))
+      .catch(() => alive && setK(null));
+    const u = info.graveUrl;
+    if (!u) setGrave(null);
+    else if (isLazyGraveUrl(u)) loadGravePhoto(u).then((x) => alive && setGrave(x)).catch(() => alive && setGrave(null));
+    else setGrave(u);
     return () => {
       alive = false;
     };
-  }, [personKey]);
+  }, [info.graveUrl]);
 
-  const start = async () => {
-    setBusy(true);
-    setErr(null);
-    try {
-      const id = await createKhatma(personKey, fullName, female, auth.currentUser?.uid || null, info);
-      onClose();
-      openKhatmaPage(id);
-    } catch {
-      setErr('تعذّر بدء الختمة. تأكد من الدخول كمشرف ومن الاتصال.');
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  // المشاركة من نافذة البطاقة نفسها (تعرض الصورة أولاً ثم ترسلها)
-  const [shareData, setShareData] = useState<{ info: MemorialInfo; sub: string } | null>(null);
-  const share = async (x: Khatma) => {
-    const g = info.graveUrl ? (isLazyGraveUrl(info.graveUrl) ? await loadGravePhoto(info.graveUrl).catch(() => null) : info.graveUrl) : null;
-    const read = readCount(x);
-    setShareData({
-      info: {
-        key: personKey,
-        fullName,
-        female,
-        deathDate: info.deathDate,
-        deathYear: info.deathYear,
-        burialPlace: info.burialPlace,
-        photoUrl: info.photoUrl,
-        defaultPhotoUrl: getSilhouetteDataUri(female ? 'f' : 'm'),
-        graveUrl: g
-      },
-      sub: x.status === 'done' ? 'اكتملت الختمة بحمد الله' : read ? `قُرئ ${read} من ${TOTAL_PAGES} صفحة` : `${TOTAL_PAGES} صفحة متاحة للقراءة`
-    });
-  };
+  const mi = useMemo<MemorialInfo>(
+    () => ({
+      key: personKey,
+      fullName,
+      female,
+      deathDate: info.deathDate,
+      deathYear: info.deathYear,
+      burialPlace: info.burialPlace,
+      photoUrl: info.photoUrl,
+      defaultPhotoUrl: getSilhouetteDataUri(female ? 'f' : 'm'),
+      graveUrl: grave || null
+    }),
+    [personKey, fullName, female, info, grave]
+  );
+  const open = k !== undefined && k?.status === 'open';
   const cardText = useMemo(
-    () => (shareData ? { title: 'ختمة القرآن الكريم', subtitle: shareData.sub, closing: `شاركونا قراءة القرآن ${female ? 'لروحها' : 'لروحه'} الطاهرة` } : undefined),
-    [shareData, female]
+    () => ({
+      title: COLLECTIVE_TITLE,
+      // نسبة الإنجاز للختمة الجماعية الحالية (لا لهذا المتوفى)
+      subtitle: open && k && k.sg.includes('1') ? `إنجاز الختمة الجماعية الحالية ${khatmaPercent(k.sg)}%` : 'شاركوا بقراءة جزء أو سورة أو صفحة',
+      closing: `إهداءً لروح ${female ? 'فقيدتنا العزيزة' : 'فقيدنا العزيز'}`
+    }),
+    [k, open, female]
   );
 
-  if (shareData && k) {
-    return (
-      <MemorialShareModal
-        info={shareData.info}
-        cardText={cardText}
-        initialText={buildKhatmaShareText({ ...k, name: fullName, female })}
-        fileName={`ختمة-${k.id}.png`}
-        title="مشاركة الختمة في واتساب"
-        canEdit
-        onClose={() => setShareData(null)}
-      />
-    );
-  }
-
+  if (k === undefined || grave === undefined) return null;
   return (
-    <HeritageModal open size="sm" icon={BookOpen} title="ختمة القرآن الكريم" onClose={() => !busy && onClose()}>
-      <div className="space-y-4">
-        <p className="text-base font-bold text-slate-900 break-words">
-          لروح {honor} {fullName}
-        </p>
-
-        {k === undefined && <div className="py-6 text-center text-base text-slate-500 animate-pulse">جارٍ التحقق…</div>}
-
-        {k === null && (
-          <>
-            <p className="text-base text-slate-700 leading-relaxed">
-              تُنشأ صفحة فيها المصحف كاملاً ({TOTAL_PAGES} صفحة)، ويختار كل من معه الرابط جزءاً أو سورة أو صفحات ليقرأها، ويظهر «فاعل خير». بعدها شارك الرابط في واتساب.
-            </p>
-            <HeritageButton size="lg" block disabled={busy} onClick={start}>
-              <BookOpen className="w-5 h-5" />
-              {busy ? 'جارٍ البدء…' : 'بدء الختمة'}
-            </HeritageButton>
-          </>
-        )}
-
-        {k && (
-          <>
-            <HeritageAlert tone="info">
-              {k.status === 'done'
-                ? `اكتملت الختمة رقم ${k.round}. يمكنك بدء ختمة جديدة من صفحتها.`
-                : k.status === 'closed'
-                  ? 'الختمة موقوفة مؤقتاً.'
-                  : `الختمة رقم ${k.round} قائمة: قُرئ ${readCount(k)} من ${TOTAL_PAGES} صفحة.`}
-            </HeritageAlert>
-            <div className="grid grid-cols-1 gap-2">
-              <HeritageButton
-                size="lg"
-                block
-                onClick={() => {
-                  onClose();
-                  openKhatmaPage(k.id);
-                }}
-              >
-                <BookOpen className="w-5 h-5" />
-                فتح صفحة الختمة
-              </HeritageButton>
-              <HeritageButton variant="gold" size="lg" block onClick={() => share(k)}>
-                <Share2 className="w-5 h-5" />
-                مشاركة في واتساب
-              </HeritageButton>
-            </div>
-          </>
-        )}
-
-        {err && <HeritageAlert tone="danger">{err}</HeritageAlert>}
-      </div>
-    </HeritageModal>
+    <MemorialShareModal
+      info={mi}
+      cardText={cardText}
+      initialText={buildCollectiveShareText(open ? k : null, { name: fullName, female })}
+      fileName={`الختمة-الجماعية-${personKey}.png`}
+      title="دعوة للختمة القرآنية الجماعية"
+      canEdit
+      onClose={onClose}
+    />
   );
 };
 

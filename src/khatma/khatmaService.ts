@@ -22,6 +22,7 @@ import {
   Timestamp,
   addDoc,
   collection,
+  getCountFromServer,
   doc,
   getDoc,
   getDocs,
@@ -39,6 +40,11 @@ import { auth, db } from '../firebase/config';
 import { SEG_COUNT, packSegs, pagesOfSegs, sgFromPages, unpackSegs, donePages } from './segments';
 
 export const KHATMA_COL = 'khatmas';
+/**
+ * الختمة القرآنية الجماعية (V3): مستند واحد ثابت المعرّف لكل الزوار، رابطه العام /k.
+ * يستعمل نظام الجولات والمقاطع نفسه؛ رقم الجولة = رقم الختمة. الختمات الفردية السابقة تبقى أرشيفاً.
+ */
+export const COLLECTIVE_ID = 'collective';
 export const RESERVE_MS = 48 * 3600 * 1000;
 /** أقصى عدد حجوزات قائمة للقارئ الواحد في الختمة الواحدة */
 export const MAX_DEVICE_RESERVATIONS = 3;
@@ -90,6 +96,9 @@ export interface Khatma {
   listed: boolean;
   hist: KhatmaRound[];
   info: KhatmaInfo;
+  kind: 'collective' | 'person';
+  roundStartedAt?: number | null;
+  archived: boolean;
 }
 
 export class KhatmaError extends Error {}
@@ -133,7 +142,10 @@ export function decodeKhatma(id: string, data: any): Khatma {
     // الإصدار الأول: يظهر في صفحة المتابعة إن كانت فيه قراءة فعلية
     listed: data?.listed === true || (v === 1 && sg.includes('1')),
     hist,
-    info: data?.info && typeof data.info === 'object' ? data.info : {}
+    info: data?.info && typeof data.info === 'object' ? data.info : {},
+    kind: data?.kind === 'collective' || id === COLLECTIVE_ID ? 'collective' : 'person',
+    roundStartedAt: tsMillis(data?.roundStartedAt) ?? tsMillis(data?.createdAt),
+    archived: data?.archived === true
   };
 }
 
@@ -311,7 +323,7 @@ export interface CompleteResult {
  * أتممتُ القراءة: تُسجَّل المقاطع المقروءة (كلها أو بعضها) ويُلغى الباقي من الحجز فيعود متاحاً.
  * آمنة عند إعادة الإرسال: ما سُجّل لا يُسجَّل مرتين.
  */
-export async function completeReservation(id: string, rid: string, onlySegs?: number[]): Promise<CompleteResult> {
+export async function completeReservation(id: string, rid: string, onlySegs?: number[], expectedRound?: number): Promise<CompleteResult> {
   const uid = await ensureReaderUid();
   let result: CompleteResult = { finished: false, recorded: 0, already: false };
   await runTransaction(db, async (tx) => {
@@ -319,6 +331,8 @@ export async function completeReservation(id: string, rid: string, onlySegs?: nu
     if (!snap.exists()) throw new KhatmaError('هذه الختمة غير موجودة.');
     const raw = snap.data();
     const k = decodeKhatma(id, raw);
+    // حجز من ختمة سابقة لا يُؤكَّد في الختمة الجديدة
+    if (expectedRound !== undefined && expectedRound !== k.round) throw new KhatmaError('بدأت ختمة جديدة بعد حجزك، فلم يُسجَّل هذا الحجز. اختر من الختمة الحالية.');
     const r = k.rs[rid];
     if (!r) {
       result = { finished: k.status === 'done', recorded: 0, already: true };
@@ -453,7 +467,7 @@ export async function startNewRound(id: string, force = false): Promise<void> {
     if (k.status !== 'done' && !force) throw new KhatmaError('الختمة الحالية لم تكتمل بعد، أو بدأ غيرك ختمة جديدة قبل لحظات.');
     const hist = k.hist.map((h) => ({ round: h.round, at: h.at ? Timestamp.fromMillis(h.at) : null, readers: h.readers }));
     if (k.status !== 'done' && readSegCount(k) > 0) hist.push({ round: k.round, at: null, readers: k.readers }); // أُعيد بدؤها: تُحفظ في السجل غير مكتملة
-    tx.update(mainRef(id), { v: 2, status: 'open', sg: ZEROS, rs: {}, readers: 0, round: k.round + 1, doneAt: null, hist, updatedAt: serverTimestamp() });
+    tx.update(mainRef(id), { v: 2, status: 'open', sg: ZEROS, rs: {}, readers: 0, round: k.round + 1, doneAt: null, hist, roundStartedAt: serverTimestamp(), updatedAt: serverTimestamp() });
   });
   void logAdmin(force ? 'reset' : 'new-round', id);
 }
@@ -567,3 +581,93 @@ export async function upgradeKhatmaV1(id: string): Promise<{ segs: number }> {
 export function segsOfReservation(r: Reservation): number[] {
   return unpackSegs(r.s);
 }
+
+// ===== الختمة الجماعية (V3) =====
+
+/**
+ * المشرف وحده يبدأ الختمة الجماعية: الأولى (إن لم توجد) أو التالية بعد اكتمال الحالية.
+ * معاملة واحدة: لو ضغط مشرفان معاً تبدأ ختمة واحدة فقط، ولا تبدأ ختمة والحالية لم تكتمل.
+ */
+export async function startCollectiveKhatma(): Promise<number> {
+  let round = 1;
+  // الختمة التالية لا تبدأ إلا إذا اكتملت الحالية فعلاً في مستندات الحقيقة (لا في الملخص)
+  const cur = await getDoc(mainRef(COLLECTIVE_ID));
+  const truthOk = !cur.exists() || (await isTrulyComplete(COLLECTIVE_ID, decodeKhatma(COLLECTIVE_ID, cur.data()).round));
+  await runTransaction(db, async (tx) => {
+    const snap = await tx.get(mainRef(COLLECTIVE_ID));
+    if (!snap.exists()) {
+      tx.set(mainRef(COLLECTIVE_ID), {
+        v: 2,
+        kind: 'collective',
+        personKey: '',
+        name: 'الختمة القرآنية الجماعية',
+        female: false,
+        info: {},
+        status: 'open',
+        sg: ZEROS,
+        rs: {},
+        readers: 0,
+        round: 1,
+        doneCount: 0,
+        hist: [],
+        listed: true,
+        createdAt: serverTimestamp(),
+        roundStartedAt: serverTimestamp(),
+        createdBy: auth.currentUser?.uid || null,
+        updatedAt: serverTimestamp()
+      });
+      round = 1;
+      return;
+    }
+    const k = decodeKhatma(COLLECTIVE_ID, snap.data());
+    if (k.status !== 'done') throw new KhatmaError('الختمة الجماعية الحالية لم تكتمل بعد، أو بدأها مشرف آخر قبل لحظات.');
+    if (!truthOk) throw new KhatmaError('الاكتمال في الملخص لا يطابق القراءات المسجلة. اضغط «مطابقة التقدّم مع القراءات» أولاً.');
+    const hist = k.hist.map((h) => ({ round: h.round, at: h.at ? Timestamp.fromMillis(h.at) : null, readers: h.readers }));
+    round = k.round + 1;
+    tx.update(mainRef(COLLECTIVE_ID), { status: 'open', sg: ZEROS, rs: {}, readers: 0, round, doneAt: null, hist, roundStartedAt: serverTimestamp(), updatedAt: serverTimestamp() });
+  });
+  void logAdmin(round === 1 ? 'collective-start' : 'collective-new-round', COLLECTIVE_ID, { round });
+  return round;
+}
+
+/**
+ * الحقيقة من الخادم: عدد المقاطع المقروءة فعلاً في ختمة (عدّ تجميعي: قراءة واحدة لكل 1000 مستند).
+ * مستندات المقاطع محمية بالقواعد، فلا يُزوَّر هذا العدد من المتصفح.
+ */
+export async function countReadSegs(id: string, round: number): Promise<number> {
+  const q = query(collection(db, KHATMA_COL, id, 'rounds', String(round), 'segs'), where('s', '==', 'd'));
+  const snap = await getCountFromServer(q);
+  return snap.data().count;
+}
+
+/** اكتمال حقيقي: المقاطع الـ680 كلها مقروءة في مستندات الحقيقة (لا في الملخص) */
+export async function isTrulyComplete(id: string, round: number): Promise<boolean> {
+  return (await countReadSegs(id, round)) >= SEG_COUNT;
+}
+
+/** المشرف: أرشفة الختمات الفردية (إيقافها دون حذف شيء من بياناتها) */
+export async function archiveIndividualKhatmas(): Promise<number> {
+  const all = await listAllKhatmas();
+  let n = 0;
+  for (const k of all) {
+    if (k.kind === 'collective' || k.archived) continue;
+    await runTransaction(db, async (tx) => tx.update(mainRef(k.id), { status: 'closed', archived: true, updatedAt: serverTimestamp() }));
+    n++;
+  }
+  void logAdmin('archive-individual', COLLECTIVE_ID, { count: n });
+  return n;
+}
+
+/** للروابط القديمة /k/<id>: المتوفى المهدى إليه (قراءة واحدة) */
+export async function dedicationOf(id: string): Promise<{ personKey: string; name: string; female: boolean } | null> {
+  if (!id || id === COLLECTIVE_ID) return null;
+  try {
+    const snap = await getDoc(mainRef(id));
+    if (!snap.exists()) return null;
+    const k = decodeKhatma(id, snap.data());
+    return k.personKey ? { personKey: k.personKey, name: k.name, female: k.female } : null;
+  } catch {
+    return null;
+  }
+}
+

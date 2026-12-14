@@ -373,3 +373,22 @@ export async function khatmas(): Promise<KhatmaRow[]> {
       };
     });
 }
+
+/** الحقيقة للختمة الجماعية: عدد المقاطع المقروءة فعلاً (عدّ تجميعي على الخادم، قراءة واحدة) */
+export async function khatmaTruthCount(id: string, round: number): Promise<number> {
+  if (!GCP) throw new Error('لا يوجد دخول إلى Google');
+  const r = await fetch(`${FS}/khatmas/${id}/rounds/${round}:runAggregationQuery`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${GCP}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      structuredAggregationQuery: {
+        structuredQuery: { from: [{ collectionId: 'segs' }], where: { fieldFilter: { field: { fieldPath: 's' }, op: 'EQUAL', value: { stringValue: 'd' } } } },
+        aggregations: [{ alias: 'n', count: {} }]
+      }
+    })
+  });
+  const j: any = await r.json();
+  if (!r.ok) throw new Error(j?.error?.message || j?.[0]?.error?.message || `HTTP ${r.status}`);
+  return Number(j?.[0]?.result?.aggregateFields?.n?.integerValue || 0);
+}
+

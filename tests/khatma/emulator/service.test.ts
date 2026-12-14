@@ -312,6 +312,68 @@ async function main() {
   check('32', 'لا يتكرر المتوفى في قائمة المتابعة', new Set(persons).size === persons.length, persons.join(','));
   check('33', 'الإحصاءات من البيانات الفعلية: ختمتان ظاهرتان وختمة مكتملة واحدة', listed.size === 2 && listed.docs.reduce((a, d) => a + Number(d.data().doneCount?.integerValue ?? d.data().doneCount ?? 0), 0) === 1);
 
+  // ======================= V3: الختمة القرآنية الجماعية =======================
+  const C = A.svc.COLLECTIVE_ID;
+  const before = (await getDocs(collection(A.cfg.db, 'khatmas'))).size;
+  check('V3-6', 'الزائر لا يبدأ الختمة الجماعية', await denied(() => B.svc.startCollectiveKhatma()));
+  const starts = await Promise.allSettled([OWN.svc.startCollectiveKhatma(), MOD.svc.startCollectiveKhatma()]);
+  let ck = await read(C);
+  check('V3-5', 'مشرفان يبدآن الختمة الجماعية معاً: ختمة واحدة رقم 1', ck.round === 1 && ck.kind === 'collective' && starts.filter((x) => x.status === 'fulfilled').length === 1);
+  check('V3-6b', 'المشرف يبدأ الختمة الجماعية', ck.status === 'open' && ck.listed === true);
+  check('V3-3', 'بدء الجماعية لا ينشئ ختمات فردية', (await getDocs(collection(A.cfg.db, 'khatmas'))).size === before + 1);
+  // 1: كل الزوار في الختمة نفسها
+  const ca = await A.svc.reserveSegs(C, segsOfPage(10));
+  ck = await read(C);
+  check('V3-1', 'زائران يريان الختمة نفسها: حجز A يظهر محجوزاً عند B', B.svc.segMarks(ck, B.cfg.auth.currentUser!.uid)[segsOfPage(10)[0]] === 'other');
+  check('V3-11', 'لا تداخل في الحجوزات بين الزوار', /سبقك/.test(await throwsKhatma(() => B.svc.reserveSegs(C, segsOfPage(10)))));
+  await A.svc.completeReservation(C, ca.rid, undefined, 1);
+  // 12: حجز قديم في ختمة جديدة (إعادة بدء بالقوة بعد حجز B)
+  const cb = await B.svc.reserveSegs(C, segsOfPage(20));
+  await OWN.svc.startNewRound(C, true);
+  ck = await read(C);
+  check('V3-12', 'لا يُؤكَّد حجز قديم في الختمة الجديدة', ck.round === 2 && /ختمة جديدة/.test(await throwsKhatma(() => B.svc.completeReservation(C, cb.rid, undefined, 1))));
+  check('V3-12b', 'القواعد ترفض الكتابة في مقاطع الختمة السابقة', await denied(() => updateDoc(doc(B.cfg.db, 'khatmas', C, 'rounds', '1', 'segs', String(cb.segs[0])), { s: 'd', u: B.cfg.auth.currentUser!.uid, t: serverTimestamp(), rid: cb.rid })));
+  // 13: الإحصاءات = الحقيقة
+  const r2 = await A.svc.reserveSegs(C, [...segsOfPage(30), ...segsOfPage(31)]);
+  await A.svc.completeReservation(C, r2.rid, undefined, 2);
+  ck = await read(C);
+  const truth2 = await A.svc.countReadSegs(C, 2);
+  check('V3-13', 'إحصاءات الختمة الجماعية تطابق القراءات المسجلة', truth2 === ck.sg.split('').filter((c) => c === '1').length && truth2 === segsOfPage(30).length + segsOfPage(31).length && ck.readers === 1);
+  // أمان: اكتمال مزوَّر في الملخص لا يُعتمد (الحقيقة ناقصة)
+  await put(`khatmas/${C}`, { sg: A.svc.ONES, status: 'done' }, ['sg', 'status']);
+  check('V3-sec', 'اكتمال مزوَّر في الملخص: الحقيقة تكشفه (العدّ أقل من 680)', !(await A.svc.isTrulyComplete(C, 2)));
+  check('V3-sec2', 'لا تبدأ ختمة جديدة على اكتمال غير حقيقي', /لا يطابق/.test(await throwsKhatma(() => OWN.svc.startCollectiveKhatma())));
+  await OWN.svc.adminVerifyKhatma(C);
+  ck = await read(C);
+  check('V3-sec3', 'المطابقة تعيد الختمة مفتوحة بتقدّمها الحقيقي', ck.status === 'open' && ck.sg.split('').filter((c) => c === '1').length === truth2);
+  // 7، 8، 9: الاكتمال والأرشيف وعدم البدء التلقائي وثبات الرابط
+  let fin = false;
+  for (let g = 0; g < 40 && !fin; g++) {
+    ck = await read(C);
+    const m = A.svc.segMarks(ck, null);
+    const free: number[] = [];
+    for (let p = 1; p <= 604 && pagesOfSegs(free).length < 44; p++) for (const i of segsOfPage(p)) if (m[i] === 'free') free.push(i);
+    if (!free.length) break;
+    const who = g % 2 ? A : B;
+    const r = await who.svc.reserveSegs(C, free);
+    fin = (await who.svc.completeReservation(C, r.rid, undefined, ck.round)).finished;
+  }
+  ck = await read(C);
+  check('V3-7', 'اكتمال الختمة الجماعية (حقيقة 680) وحفظها في السجل', fin && ck.status === 'done' && (await A.svc.isTrulyComplete(C, 2)) && ck.hist.some((h) => h.round === 2 && !!h.at));
+  await new Promise((r) => setTimeout(r, 1500));
+  ck = await read(C);
+  check('V3-8', 'لا تبدأ ختمة جديدة تلقائياً بعد الاكتمال', ck.status === 'done' && ck.round === 2);
+  const nr = await OWN.svc.startCollectiveKhatma();
+  ck = await read(C);
+  check('V3-9', 'الختمة التالية بالمعرّف نفسه (الرابط ثابت) ومن الصفر', nr === 3 && ck.id === C && ck.round === 3 && ck.sg === A.svc.ZEROS && ck.doneCount === 1);
+  // 10: البيانات الفردية السابقة باقية بعد الأرشفة
+  const oldBefore = (await getDoc(doc(A.cfg.db, 'khatmas', K))).data()!;
+  const archived = await OWN.svc.archiveIndividualKhatmas();
+  const oldAfter = (await getDoc(doc(A.cfg.db, 'khatmas', K))).data()!;
+  const oldSegs = await getDocs(collection(A.cfg.db, 'khatmas', K, 'rounds', '1', 'segs'));
+  check('V3-10', 'أرشفة الفردية لا تحذف بياناتها ولا قراءاتها', archived >= 2 && oldAfter.archived === true && oldAfter.sg === oldBefore.sg && oldAfter.doneCount === oldBefore.doneCount && oldSegs.size === SEG_COUNT);
+  check('V3-10b', 'الزائر لا يحجز في ختمة فردية مؤرشفة', /موقوفة/.test(await throwsKhatma(() => A.svc.reserveSegs(K, segsOfPage(50)))));
+
   const failed = results.filter((r) => !r.ok);
   fs.writeFileSync(process.env.REPORT || '/tmp/khatma-service-report.json', JSON.stringify(results, null, 2));
   console.log(`\nالنتيجة: ${results.length - failed.length} ناجح، ${failed.length} فاشل`);

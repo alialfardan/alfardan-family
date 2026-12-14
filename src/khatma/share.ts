@@ -1,12 +1,16 @@
-/** نص مشاركة الختمة في واتساب (ملف صغير حتى لا يُحمَّل عارض الختمة مع سجل الراحلين) */
+/** نصوص مشاركة الختمة الجماعية (ملف صغير حتى لا يُحمَّل عارض الختمة مع سجل الراحلين) */
 import { SITE_ORIGIN } from '../utils/personLink';
 import { TOTAL_PAGES } from './quranData';
 import { donePages, readAyahs } from './segments';
 import { AYAH_TOTAL } from './quranAyat';
 import type { Khatma } from './khatmaService';
 
-export function buildKhatmaUrl(id: string): string {
-  return `${SITE_ORIGIN}/k/${id}`;
+/** الرابط العام الوحيد لكل المشاركات (V3) */
+export const COLLECTIVE_URL = `${SITE_ORIGIN}/k`;
+
+/** للتوافق: كل الروابط تؤدي إلى الختمة الجماعية */
+export function buildKhatmaUrl(_id?: string): string {
+  return COLLECTIVE_URL;
 }
 
 /** نسبة الإنجاز الدقيقة بالآيات (لا تبلغ 100% إلا بقراءة المصحف كله) */
@@ -16,14 +20,37 @@ export function khatmaPercent(sg: string): number {
   return Math.min(99, Math.floor((a / AYAH_TOTAL) * 100));
 }
 
-export function buildKhatmaShareText(k: Pick<Khatma, 'name' | 'female' | 'sg' | 'status' | 'id' | 'round'>): string {
+export const COLLECTIVE_TITLE = 'الختمة القرآنية الجماعية';
+export const COLLECTIVE_DEDICATION = 'إهداءً لأرواح جميع موتى المؤمنين والمؤمنات.';
+export const COLLECTIVE_INVITE = 'ندعوكم للمشاركة في الختمة القرآنية الجماعية، سائلين الله أن يتقبل منا ومنكم صالح الأعمال، وأن يرحم موتانا وموتاكم.';
+export const COLLECTIVE_CALL = 'شاركوا معنا بقراءة جزء أو سورة أو صفحة من القرآن الكريم.';
+
+/** «إهداءً لروح فقيدنا العزيز … وأرواح جميع موتى المؤمنين والمؤمنات.» */
+export function dedicationLine(name: string, female: boolean): string {
+  return `إهداءً لروح ${female ? 'فقيدتنا العزيزة' : 'فقيدنا العزيز'} ${name} وأرواح جميع موتى المؤمنين والمؤمنات.`;
+}
+
+/** سطر الإنجاز في المشاركة: يوضّح أنه للختمة الجماعية الحالية */
+export function collectiveProgressLine(k: Pick<Khatma, 'sg' | 'status' | 'round'> | null): string | null {
+  if (!k) return null;
+  if (k.status === 'done') return `اكتملت الختمة الجماعية رقم ${k.round} بحمد الله.`;
   const pages = donePages(k.sg);
-  const lines = [`📖 *ختمة القرآن الكريم*`, `لروح ${k.female ? 'المرحومة' : 'المرحوم'} *${k.name}*`, ''];
-  if (k.status === 'done') lines.push(`✅ اكتملت الختمة${k.round > 1 ? ` رقم ${k.round}` : ''} بحمد الله، جزاكم الله خيراً.`);
-  else {
-    lines.push(k.sg.includes('1') ? `قُرئ ${pages} من ${TOTAL_PAGES} صفحة (${khatmaPercent(k.sg)}%)` : `بدأت الختمة، وصفحاتها الـ${TOTAL_PAGES} كلها متاحة.`);
-    lines.push('اختر جزءاً أو سورة أو صفحات، واقرأها من المصحف داخل الصفحة:');
-  }
-  lines.push(buildKhatmaUrl(k.id));
+  return pages ? `إنجاز الختمة الجماعية الحالية (رقم ${k.round}): ${khatmaPercent(k.sg)}% — قُرئ ${pages} من ${TOTAL_PAGES} صفحة.` : null;
+}
+
+/** نص المشاركة: عام، أو إهداءً لروح متوفى معيّن (من بطاقته). الرابط دائماً /k */
+export function buildCollectiveShareText(k: Pick<Khatma, 'sg' | 'status' | 'round'> | null, dedicatee?: { name: string; female: boolean } | null): string {
+  const lines = [`📖 *${COLLECTIVE_TITLE}*`, ''];
+  lines.push(dedicatee ? dedicationLine(dedicatee.name, dedicatee.female) : COLLECTIVE_DEDICATION);
+  lines.push(COLLECTIVE_INVITE);
+  lines.push(COLLECTIVE_CALL);
+  const prog = collectiveProgressLine(k);
+  if (prog) lines.push('', prog);
+  lines.push('', COLLECTIVE_URL);
   return lines.join('\n');
+}
+
+/** للتوافق مع النداءات السابقة: نص المشاركة يدعو للختمة الجماعية إهداءً لصاحب الاسم */
+export function buildKhatmaShareText(k: Pick<Khatma, 'name' | 'female' | 'sg' | 'status' | 'id' | 'round'>): string {
+  return buildCollectiveShareText(k, k.name ? { name: k.name, female: k.female } : null);
 }
