@@ -107,7 +107,8 @@ import { setModeratorPending, clearModeratorOverlay } from './firebase/peopleTre
 const ModerationCenter = React.lazy(() => import('./components/ModerationCenter'));
 const MemoriesView = React.lazy(() => import('./components/MemoriesView'));
 const KhatmaView = React.lazy(() => import('./khatma/KhatmaView'));
-import { parseKhatmaPath } from './khatma/nav';
+const KhatmaListView = React.lazy(() => import('./khatma/KhatmaListView'));
+import { isKhatmaListPath, parseKhatmaPath } from './khatma/nav';
 import { isMemoryPhoto } from './utils/memories';
 
 export default function App() {
@@ -729,10 +730,28 @@ export default function App() {
   const [khatmaId, setKhatmaId] = useState<string | null>(() =>
     typeof window !== 'undefined' ? parseKhatmaPath(window.location.pathname) : null
   );
+  // صفحة متابعة الختمات العامة: /k
+  const [khatmaList, setKhatmaList] = useState<boolean>(() => typeof window !== 'undefined' && isKhatmaListPath(window.location.pathname));
   useEffect(() => {
-    const onPop = () => setKhatmaId(parseKhatmaPath(window.location.pathname));
+    const onPop = () => {
+      setKhatmaId(parseKhatmaPath(window.location.pathname));
+      setKhatmaList(isKhatmaListPath(window.location.pathname));
+    };
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
+  }, []);
+  const closeKhatmaList = useCallback(() => {
+    if (window.history.state && window.history.state.khatmaList) {
+      window.history.back();
+      return;
+    }
+    try {
+      window.history.replaceState(null, '', '/');
+    } catch {
+      /* تجاهل */
+    }
+    setKhatmaList(false);
+    setCurrentTab('graves');
   }, []);
   const closeKhatma = useCallback(() => {
     if (window.history.state && window.history.state.khatma) {
@@ -3313,6 +3332,11 @@ export default function App() {
           pendingCount={moderationChanges.filter((c) => c.status === 'pending').length}
           onClose={() => setShowModWelcome(false)}
         />
+      )}
+      {khatmaList && !khatmaId && (
+        <React.Suspense fallback={<div className={`${OVERLAY_CLASS} ${PAGE_CLASS} fixed inset-0 z-[90]`} />}>
+          <KhatmaListView registry={registry} canManage={!!adminRole} isPrivacyRestricted={isPrivacyRestricted} onClose={closeKhatmaList} />
+        </React.Suspense>
       )}
       {khatmaId && (
         <React.Suspense fallback={<div className={`${OVERLAY_CLASS} ${PAGE_CLASS} fixed inset-0 z-[90]`} />}>
