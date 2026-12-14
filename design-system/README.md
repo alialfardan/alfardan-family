@@ -5,7 +5,7 @@
 
 ## المرجع البصري المعتمد
 - **Commit المرجع:** `0f3bfce4` على الفرع `ai/heritage-ui-v3` (الرئيسية بالشعار الأبيض ذي الطوق الذهبي، والأزرار التراثية، وتوزيع 2×2 على الهاتف).
-- **الوسم الاحتياطي:** `heritage-v3-reference-0f3bfce` يشير إلى ذلك الـ commit نفسه.
+- **النسخة الاحتياطية:** الفرع `ai/heritage-v3-reference-backup` على GitHub يشير إلى `0f3bfce` نفسه (والوسم المحلي `heritage-v3-reference-0f3bfce`؛ دفع الوسوم غير متاح من البيئة السحابية).
 - **اعتماد المالك:** 14 ديسمبر 2026 — «AL FARDAN HERITAGE — OFFICIAL DESIGN SYSTEM V1.0».
 
 ## المحتويات
