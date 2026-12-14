@@ -84,7 +84,8 @@ jobs:
           if [ "$N" -gt 0 ]; then echo "تقرير اليوم أُرسل — لا تكرار"; echo "skip=true" >> "$GITHUB_OUTPUT"; else echo "skip=false" >> "$GITHUB_OUTPUT"; fi
       - name: Google sign-in (read-only, keyless)
         id: gcp
-        if: steps.guard.outputs.skip != 'true' && (github.event_name == 'workflow_dispatch' && inputs.mode == 'report' || github.event.schedule == '43 3 * * *')
+        # التقرير اليومي، والفحص الدوري (يرسل إشعار اكتمال الختمات)
+        if: steps.guard.outputs.skip != 'true' && (github.event_name == 'schedule' || inputs.mode == 'report' || inputs.mode == 'uptime')
         continue-on-error: true
         uses: google-github-actions/auth@v2
         with:

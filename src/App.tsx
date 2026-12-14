@@ -105,6 +105,8 @@ import {
 import { setModeratorPending, clearModeratorOverlay } from './firebase/peopleTreeService';
 const ModerationCenter = React.lazy(() => import('./components/ModerationCenter'));
 const MemoriesView = React.lazy(() => import('./components/MemoriesView'));
+const KhatmaView = React.lazy(() => import('./khatma/KhatmaView'));
+import { parseKhatmaPath } from './khatma/nav';
 import { isMemoryPhoto } from './utils/memories';
 
 export default function App() {
@@ -721,6 +723,28 @@ export default function App() {
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
   const [isContactModalOpen, setIsContactModalOpen] = useState(false);
   const [gravesFocusKey, setGravesFocusKey] = useState<string | null>(null);
+  // ختمة القرآن: /k/<id> تفتح صفحة الختمة فوق الموقع
+  const [khatmaId, setKhatmaId] = useState<string | null>(() =>
+    typeof window !== 'undefined' ? parseKhatmaPath(window.location.pathname) : null
+  );
+  useEffect(() => {
+    const onPop = () => setKhatmaId(parseKhatmaPath(window.location.pathname));
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
+  const closeKhatma = useCallback(() => {
+    if (window.history.state && window.history.state.khatma) {
+      window.history.back();
+      return;
+    }
+    try {
+      window.history.replaceState(null, '', '/');
+    } catch {
+      /* تجاهل */
+    }
+    setKhatmaId(null);
+    setCurrentTab('graves');
+  }, []);
 
   const handleAuthorize = useCallback(() => {
     if (pendingArchivalModalCategoryRef.current) {
@@ -3305,6 +3329,17 @@ export default function App() {
           pendingCount={moderationChanges.filter((c) => c.status === 'pending').length}
           onClose={() => setShowModWelcome(false)}
         />
+      )}
+      {khatmaId && (
+        <React.Suspense fallback={<div className="fixed inset-0 z-[90] bg-slate-50" />}>
+          <KhatmaView
+            id={khatmaId}
+            registry={registry}
+            canManage={!!adminRole}
+            isPrivacyRestricted={isPrivacyRestricted}
+            onClose={closeKhatma}
+          />
+        </React.Suspense>
       )}
       {isModerationOpen && adminRole && (
         <React.Suspense fallback={null}>

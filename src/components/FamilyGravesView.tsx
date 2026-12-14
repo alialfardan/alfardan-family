@@ -24,6 +24,7 @@ import {
 } from '../data/treeManager';
 import { MemberAvatar, getSilhouetteDataUri } from './MemberAvatar';
 import MemorialShareModal from './MemorialShareModal';
+import KhatmaStartModal from '../khatma/KhatmaStartModal';
 import { buildMemorialInfo } from '../utils/memorialInfo';
 import type { MemorialInfo } from '../utils/memorialShare';
 import { Search, X, Camera, Image as ImageIcon, ZoomIn } from 'lucide-react';
@@ -205,6 +206,7 @@ export const FamilyGravesView: React.FC<FamilyGravesViewProps> = ({
   const [sortBy, setSortBy] = useState<'newest' | 'oldest' | 'name' | 'age'>('newest');
   const [visibleCount, setVisibleCount] = useState<number>(30);
   const [shareInfo, setShareInfo] = useState<MemorialInfo | null>(null);
+  const [khatmaInfo, setKhatmaInfo] = useState<MemorialInfo | null>(null);
   const [highlightedKey, setHighlightedKey] = useState<string | null>(null);
   const [pendingScrollKey, setPendingScrollKey] = useState<string | null>(null);
   const [showMap, setShowMap] = useState(false);
@@ -1315,6 +1317,16 @@ export const FamilyGravesView: React.FC<FamilyGravesViewProps> = ({
                   </button>
                 )}
 
+                {isAuthorized && (
+                  <button
+                    type="button"
+                    onClick={() => setKhatmaInfo({ ...buildMemorialInfo(person, registry), graveUrl: person.graveImageUrl || null })}
+                    className="w-full min-h-[44px] px-4 py-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-300 rounded-2xl text-xs sm:text-sm font-bold transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+                  >
+                    <span>📖 ختمة القرآن الكريم</span>
+                  </button>
+                )}
+
                 {!isRestrictedFemale && (
                   <button
                     type="button"
@@ -1365,6 +1377,22 @@ export const FamilyGravesView: React.FC<FamilyGravesViewProps> = ({
       )}
 
       {/* نافذة تكبير صورة القبر */}
+      {khatmaInfo && (
+        <KhatmaStartModal
+          personKey={khatmaInfo.key}
+          fullName={khatmaInfo.fullName}
+          female={khatmaInfo.female}
+          info={{
+            deathDate: khatmaInfo.deathDate,
+            deathYear: khatmaInfo.deathYear,
+            burialPlace: khatmaInfo.burialPlace,
+            mapUrl: khatmaInfo.mapUrl,
+            photoUrl: khatmaInfo.photoUrl,
+            graveUrl: khatmaInfo.graveUrl
+          }}
+          onClose={() => setKhatmaInfo(null)}
+        />
+      )}
       {shareInfo && <MemorialShareModal info={shareInfo} canEdit={!!isAuthorized} onClose={() => setShareInfo(null)} />}
       {lightboxImage && createPortal(
         <div

@@ -115,6 +115,28 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
+    // ختمة القرآن لروح متوفى: يبدؤها المالك أو المشرف، ويشارك فيها أي زائر معه الرابط.
+    // الزائر يحجز الصفحات أو يُتمّها فقط (rd و res و readers وإكمال الختمة)، ولا يغيّر صاحبها ولا اسمه.
+    function khatmaVisitorUpdate() {
+      let a = resource.data;
+      let b = request.resource.data;
+      let changed = b.diff(a).affectedKeys();
+      return a.status == 'open'
+        && changed.hasOnly(['rd', 'res', 'readers', 'status', 'doneCount', 'doneAt', 'updatedAt'])
+        && b.rd is string && b.rd.matches('^[01]{604}$')
+        && b.res is map && b.res.size() <= 150
+        && b.updatedAt == request.time
+        && (b.readers == a.readers || b.readers == a.readers + 1)
+        && ((b.status == 'open' && !changed.hasAny(['doneCount', 'doneAt']))
+            || (b.status == 'done' && b.rd == '1111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111'
+                && b.doneCount == a.doneCount + 1 && b.doneAt == request.time));
+    }
+    match /khatmas/{khatmaId} {
+      allow read: if true;
+      allow create, delete: if isAdmin() || isModerator();
+      allow update: if isAdmin() || isModerator() || khatmaVisitorUpdate();
+    }
+
     match /{other=**} {
       allow read, write: if isAdmin();
     }

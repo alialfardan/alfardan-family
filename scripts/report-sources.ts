@@ -332,3 +332,42 @@ export async function github(): Promise<GithubReport> {
 export const pct = (n: number, of: number) => Math.round((n / of) * 1000) / 10;
 export const fmtBytes = (b: number) =>
   b >= 1024 ** 3 ? `${(b / 1024 ** 3).toFixed(2)} غيغابايت` : b >= 1024 ** 2 ? `${(b / 1024 ** 2).toFixed(1)} ميغابايت` : `${Math.round(b / 1024)} كيلوبايت`;
+
+// ===== ختمات القرآن (khatmas): مستندات قليلة وصغيرة =====
+export interface KhatmaRow {
+  id: string;
+  name: string;
+  status: string;
+  read: number;
+  readers: number;
+  round: number;
+  doneCount: number;
+  doneAt: number | null;
+}
+
+export async function khatmas(): Promise<KhatmaRow[]> {
+  if (!GCP) throw new Error('لا يوجد دخول إلى Google');
+  const r = await fetch(`${FS}:runQuery`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${GCP}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ structuredQuery: { from: [{ collectionId: 'khatmas' }], select: select('name', 'status', 'rd', 'readers', 'round', 'doneCount', 'doneAt'), limit: 50 } })
+  });
+  const j: any = await r.json();
+  if (!r.ok) throw new Error(j?.error?.message || j?.[0]?.error?.message || `HTTP ${r.status}`);
+  return (j as any[])
+    .filter((x) => x.document)
+    .map((x) => {
+      const f = x.document.fields || {};
+      const at = f.doneAt?.timestampValue ? Date.parse(f.doneAt.timestampValue) : null;
+      return {
+        id: String(x.document.name).split('/').pop() || '',
+        name: str(f.name),
+        status: str(f.status) || 'open',
+        read: (str(f.rd).match(/1/g) || []).length,
+        readers: num(f.readers),
+        round: num(f.round) || 1,
+        doneCount: num(f.doneCount),
+        doneAt: at
+      };
+    });
+}
