@@ -211,7 +211,7 @@ export default function LatestUpdatesCard({ registry, archivalPhotos, isAuthoriz
           <h2 className="flex-1 min-w-0 text-base sm:text-lg font-extrabold text-emerald-900 font-['Alexandria']">آخر التحديثات</h2>
         </div>
         {segs.length > 1 && (
-          <div role="tablist" aria-label="أقسام آخر التحديثات" className="grid gap-1.5" style={{ gridTemplateColumns: `repeat(${segs.length}, minmax(0, 1fr))` }}>
+          <div role="tablist" aria-label="أقسام آخر التحديثات" className="hv3-tabs grid gap-1.5" style={{ gridTemplateColumns: `repeat(${segs.length}, minmax(0, 1fr))` }}>
             {segs.map((s) => (
               <button
                 key={s}
