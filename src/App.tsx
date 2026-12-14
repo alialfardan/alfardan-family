@@ -147,7 +147,8 @@ export default function App() {
     let seq = 0;
     const unsubscribe = onAuthStateChanged(auth, async (user) => {
       const mySeq = ++seq;
-      if (!user) {
+      // هوية الزائر المجهولة (للمشاركة في الختمات فقط) لا تمنح أي صلاحية: تُعامل كزائر
+      if (!user || user.isAnonymous) {
         setAdminRole({ role: null, uid: null, name: null });
         setAdminRoleState(null);
         setModeratorName(null);
