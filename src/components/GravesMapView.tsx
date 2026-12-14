@@ -270,12 +270,7 @@ const GravesMapView: React.FC<GravesMapViewProps> = ({ people, lineageOf, isAuth
   return (
     <div className="space-y-3">
       {/* الرأس */}
-      <div className="relative overflow-hidden rounded-3xl p-4 sm:p-5 text-white bg-gradient-to-br from-emerald-900 via-emerald-800 to-slate-900">
-        <div
-          className="absolute inset-0 opacity-10 pointer-events-none"
-          style={{ backgroundImage: 'radial-gradient(circle, #ffffff 1px, transparent 1px)', backgroundSize: '18px 18px' }}
-          aria-hidden="true"
-        />
+      <div className="hds-banner p-4 sm:p-5 text-white">
         <div className="relative">
           <div className="flex items-start justify-between gap-3">
             <div>

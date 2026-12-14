@@ -232,6 +232,10 @@
 
 @import "./dark-theme.css";
 @import "./heritage-v3.css";
+/* Al Fardan Heritage Design System V1.0 — انظر docs/DESIGN-SYSTEM.md */
+@import "./design-system/tokens.css";
+@import "./design-system/components.css";
+@import "./design-system/skin.css";
 
 /* الوضع الليلي: عناصر ألوانها مكتوبة في الكود مباشرة (style) فلا تشملها القواعد المولّدة */
 html.dark .drawer-hero {

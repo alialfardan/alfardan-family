@@ -269,7 +269,7 @@ export const PersonPhotoLightboxModal: React.FC<PersonPhotoLightboxModalProps> =
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[999999] flex items-end sm:items-center justify-center pt-[max(env(safe-area-inset-top,44px),48px)] sm:pt-6 p-0 sm:p-6 bg-slate-950/90 backdrop-blur-md animate-in fade-in select-none"
+      className="hds-overlay fixed inset-0 z-[999999] flex items-end sm:items-center justify-center pt-[max(env(safe-area-inset-top,44px),48px)] sm:pt-6 p-0 sm:p-6 bg-slate-950/90 backdrop-blur-md animate-in fade-in select-none"
       onClick={onClose}
     >
       <div

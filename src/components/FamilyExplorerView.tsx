@@ -303,7 +303,7 @@ export const FamilyExplorerView: React.FC<FamilyExplorerViewProps> = ({
     if (!isFamilyPassModalOpen || !privacyModeEnabled) return null;
     return (
       <div
-        className="fixed inset-0 z-[100] overflow-y-auto bg-slate-950/65 backdrop-blur-xs flex items-center justify-center p-4 pb-24 sm:pb-4 animate-in fade-in font-['Readex_Pro',sans-serif]"
+        className="hds-overlay fixed inset-0 z-[100] overflow-y-auto bg-slate-950/65 backdrop-blur-xs flex items-center justify-center p-4 pb-24 sm:pb-4 animate-in fade-in font-['Readex_Pro',sans-serif]"
         onClick={() => setIsFamilyPassModalOpen(false)}
       >
         <div
@@ -322,9 +322,9 @@ export const FamilyExplorerView: React.FC<FamilyExplorerViewProps> = ({
           {isFamilyMember ? (
             <div className="space-y-5">
               <div className="flex items-center gap-3.5">
-                <div className="w-13 h-13 sm:w-14 sm:h-14 rounded-2xl bg-emerald-100 border-2 border-emerald-300 text-emerald-800 flex items-center justify-center flex-shrink-0 shadow-sm">
-                  <Unlock className="w-6 h-6 sm:w-7 sm:h-7 text-emerald-700" />
-                </div>
+                <span className="hds-icon-tile hds-icon-tile--md" aria-hidden="true">
+                  <Unlock className="w-6 h-6" />
+                </span>
                 <div>
                   <h3 className="text-base sm:text-lg font-extrabold font-['Alexandria'] text-slate-900">
                     أنا من العائلة 🔓 - وضع العائلة مفعل
@@ -359,9 +359,9 @@ export const FamilyExplorerView: React.FC<FamilyExplorerViewProps> = ({
           ) : (
             <form onSubmit={handleFamilyPassSubmit} className="space-y-5">
               <div className="flex items-center gap-3.5">
-                <div className="w-13 h-13 sm:w-14 sm:h-14 rounded-2xl bg-gradient-to-br from-amber-100 to-amber-200 border-2 border-amber-300 text-amber-900 flex items-center justify-center flex-shrink-0 shadow-sm">
-                  <Lock className="w-6 h-6 sm:w-7 sm:h-7 text-amber-800" />
-                </div>
+                <span className="hds-icon-tile hds-icon-tile--md" aria-hidden="true">
+                  <Lock className="w-6 h-6" />
+                </span>
                 <div>
                   <h3 className="text-base sm:text-lg font-extrabold font-['Alexandria'] text-slate-900">
                     بوابة «أنا من العائلة 🔒»
@@ -707,7 +707,7 @@ export const FamilyExplorerView: React.FC<FamilyExplorerViewProps> = ({
                 role="dialog"
                 aria-modal="true"
                 aria-label={homeTool === 'advisor' ? 'اسأل المستشار' : 'كاشف صلة القرابة'}
-                className="fixed inset-0 z-[90] flex flex-col bg-gradient-to-b from-[#f8f9f6] to-[#f1f4ee] font-['Readex_Pro',sans-serif]"
+                className="hds-skin hds-page fixed inset-0 z-[90] flex flex-col font-['Readex_Pro',sans-serif]"
                 dir="rtl"
               >
                 {/* Top bar */}
@@ -1478,7 +1478,7 @@ export const FamilyExplorerView: React.FC<FamilyExplorerViewProps> = ({
       {/* Full Member Comprehensive Card Modal («🪪 البطاقة الشاملة») via React Portal */}
       {fullCardPersonKey && typeof document !== 'undefined' && createPortal(
         <div
-          className="fixed inset-0 z-[99999] bg-slate-950/75 backdrop-blur-sm flex items-end sm:items-center justify-center pt-[max(env(safe-area-inset-top,44px),48px)] sm:pt-4 p-0 sm:p-4 md:p-6 animate-in fade-in font-['Readex_Pro',sans-serif]"
+          className="hds-overlay fixed inset-0 z-[99999] bg-slate-950/75 backdrop-blur-sm flex items-end sm:items-center justify-center pt-[max(env(safe-area-inset-top,44px),48px)] sm:pt-4 p-0 sm:p-4 md:p-6 animate-in fade-in font-['Readex_Pro',sans-serif]"
           onClick={() => setFullCardPersonKey(null)}
         >
           <div

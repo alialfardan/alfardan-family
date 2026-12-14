@@ -602,9 +602,8 @@ export const DocumentArchiveView: React.FC<DocumentArchiveViewProps> = ({
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-10 font-['Readex_Pro',sans-serif]">
       {/* 1. Hero Header */}
-      <div className="bg-gradient-to-br from-emerald-900 via-emerald-950 to-slate-900 rounded-3xl p-6 sm:p-8 text-white shadow-xl relative overflow-hidden border border-emerald-800/40">
-        <div className="absolute top-0 right-0 -mr-16 -mt-16 w-64 h-64 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none" />
-        <div className="absolute bottom-0 left-0 -ml-16 -mb-16 w-64 h-64 bg-amber-500/10 rounded-full blur-3xl pointer-events-none" />
+      <div className="hds-banner p-6 sm:p-8 text-white">
+        <div className="hds-banner__ornament" aria-hidden="true" />
 
         <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div className="space-y-3 max-w-2xl">
@@ -768,7 +767,7 @@ export const DocumentArchiveView: React.FC<DocumentArchiveViewProps> = ({
             createPortal(
               <div
                 dir="rtl"
-                className="doc-viewer-backdrop fixed inset-0 z-[999999] flex items-end sm:items-center justify-center pt-[max(env(safe-area-inset-top,44px),48px)] sm:pt-4 p-0 sm:p-4 bg-slate-950/90 backdrop-blur-md animate-in fade-in font-['Readex_Pro',sans-serif]"
+                className="hds-overlay doc-viewer-backdrop fixed inset-0 z-[999999] flex items-end sm:items-center justify-center pt-[max(env(safe-area-inset-top,44px),48px)] sm:pt-4 p-0 sm:p-4 bg-slate-950/90 backdrop-blur-md animate-in fade-in font-['Readex_Pro',sans-serif]"
                 onClick={() => {
                   setIsFullscreen(false);
                   resetDocTransform();
@@ -1328,7 +1327,7 @@ export const DocumentArchiveView: React.FC<DocumentArchiveViewProps> = ({
         createPortal(
           <div
             dir="rtl"
-            className="doc-viewer-backdrop fixed inset-0 z-[999999] flex items-end sm:items-center justify-center pt-[max(env(safe-area-inset-top,44px),48px)] sm:pt-4 p-0 sm:p-4 bg-slate-950/85 backdrop-blur-md animate-in fade-in font-['Readex_Pro',sans-serif]"
+            className="hds-overlay doc-viewer-backdrop fixed inset-0 z-[999999] flex items-end sm:items-center justify-center pt-[max(env(safe-area-inset-top,44px),48px)] sm:pt-4 p-0 sm:p-4 bg-slate-950/85 backdrop-blur-md animate-in fade-in font-['Readex_Pro',sans-serif]"
             onClick={() => {
               setSelectedPhotoIndex(null);
               resetLightboxTransform();

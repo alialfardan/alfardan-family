@@ -725,7 +725,7 @@ export const ModerationCenter: React.FC<Props> = ({ isOpen, onClose, role, myNam
   const mineShown = showAll ? changes : changes.slice(0, 30);
 
   return (
-    <div className="fixed inset-0 z-[60] bg-slate-900/50 backdrop-blur-sm flex items-stretch sm:items-center justify-center" dir="rtl" onClick={onClose}>
+    <div className="hds-overlay fixed inset-0 z-[60] bg-slate-900/50 backdrop-blur-sm flex items-stretch sm:items-center justify-center" dir="rtl" onClick={onClose}>
       <div
         role="dialog"
         aria-modal="true"

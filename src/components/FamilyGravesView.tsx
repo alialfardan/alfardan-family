@@ -1,6 +1,7 @@
 import React, { useState, useMemo, useEffect, useRef, Suspense } from 'react';
 import { createPortal } from 'react-dom';
 import PhotoWatermark from './PhotoWatermark';
+import { HeritageBanner, BackButton } from '../design-system';
 import {
   formatHijriAr,
   hijriYearRangeAr,
@@ -711,24 +712,11 @@ export const FamilyGravesView: React.FC<FamilyGravesViewProps> = ({
     <div className="max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6 font-['Readex_Pro',sans-serif] overflow-x-clip">
       {/* 2. زر الرجوع إلى سجل العائلة (واحد فقط بدون تكرار) */}
       <div className="sticky top-2 z-30 pointer-events-none">
-        <button
-          type="button"
-          onClick={onSwitchToHub}
-          className="pointer-events-auto min-h-[44px] px-4 py-2 bg-white hover:bg-emerald-50 border border-emerald-200 text-emerald-900 font-bold rounded-2xl text-xs sm:text-sm inline-flex items-center justify-center transition-colors cursor-pointer shadow-lg shadow-emerald-900/10"
-        >
-          → الرجوع إلى سجل العائلة
-        </button>
+        <BackButton label="الرجوع إلى سجل العائلة" onClick={onSwitchToHub} />
       </div>
 
       {/* 3. رأس الصفحة الفخم */}
-      <div className="relative bg-gradient-to-b from-emerald-900 via-emerald-800 to-slate-900 rounded-3xl p-5 sm:p-8 lg:p-10 text-center overflow-hidden shadow-xl border border-emerald-950/50">
-        <div
-          className="absolute inset-0 opacity-10 pointer-events-none"
-          style={{
-            backgroundImage: 'radial-gradient(circle, #ffffff 1px, transparent 1px)',
-            backgroundSize: '24px 24px',
-          }}
-        ></div>
+      <HeritageBanner className="p-5 sm:p-8 lg:p-10 text-center">
         <div className="relative z-10 max-w-4xl mx-auto space-y-4">
           <p className="font-['Amiri',serif] font-bold text-white text-lg sm:text-xl break-words">
             بسم الله الرحمن الرحيم
@@ -758,7 +746,7 @@ export const FamilyGravesView: React.FC<FamilyGravesViewProps> = ({
             «اللَّهُمَّ افْسَحْ لَهُمْ فِي قُبُورِهِمْ، وَنَوِّرْ لَهُمْ فِيهَا، وَاجْعَلْ قُبُورَهُمْ رِيَاضاً مِنْ رِيَاضِ الْجَنَّةِ، وَلَا تَجْعَلْهَا حُفَراً مِنْ حُفَرِ النِّيرَانِ، وَاحْشُرْهُمْ مَعَ مُحَمَّدٍ وَآلِ مُحَمَّدٍ الطَّيِّبِينَ الطَّاهِرِينَ»
           </p>
         </div>
-      </div>
+      </HeritageBanner>
 
       {/* 4. العنوان وعدد الراحلين */}
       <div className="space-y-1">
@@ -1369,7 +1357,7 @@ export const FamilyGravesView: React.FC<FamilyGravesViewProps> = ({
       {lightboxImage && createPortal(
         <div
           onClick={() => setLightboxImage(null)}
-          className="fixed inset-0 z-[100000] bg-slate-950/85 backdrop-blur-xs flex items-center justify-center p-2 sm:p-6 overflow-y-auto"
+          className="hds-overlay fixed inset-0 z-[100000] bg-slate-950/85 backdrop-blur-xs flex items-center justify-center p-2 sm:p-6 overflow-y-auto"
         >
           <div
             onClick={(e) => e.stopPropagation()}
@@ -1405,7 +1393,7 @@ export const FamilyGravesView: React.FC<FamilyGravesViewProps> = ({
       {isAuthorized && editingPerson && createPortal(
         <div
           onClick={() => setEditingPersonKey(null)}
-          className="fixed inset-0 z-[100000] bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4 overflow-y-auto"
+          className="hds-overlay fixed inset-0 z-[100000] bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4 overflow-y-auto"
         >
           <div
             onClick={(e) => e.stopPropagation()}

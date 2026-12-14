@@ -1,7 +1,8 @@
 import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { FamilyTreeProcessed, ProcessedPerson } from '../types/family';
 import { normalizeArabic, BRANCH_COLORS, getArabicInitial, searchFamilyMembers, getQuadLineageName, formatLineageString, HISTORICAL_ROOTS_LINE, hasHistoricalRootsSubtitle } from '../data/treeManager';
-import { Search, Filter, ArrowUpDown, ChevronRight, User, Eye, Camera, FileText, X, Edit3, Trash2, Plus } from 'lucide-react';
+import { Search, Filter, ArrowUpDown, ChevronRight, User, Eye, Camera, FileText, X, Edit3, Trash2, Plus, BookOpen } from 'lucide-react';
+import { PageHeader, HeritageButton } from '../design-system';
 import { MemberAvatar } from './MemberAvatar';
 
 interface FamilyDirectoryViewProps {
@@ -147,25 +148,18 @@ export const FamilyDirectoryView: React.FC<FamilyDirectoryViewProps> = ({
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6 font-['Readex_Pro',sans-serif] overflow-x-hidden">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h2 className="text-2xl font-bold font-['Alexandria'] text-slate-900">
-            دليل أفراد عائلة الفردان
-          </h2>
-          <p className="text-xs sm:text-sm text-slate-500 mt-1">
-            فهرس شامل يضم {registry.stats.totalCount} فرداً، مع أدوات الفلترة والبحث المتقدم
-          </p>
-        </div>
-
-        {isAuthorized && (
-          <button
-            onClick={() => onOpenAddModal(registry.fardanKey)}
-            className="self-start sm:self-auto px-4 py-2.5 bg-emerald-800 hover:bg-emerald-900 text-white rounded-xl text-xs font-bold shadow-md transition-colors flex items-center gap-2"
-          >
-            <span>+ إضافة فرد جديد</span>
-          </button>
-        )}
-      </div>
+      <PageHeader
+        icon={BookOpen}
+        title="دليل أفراد عائلة الفردان"
+        subtitle={<>فهرس شامل يضم {registry.stats.totalCount} فرداً، مع أدوات الفلترة والبحث المتقدم</>}
+        actions={
+          isAuthorized && (
+            <HeritageButton onClick={() => onOpenAddModal(registry.fardanKey)}>
+              <span>+ إضافة فرد جديد</span>
+            </HeritageButton>
+          )
+        }
+      />
 
       {/* Filter and Search Bar */}
       <div className="bg-white border border-slate-200/80 rounded-2xl p-4 shadow-sm space-y-4">

@@ -6,6 +6,7 @@ import { createPortal } from 'react-dom';
  */
 import React, { useEffect, useMemo, useState } from 'react';
 import PhotoWatermark from './PhotoWatermark';
+import { PageHeader, BackButton } from '../design-system';
 import { usePinchZoom } from '../hooks/usePinchZoom';
 import { Images, Plus, X, Pencil, Trash2, MapPin, CalendarDays, Users, ChevronRight, ChevronLeft } from 'lucide-react';
 import type { ArchivalPhoto, FamilyTreeProcessed } from '../types/family';
@@ -75,28 +76,14 @@ export const MemoriesView: React.FC<Props> = ({
   return (
     <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-5 font-['Readex_Pro',sans-serif]">
       <div className="sticky top-2 z-30 pointer-events-none">
-        <button
-          type="button"
-          onClick={onBack}
-          className="pointer-events-auto min-h-[44px] px-4 py-2 bg-white hover:bg-emerald-50 border border-emerald-200 text-emerald-900 font-bold rounded-2xl text-xs sm:text-sm inline-flex items-center justify-center transition-colors cursor-pointer shadow-lg shadow-emerald-900/10"
-        >
-          → الرجوع إلى أعلام العائلة
-        </button>
+        <BackButton label="الرجوع إلى أعلام العائلة" onClick={onBack} />
       </div>
 
-      <div className="relative bg-gradient-to-b from-emerald-900 via-emerald-800 to-slate-900 rounded-3xl p-6 sm:p-8 text-center overflow-hidden shadow-lg border border-emerald-950/50">
-        <div
-          className="absolute inset-0 opacity-10"
-          style={{ backgroundImage: 'radial-gradient(circle, #ffffff 1px, transparent 1px)', backgroundSize: '24px 24px' }}
-        />
-        <div className="relative z-10">
-          <h2 className="text-2xl sm:text-3xl font-bold font-['Alexandria'] text-white">الصور والذكريات</h2>
-          <div className="w-24 h-1 bg-gradient-to-r from-amber-400 to-amber-600 mx-auto mt-3 rounded-full" />
-          <p className="mt-3 text-emerald-100/90 text-sm max-w-lg mx-auto leading-relaxed">
-            لحظات العائلة ومناسباتها وصورها التذكارية عبر الأجيال
-          </p>
-        </div>
-      </div>
+      <PageHeader
+        icon={Images}
+        title="الصور والذكريات"
+        subtitle="لحظات العائلة ومناسباتها وصورها التذكارية عبر الأجيال"
+      />
 
       <div className="flex flex-wrap items-center gap-2">
         {FILTERS.map((f) => {
@@ -153,7 +140,7 @@ export const MemoriesView: React.FC<Props> = ({
       )}
 
       {open && createPortal(
-        <div className="fixed inset-0 z-[100000] bg-slate-950 flex flex-col" dir="rtl" onClick={() => setOpenIndex(null)}>
+        <div className="hds-overlay fixed inset-0 z-[100000] bg-slate-950 flex flex-col" dir="rtl" onClick={() => setOpenIndex(null)}>
           <div
             className="flex items-center justify-between gap-2 p-3"
             style={{ paddingTop: 'calc(env(safe-area-inset-top, 0px) + 12px)' }}

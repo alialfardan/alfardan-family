@@ -11,7 +11,7 @@ export const TermsOfUseModal: React.FC<TermsOfUseModalProps> = ({ isOpen, onClos
 
   return (
     <div
-      className="fixed inset-0 z-[70] flex items-center justify-center p-2.5 sm:p-4 bg-slate-950/75 backdrop-blur-md overflow-y-auto overflow-x-hidden animate-in fade-in duration-200 font-['Readex_Pro',sans-serif]"
+      className="hds-overlay fixed inset-0 z-[70] flex items-center justify-center p-2.5 sm:p-4 bg-slate-950/75 backdrop-blur-md overflow-y-auto overflow-x-hidden animate-in fade-in duration-200 font-['Readex_Pro',sans-serif]"
       dir="rtl"
       role="dialog"
       aria-modal="true"

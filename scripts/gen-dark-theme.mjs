@@ -110,6 +110,10 @@ for (const token of [...found].sort()) {
   const [, prefixStr, prop, colorRaw, alpha] = m;
   const spec = PROPS[prop];
   let dark;
+  // اسم متغير الهوية: --dk-<نوع>-<لون> (مثل --dk-bg-white). نظام الهوية (src/design-system/skin.css)
+  // يضبطه داخل الصفحات الداخلية؛ وإن لم يُضبط تبقى القيمة الافتراضية نفسها حرفياً.
+  const kind = ['from', 'via', 'to'].includes(prop) ? 'bg' : ['divide', 'ring'].includes(prop) ? 'border' : prop;
+  const varName = `--dk-${kind}-${colorRaw.startsWith('[#') ? colorRaw.slice(2, -1).toLowerCase() : colorRaw}`;
   if (colorRaw.startsWith('[#')) {
     const hex = colorRaw.slice(1, -1).toLowerCase();
     dark = (prop === 'text' ? TEXT_ARBITRARY : prop === 'bg' || ['from', 'via', 'to'].includes(prop) ? BG_ARBITRARY : {})[hex];
@@ -133,8 +137,16 @@ for (const token of [...found].sort()) {
   // :where() يجعل التحديد مثل فئة Tailwind نفسها، فتبقى حالات hover/focus الأخرى فعّالة
   let sel = groupHover ? `:where(html.dark) .group:hover ${cls}` : `:where(html.dark) ${cls}${pseudo}`;
   if (spec.child) sel += ' > :not(:last-child)';
-  const decl = `${spec.css(withAlpha(dark, alpha ? +alpha : null))}`;
-  const rule = `${sel}{${decl}}`;
+  // بلا شفافية: var(--dk-…, القيمة الأصلية) — مطابق حرفياً خارج نطاق الهوية.
+  // مع الشفافية: القاعدة الأصلية rgba كما هي، وقاعدة إضافية داخل نطاق الهوية فقط (.hds-skin/.hds-overlay)
+  // تخلط متغير الهوية بالشفافية؛ حتى لا يتغير بكسل واحد في الرئيسية المحمية.
+  let rule;
+  if (alpha) {
+    const scoped = sel.replace(':where(html.dark) ', ':where(html.dark) :where(.hds-skin, .hds-overlay) ');
+    rule = `${sel}{${spec.css(withAlpha(dark, +alpha))}}\n${scoped}{${spec.css(`color-mix(in srgb, var(${varName}, ${dark}) ${+alpha}%, transparent)`)}}`;
+  } else {
+    rule = `${sel}{${spec.css(`var(${varName}, ${dark})`)}}`;
+  }
   if (media) mediaRules[media].push(rule);
   else rules.push(rule);
   count++;
