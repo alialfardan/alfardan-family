@@ -154,7 +154,7 @@ export async function renderMemorialCard(info: MemorialInfo, custom: MemorialCar
   } catch {
     /* تجاهل */
   }
-  const [loadedPhoto, grave, logo] = await Promise.all([loadImage(info.photoUrl), loadImage(info.graveUrl), loadImage('/watermark-logo.webp')]);
+  const [loadedPhoto, grave, logo] = await Promise.all([loadImage(info.photoUrl), loadImage(info.graveUrl), loadImage('/heritage/logo-family.webp')]);
   const photo = loadedPhoto || (await loadImage(info.defaultPhotoUrl));
 
   // الخلفية: أخضر زمردي داكن متدرج + نقاط خفيفة
@@ -177,13 +177,15 @@ export async function renderMemorialCard(info: MemorialInfo, custom: MemorialCar
   ctx.textAlign = 'center';
 
   // الشعار والعنوان
+  // الشعار المعتمد (الشجرة بالطوق الذهبي) على قرص فاتح حتى يظهر كما في الموقع
   if (logo) {
     ctx.save();
     ctx.beginPath();
-    ctx.arc(W / 2, 135, 62, 0, Math.PI * 2);
-    ctx.clip();
-    ctx.drawImage(logo, W / 2 - 62, 73, 124, 124);
+    ctx.arc(W / 2, 128, 60, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(255,255,255,0.92)';
+    ctx.fill();
     ctx.restore();
+    ctx.drawImage(logo, W / 2 - 78, 50, 156, 156);
   }
   ctx.fillStyle = '#fcd34d';
   ctx.font = '700 58px Amiri, "Noto Naskh Arabic", serif';
