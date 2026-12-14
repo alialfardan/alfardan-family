@@ -29,7 +29,7 @@ import {
   type AnniversaryInfo
 } from '../src/utils/hijri';
 import type { ProcessedPerson } from '../src/types/family';
-import { LIMITS, firebaseUsage, moderation, changedPeople, cloudflare, github, visitors, pct, fmtBytes } from './report-sources';
+import { LIMITS, firebaseUsage, moderation, changedPeople, cloudflare, github, visitors, khatmas, pct, fmtBytes } from './report-sources';
 
 const SITE = 'https://alfardanfamily.com';
 const TOKEN = process.env.TELEGRAM_BOT_TOKEN || '';
@@ -302,12 +302,44 @@ async function report() {
     lines.push(`🕯️ ${esc(lineage(p, reg))} — ${esc(daysUntilLabel(e.daysUntil))}، ${esc(anniversaryOrdinal(e.years))} (${cal})`);
   }
   if (ann.length > 25) lines.push(`… و${ann.length - 25} غيرهم`);
+  // ===== ختمات القرآن =====
+  try {
+    const ks = await khatmas();
+    if (ks.length) {
+      lines.push('');
+      lines.push('<b>📖 ختمات القرآن</b>');
+      for (const k of ks) {
+        const link = `<a href="${SITE}/k/${esc(k.id)}">${esc(k.name)}</a>`;
+        if (k.status === 'done') lines.push(`🎉 ${link}: اكتملت الختمة ${k.round}${k.doneCount > 1 ? ` (المجموع ${k.doneCount})` : ''}`);
+        else if (k.status === 'closed') lines.push(`⏸️ ${link}: مغلقة`);
+        else lines.push(`📖 ${link}: ${k.read} من 604 صفحة (${Math.round((k.read / 604) * 100)}%) · قرّاء ${k.readers}`);
+      }
+    }
+  } catch {
+    /* الختمات اختيارية في التقرير */
+  }
   lines.push('');
   lines.push(`<a href="${SITE}">فتح الموقع</a>`);
   await send(lines.join('\n'));
 }
 
+/** إشعار باكتمال ختمة خلال آخر 6 ساعات (يعمل مع فحص الموقع الدوري) */
+async function khatmaDone() {
+  try {
+    const since = Date.now() - 6 * 3600 * 1000 - 10 * 60 * 1000;
+    for (const k of await khatmas()) {
+      if (k.status !== 'done' || !k.doneAt || k.doneAt < since) continue;
+      await send(
+        `🎉 <b>اكتملت ختمة القرآن الكريم</b>\nلروح ${esc(k.name)}\nالختمة رقم ${k.round} · شارك فيها ${k.readers} من فاعلي الخير\n\n<a href="${SITE}/k/${esc(k.id)}">صفحة الختمة</a>`
+      );
+    }
+  } catch (e) {
+    console.log('تعذّر فحص الختمات:', (e as any)?.message || e);
+  }
+}
+
 async function uptime() {
+  await khatmaDone();
   const h = await siteHealth();
   if (h.ok) {
     console.log('الموقع يعمل');
