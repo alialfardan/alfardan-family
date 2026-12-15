@@ -79,10 +79,10 @@ interface FamilyExplorerViewProps {
 
 const PROTECTED_TRUNK_KEYS = new Set(['ot0', 'ot1', 'ot2', 'am_mvzm8u6pyafp', 'ot3', 'oF']);
 
-// بطاقات فروع العائلة الرئيسية: تدرج بلون الذرية الرمزي (من BRANCH_COLORS.card) مع إطار ذهبي
-function branchCardBackground(branch: string): React.CSSProperties {
-  const c = (BRANCH_COLORS[branch] || BRANCH_COLORS.b1).card || BRANCH_COLORS.b1.card!;
-  return { backgroundImage: `linear-gradient(to left, ${c[0]}, ${c[1]})` };
+// بطاقات فروع العائلة الرئيسية: بشكل بطاقات الهوية الرسمية، وطوق بلون الذرية الرمزي حول البطاقة وصورتها
+// (بقرار المالك 15 ديسمبر 2026). اللون من BRANCH_COLORS، المصدر نفسه الذي تستعمله الشجرة.
+function branchAccent(branch: string): string {
+  return (BRANCH_COLORS[branch] || BRANCH_COLORS.b1).accent;
 }
 
 // ألوان الذرية في صفحة الاستعراض: كل من بعد الجد (محمد/أيوب/حسين) بلون فرعه في الشجرة،
@@ -816,12 +816,14 @@ export const FamilyExplorerView: React.FC<FamilyExplorerViewProps> = ({
                   <button
                     key={`head-card-${head.key}`}
                     onClick={() => handleOpenPerson(head.key)}
-                    style={branchCardBackground(head.branch)}
-                    className={`sm:[&:last-child:nth-child(odd)]:col-span-2 sm:[&:last-child:nth-child(odd)]:justify-self-center sm:[&:last-child:nth-child(odd)]:w-[calc(50%-0.4375rem)] relative overflow-hidden flex items-center justify-between p-4 min-h-[88px] rounded-2xl border-2 border-amber-400/90 ring-1 ring-amber-200/40 ring-offset-0 hover:border-amber-300 shadow-lg shadow-slate-900/25 hover:shadow-xl hover:-translate-y-0.5 active:scale-[0.98] transition-all text-right group cursor-pointer`}
+                    style={{ borderColor: branchAccent(head.branch) }}
+                    className={`sm:[&:last-child:nth-child(odd)]:col-span-2 sm:[&:last-child:nth-child(odd)]:justify-self-center sm:[&:last-child:nth-child(odd)]:w-[calc(50%-0.4375rem)] relative overflow-hidden flex items-center justify-between p-4 min-h-[88px] rounded-2xl border-[3px] bg-white shadow-sm hover:shadow-md hover:-translate-y-0.5 active:scale-[0.98] transition-all text-right group cursor-pointer`}
                   >
-                    <div aria-hidden className="absolute inset-0 opacity-[0.07] bg-[radial-gradient(circle_at_1px_1px,white_1px,transparent_0)] bg-[length:14px_14px]" />
                     <div className="relative flex items-center gap-3.5 min-w-0">
-                      <div className={`w-12 h-12 rounded-2xl flex items-center justify-center flex-shrink-0 overflow-hidden ring-2 ring-amber-300/70 shadow-md group-hover:scale-105 transition-transform bg-white/10`}>
+                      <div
+                        className="w-12 h-12 rounded-2xl flex items-center justify-center flex-shrink-0 overflow-hidden shadow-sm group-hover:scale-105 transition-transform bg-white"
+                        style={{ boxShadow: `0 0 0 2.5px ${branchAccent(head.branch)}` }}
+                      >
                         <MemberAvatar
                           src={head.photo}
                           personKey={head.key}
@@ -832,24 +834,24 @@ export const FamilyExplorerView: React.FC<FamilyExplorerViewProps> = ({
                       </div>
 
                       <div className="min-w-0">
-                        <h4 className="font-bold text-white text-base font-['Alexandria']">
+                        <h4 className="font-bold text-slate-900 text-base font-['Alexandria']">
                           ذرية {head.name}
                         </h4>
-                        <p className="text-[11px] text-amber-200 font-semibold truncate mt-0.5">
+                        <p className="text-[11px] text-amber-700 font-semibold truncate mt-0.5">
                           {headLineageText}
                         </p>
                         {hasHistoricalRootsSubtitle(head.key, registry.people) && (
-                          <span className="text-[11px] text-white/60 font-normal mt-0.5 block">
+                          <span className="text-[11px] text-slate-500 font-normal mt-0.5 block">
                             {HISTORICAL_ROOTS_LINE}
                           </span>
                         )}
-                        <p className="text-xs text-white/80 mt-0.5">
+                        <p className="text-xs text-slate-600 mt-0.5">
                           {head.childrenKeys.length} أبناء مباشرين · {count} من الذرية
                         </p>
                       </div>
                     </div>
 
-                    <div className="relative p-2 text-amber-300 group-hover:-translate-x-0.5 transition-transform">
+                    <div className="relative p-2 text-amber-600 group-hover:-translate-x-0.5 transition-transform">
                       <ChevronLeft className="w-5 h-5" />
                     </div>
                   </button>
