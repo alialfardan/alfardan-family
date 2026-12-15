@@ -18,8 +18,6 @@ import {
   Award,
   UploadCloud,
   Phone,
-  Bell,
-  BellRing,
   Eye,
   EyeOff,
   ClipboardCheck
@@ -69,9 +67,6 @@ export const Navbar: React.FC<NavbarProps> = ({
   adminRole = null,
   reviewBadge = 0,
   onOpenModeration,
-  isNotificationsGranted = false,
-  onEnableNotifications,
-  onShowToast,
 }) => {
   const isModerator = adminRole === 'moderator';
   const headerRef = useRef<HTMLElement>(null);
@@ -111,34 +106,6 @@ export const Navbar: React.FC<NavbarProps> = ({
     };
   }, [isAuthorized, privacyModeEnabled]);
 
-  // جرس الإشعارات (في الرئيسية فقط): بخط ذهبي ونقطة تنبض حين لم تُفعَّل، وذهبي مضيء حين تُفعَّل
-  const bellButton =
-    currentTab === 'home' && onEnableNotifications ? (
-      <button
-        type="button"
-        onClick={() => (isNotificationsGranted ? onShowToast?.('الإشعارات مفعّلة على هذا الجهاز ✓') : onEnableNotifications())}
-        aria-label={isNotificationsGranted ? 'الإشعارات مفعّلة' : 'تفعيل إشعارات العائلة'}
-        title={isNotificationsGranted ? 'الإشعارات مفعّلة' : 'تفعيل الإشعارات'}
-        className={`relative min-h-[44px] min-w-[44px] w-11 h-11 rounded-full flex items-center justify-center flex-shrink-0 cursor-pointer border motion-safe:transition-all active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-500 ${
-          isNotificationsGranted
-            ? 'bg-gradient-to-br from-amber-300 to-amber-500 border-amber-300 shadow-[0_0_14px_rgba(245,158,11,0.55)]'
-            : 'bg-amber-50 border-amber-200 hover:border-amber-400'
-        }`}
-      >
-        {isNotificationsGranted ? (
-          <BellRing className="w-5 h-5 text-[var(--hds-gold-ink)] fill-[var(--hds-gold-ink)]/20" />
-        ) : (
-          <>
-            <Bell className="w-5 h-5 text-amber-600" />
-            <span aria-hidden className="absolute top-2 right-2.5 flex w-2.5 h-2.5">
-              <span className="absolute inline-flex w-full h-full rounded-full bg-amber-500 opacity-70 motion-safe:animate-ping" />
-              <span className="relative inline-flex w-2.5 h-2.5 rounded-full bg-amber-500 ring-2 ring-white" />
-            </span>
-          </>
-        )}
-      </button>
-    ) : null;
-
   // مفتاح الوضع الليلي: شمس خفيفة ↔ قمر خفيف، والدائرة تنزلق بينهما
   const themeSwitch = (
     <button
@@ -148,20 +115,11 @@ export const Navbar: React.FC<NavbarProps> = ({
       onClick={toggleTheme}
       aria-label={isDark ? 'التحويل إلى الوضع النهاري' : 'التحويل إلى الوضع الليلي'}
       title={isDark ? 'الوضع النهاري' : 'الوضع الليلي'}
-      className="hv3-theme min-h-[44px] min-w-[44px] px-1 max-[389px]:px-0 flex items-center justify-center flex-shrink-0 cursor-pointer rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-500"
+      className="hv3-theme min-h-[44px] min-w-[44px] px-1 flex items-center justify-center flex-shrink-0 cursor-pointer rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-500"
     >
-      {/* الهواتف الصغيرة جداً (أقل من 390): زر دائري بأيقونة الوضع الحالي ليتسع العنوان مع جرس الإشعارات */}
-      <span
-        aria-hidden
-        className={`hidden max-[389px]:flex w-11 h-11 rounded-full border items-center justify-center ${
-          isDark ? 'bg-emerald-950 border-emerald-700' : 'bg-amber-50 border-amber-200'
-        }`}
-      >
-        {isDark ? <Moon className="w-[18px] h-[18px] text-amber-300 fill-amber-300/30" /> : <Sun className="w-[18px] h-[18px] text-amber-500" />}
-      </span>
       <span
         dir="ltr"
-        className={`max-[389px]:hidden relative w-[64px] h-[32px] rounded-full border flex items-center justify-between px-[7px] motion-safe:transition-colors motion-safe:duration-300 ${
+        className={`relative w-[64px] h-[32px] rounded-full border flex items-center justify-between px-[7px] motion-safe:transition-colors motion-safe:duration-300 ${
           isDark ? 'bg-emerald-950 border-emerald-700' : 'bg-amber-50 border-amber-200'
         }`}
       >
@@ -320,7 +278,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             </div>
 
             {/* يسار الصف الأول */}
-            <div className="flex items-center gap-2 max-[389px]:gap-1 flex-shrink-0">
+            <div className="flex items-center gap-2 flex-shrink-0">
               {isAuthorized ? (
                 /* المشرف على الكمبيوتر: كل الأدوات في صف واحد */
                 <>
@@ -328,7 +286,6 @@ export const Navbar: React.FC<NavbarProps> = ({
                   <div className="xl:hidden">{moderationButton}</div>
                   <div className="hidden xl:flex items-center gap-2">
                     {!isModerator && privacyButton}
-                    {bellButton}
                     {themeSwitch}
                     {moderationButton}
                     {addMemberButton}
@@ -338,7 +295,6 @@ export const Navbar: React.FC<NavbarProps> = ({
               ) : (
                 <>
                   {familyButton}
-                  {bellButton}
                   {themeSwitch}
                   <button
                     onClick={onOpenAuthModal}
@@ -358,7 +314,6 @@ export const Navbar: React.FC<NavbarProps> = ({
             <div className="xl:hidden flex items-center justify-between gap-2 pb-2.5">
               <div className="flex items-center gap-1.5">
                 {!isModerator && privacyButton}
-                {bellButton}
                 {themeSwitch}
               </div>
               <div className="flex items-center gap-1.5">
