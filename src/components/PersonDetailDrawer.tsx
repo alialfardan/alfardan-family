@@ -364,15 +364,21 @@ function getSpouseOrdinal(index: number, isFemaleUser: boolean): string {
         className={`relative flex-shrink-0 px-5 pt-4 pb-6 text-white touch-pan-y overflow-hidden ${
           isSibtLineage
             ? 'bg-gradient-to-br from-amber-600 via-amber-700 to-emerald-900'
-            : 'bg-gradient-to-br from-emerald-900 via-emerald-800 to-slate-900'
+            : 'bg-emerald-900 bg-cover bg-center'
         }`}
-        style={{ touchAction: 'pan-y', borderBottom: `4px solid ${branchInfo.accent}` }}
+        style={{
+          touchAction: 'pan-y',
+          borderBottom: `4px solid ${branchInfo.accent}`,
+          ...(isSibtLineage ? {} : { backgroundImage: "url('/assets/person-card/hero-bg.webp')" })
+        }}
       >
-        <div
-          className="absolute inset-0 opacity-10 pointer-events-none"
-          style={{ backgroundImage: 'radial-gradient(circle, #ffffff 1px, transparent 1px)', backgroundSize: '18px 18px' }}
-          aria-hidden="true"
-        />
+        {isSibtLineage && (
+          <div
+            className="absolute inset-0 opacity-10 pointer-events-none"
+            style={{ backgroundImage: 'radial-gradient(circle, #ffffff 1px, transparent 1px)', backgroundSize: '18px 18px' }}
+            aria-hidden="true"
+          />
+        )}
         <div className="relative">
           <div className="flex items-start justify-between gap-3">
             <div className="flex flex-wrap items-center gap-1.5">
