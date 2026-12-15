@@ -2,6 +2,7 @@
 import { FamilyTreeProcessed, ProcessedPerson, MotherInfo, SpouseInfo } from '../types/family';
 import { normalizeArabic, formatLineageString, getQuadLineageName, ARABIC_ORDINALS, HISTORICAL_ROOTS_LINE, hasHistoricalRootsSubtitle, getGraveMapLink, computeAgeAtDeath } from './treeManager';
 import { analyzeKinship, getAncestorsPath, KinshipResult } from './kinshipAnalyzer';
+import { anniversaryOrdinal, buildHijriLookahead, daysUntilLabel, formatGregorianAr, formatHijriAr, hijriYearRangeAr, nextGregorianAnniversary, nextHijriAnniversary, todayYMD } from '../utils/hijri';
 
 export interface PersonDeepProfile {
   person: ProcessedPerson;
@@ -53,6 +54,8 @@ export interface AdvisorResponse {
   followUpPrompt?: string;
   followUps?: AdvisorFollowUp[];
   clarification?: AdvisorClarification;
+  /** رابط موقع القبر على الخريطة (عند السؤال عن الوفاة أو القبر أو الذكرى) */
+  mapUrl?: string;
 }
 
 /** A suggested next question shown as a button under the answer */
@@ -366,6 +369,7 @@ const INTENT_WORDS: Record<string, string[]> = {
   spouses: ['زوجه', 'زوجات', 'الزوجه', 'الزوجات', 'زوج', 'الزوج', 'ازواج', 'زوجته', 'زوجاته', 'زوجها', 'متزوج', 'متزوجه', 'تزوج', 'تزوجت', 'مصاهره', 'مصاهرات', 'نسيب', 'انساب', 'اصهار'],
   parents: ['ام', 'الام', 'امه', 'امها', 'والدته', 'والدتها', 'ابوه', 'ابوها', 'اب', 'الاب', 'والد', 'الوالد', 'والدها', 'والده', 'الوالده', 'جد', 'الجد', 'جده', 'الجده', 'جدات', 'الجدات', 'جدته', 'جدها', 'اجداد', 'الاجداد', 'اجداده'],
   death: ['توفي', 'توفيت', 'وفاه', 'الوفاه', 'وفاته', 'وفاتها', 'مات', 'ماتت', 'متوفي', 'متوفيه', 'رحل', 'رحيله', 'انتقل', 'المتوفي', 'حيا', 'حي', 'عايش'],
+  anniversary: ['ذكري', 'ذكرى', 'الذكري', 'الذكرى', 'ذكراه', 'ذكراها', 'سنويه', 'السنويه', 'سنويته', 'سنويتها', 'باقي', 'متبقي', 'يتبقي'],
   grave: ['قبر', 'قبره', 'قبرها', 'القبر', 'مدفن', 'مدفنه', 'دفن', 'دفنت', 'مدفون', 'مدفونه', 'مقبره', 'المقبره', 'يرقد', 'ترقد', 'ضريح'],
   age: ['عمره', 'عمرها', 'سنه', 'سن', 'سنوات', 'سنين'],
   birth: ['ولد', 'ولدت', 'ولادته', 'ولادتها', 'ميلاد', 'الميلاد', 'ميلاده', 'مواليد', 'مولود', 'مولده'],
@@ -386,7 +390,9 @@ const SMALL_TALK_WORDS = [
   // yes / no / ordinals (answers to the advisor's own questions)
   'نعم', 'ايوه', 'اكيد', 'اوكي', 'تمام', 'يب', 'بلي', 'لا', 'كلا', 'خلاص', 'طيب',
   'الاول', 'اول', 'الاولي', 'واحد', 'الثاني', 'ثاني', 'الثانيه', 'اثنين', 'اثنان', 'الثالث', 'ثالث', 'الثالثه', 'ثلاثه',
-  'الرابع', 'رابع', 'الرابعه', 'اربعه', 'الخامس', 'خامس', 'الخامسه', 'خمسه', 'السادس', 'سادس', 'السادسه', 'سته', 'رقم'
+  'الرابع', 'رابع', 'الرابعه', 'اربعه', 'الخامس', 'خامس', 'الخامسه', 'خمسه', 'السادس', 'سادس', 'السادسه', 'سته', 'رقم',
+  // التقويم: «بالهجري» «بالميلادي» (التاريخان يُعرضان دائماً معاً)
+  'هجري', 'الهجري', 'بالهجري', 'ميلادي', 'بالميلادي', 'التقويم', 'يوم', 'تبقي', 'بقي'
 ].map(w => normalizeArabic(w));
 
 const STOP_SET = new Set<string>([
@@ -402,13 +408,16 @@ const ALL_INTENT_WORDS = new Set<string>(Object.values(INTENT_WORDS).flat());
 
 export type AdvisorIntent =
   | 'kinship' | 'lineage' | 'paternalUncles' | 'maternalUncles' | 'siblings' | 'children'
-  | 'spouses' | 'parents' | 'death' | 'grave' | 'age' | 'birth' | 'overview';
+  | 'spouses' | 'parents' | 'death' | 'grave' | 'age' | 'birth' | 'overview' | 'anniversary';
 
 /** Splits a raw Arabic question into normalized tokens (punctuation removed). */
 export function tokenizeArabicQuery(raw: string): string[] {
   if (!raw) return [];
   const cleaned = normalizeArabic(
     raw
+      // «كم باقي على ذكرى…»: «على» هنا حرف جر لا الاسم «علي»
+      .replace(/(باقي|باقى|بقي|بقى|تبقى|يتبقى|متبقي|متبقى)\s+على(?=\s|$)/g, '$1')
+      .replace(/(^|\s)على\s+(?=(?:ال)?ذكر)/g, '$1')
       .replace(/[؟?!.,،؛:"'«»()\[\]{}\-_/\\|*~`]/g, ' ')
       .replace(/[0-9٠-٩]+/g, ' ')
   );
@@ -1116,14 +1125,15 @@ function buildDirectAnswer(
   profile: PersonDeepProfile,
   people: Map<string, ProcessedPerson>,
   isPrivacyRestricted: boolean
-): { text: string; spoken: string } | null {
+): { text: string; spoken: string; mapUrl?: string } | null {
   const p = profile.person;
+  let mapUrl: string | undefined;
   const isMale = p.gender === 'm';
   const who = getQuadLineageName(p.key, people, 4);
   const lines: string[] = [];
   const spoken: string[] = [];
 
-  if (intents.has('death') || intents.has('grave') || intents.has('age')) {
+  if (intents.has('death') || intents.has('grave') || intents.has('age') || intents.has('anniversary')) {
     const deceased = !!(p.isDeceased || p.deathYear || p.deathDate);
     if (!deceased) {
       lines.push(`• لا يوجد في سجل الشجرة ما يفيد بوفاة «${who}».`);
@@ -1137,10 +1147,40 @@ function buildDirectAnswer(
         spoken.push('لم تسجل سنة الميلاد، لذلك لا يمكن حساب العمر.');
       }
     } else {
-      const when = p.deathDate || (p.deathYear ? `سنة ${p.deathYear}` : null);
       const verb = isMale ? 'توفي' : 'توفيت';
-      lines.push(`• ${verb} «${who}»${when ? ` بتاريخ ${when}` : '، ولم يُسجَّل تاريخ الوفاة بعد'}.`);
-      spoken.push(`${verb} ${p.name}${when ? ` بتاريخ ${when}` : ''}، رحمه الله.`.replace(isMale ? '' : 'رحمه', isMale ? '' : 'رحمها'));
+      const gDate = formatGregorianAr(p.deathDate);
+      const hDate = formatHijriAr(p.deathDate);
+      const hYears = !gDate && p.deathYear ? hijriYearRangeAr(p.deathYear) : null;
+      if (gDate) {
+        lines.push(`• ${verb} «${who}» بتاريخ ${gDate}م${hDate ? `، الموافق ${hDate}` : ''}.`);
+        spoken.push(`${verb} ${p.name} بتاريخ ${gDate} ميلادية${hDate ? `، الموافق ${hDate.replace(' هـ', '')} هجرية` : ''}، رحمه الله.`.replace(isMale ? '' : 'رحمه', isMale ? '' : 'رحمها'));
+      } else if (p.deathYear) {
+        lines.push(`• ${verb} «${who}» سنة ${p.deathYear}م${hYears ? ` (${hYears} تقريباً)` : ''}، ولم يُسجَّل اليوم والشهر.`);
+        spoken.push(`${verb} ${p.name} سنة ${p.deathYear} ميلادية، رحمه الله.`.replace(isMale ? '' : 'رحمه', isMale ? '' : 'رحمها'));
+      } else {
+        lines.push(`• ${verb} «${who}»، ولم يُسجَّل تاريخ الوفاة بعد.`);
+        spoken.push(`${verb} ${p.name}، رحمه الله.`.replace(isMale ? '' : 'رحمه', isMale ? '' : 'رحمها'));
+      }
+      // الذكرى القادمة (هجرياً وميلادياً) — تحتاج تاريخ الوفاة كاملاً
+      if (intents.has('anniversary') || intents.has('death')) {
+        if (gDate) {
+          const today = todayYMD();
+          const h = nextHijriAnniversary(p.deathDate, buildHijriLookahead(today, 360));
+          const g = nextGregorianAnniversary(p.deathDate, today, 366);
+          const at = (d: { y: number; m: number; d: number }) => formatGregorianAr(`${d.y}-${String(d.m).padStart(2, '0')}-${String(d.d).padStart(2, '0')}`);
+          if (h) {
+            lines.push(`• ${anniversaryOrdinal(h.years)} بالهجري: ${daysUntilLabel(h.daysUntil)}${h.daysUntil > 1 ? ` (يوم ${at(h.date)}م)` : ''}.`);
+            spoken.push(`${anniversaryOrdinal(h.years)} بالتقويم الهجري ${daysUntilLabel(h.daysUntil)}.`);
+          }
+          if (g) {
+            lines.push(`• ${anniversaryOrdinal(g.years)} بالميلادي: ${daysUntilLabel(g.daysUntil)}${g.daysUntil > 1 ? ` (يوم ${at(g.date)}م)` : ''}.`);
+            if (intents.has('anniversary')) spoken.push(`وبالتقويم الميلادي ${daysUntilLabel(g.daysUntil)}.`);
+          }
+        } else if (intents.has('anniversary')) {
+          lines.push('• لا يمكن حساب موعد الذكرى: تاريخ الوفاة الكامل (اليوم والشهر) غير مسجل.');
+          spoken.push('ولا يمكن حساب موعد الذكرى لأن تاريخ الوفاة الكامل غير مسجل.');
+        }
+      }
       if (p.deathPlace) lines.push(`• مكان الوفاة: ${p.deathPlace}.`);
       const age = computeAgeAtDeath(p);
       if (age === null && intents.has('age')) {
@@ -1159,9 +1199,13 @@ function buildDirectAnswer(
           lines.push('• مكان الدفن: لم يُسجَّل بعد في سجل الراحلين.');
           if (intents.has('grave')) spoken.push('ولم يسجل مكان الدفن بعد في سجل الراحلين.');
         }
-        if (getGraveMapLink(p.graveMapUrl)) {
-          lines.push('• موقع القبر متوفر على الخريطة في «سجل الراحلين».');
-          if (intents.has('grave')) spoken.push('وموقع القبر متوفر على الخريطة في سجل الراحلين.');
+        const link = getGraveMapLink(p.graveMapUrl);
+        if (link) {
+          mapUrl = link;
+          lines.push('• موقع القبر محدد على الخريطة: اضغط زر «موقع القبر على الخريطة» أسفل الإجابة.');
+          if (intents.has('grave')) spoken.push('وموقع القبر محدد على الخريطة، اضغط زر موقع القبر أسفل الإجابة.');
+        } else if (intents.has('grave')) {
+          lines.push('• موقع القبر على الخريطة: لم يُحدَّد بعد.');
         }
       }
     }
@@ -1273,7 +1317,7 @@ function buildDirectAnswer(
   }
 
   if (lines.length === 0) return null;
-  return { text: lines.join('\n'), spoken: spoken.join(' ') };
+  return { text: lines.join('\n'), spoken: spoken.join(' '), mapUrl };
 }
 
 function genderize(text: string, isMale: boolean): string {
@@ -1315,6 +1359,7 @@ export function askGenealogyAdvisor(
       if (direct) {
         base.sections.unshift({ heading: 'الجواب المباشر', content: direct.text, badge: 'إجابة سؤالك', tone: 'amber' });
         base.spokenText = genderize(direct.spoken, profile.person.gender === 'm');
+        if (direct.mapUrl) base.mapUrl = direct.mapUrl;
       }
       return base;
     }
@@ -1342,6 +1387,16 @@ export function askGenealogyAdvisor(
   // 3. Single person
   const nameTokens = extractNameTokens(tokens);
   const single = matchByNameTokens(nameTokens, people, isPrivacyRestricted);
+  // سؤال عن الوفاة أو القبر أو الذكرى، والاسم مكرر: يُقدَّم المتوفى على الحي بالاسم نفسه
+  const isDead = (x: ProcessedPerson) => !!(x.isDeceased || x.deathYear || x.deathDate);
+  if (single.best && single.tiedCount > 1 && !isDead(single.best) && (intents.has('death') || intents.has('grave') || intents.has('anniversary'))) {
+    const tied = single.alternatives.slice(0, single.tiedCount - 1);
+    const dead = tied.find(isDead);
+    if (dead) {
+      single.alternatives = [single.best, ...single.alternatives.filter(x => x !== dead)];
+      single.best = dead;
+    }
+  }
   if (single.best) {
     const profile = buildPersonDeepProfile(single.best.key, people);
     if (profile) {
@@ -1351,6 +1406,7 @@ export function askGenealogyAdvisor(
       if (direct) {
         base.sections.unshift({ heading: 'الجواب المباشر', content: direct.text, badge: 'إجابة سؤالك', tone: 'amber' });
         base.spokenText = genderize(direct.spoken, isMale);
+        if (direct.mapUrl) base.mapUrl = direct.mapUrl;
       }
       if (single.tiedCount > 1) {
         const chosen = getQuadLineageName(single.best.key, people, 4);
@@ -1408,6 +1464,7 @@ export function askGenealogyAdvisor(
           '• الأعمام والأخوال: «من هم أعمام وأخوال عبدالله عبدالكريم حسين؟»\n' +
           '• الأبناء والذرية: «كم عدد أبناء أيوب؟»\n' +
           '• الوفاة والقبر: «متى توفي حسين بن فردان؟ وأين قبره؟»\n' +
+          '• الذكرى: «كم باقي على ذكرى محمد بن جعفر؟»\n' +
           '• عن العائلة: «كم عدد أفراد العائلة؟»\n' +
           'ويمكنك أيضاً اختيار الأشخاص مباشرة من زر «تحديد أسماء دقيقة من الشجرة».',
         badge: 'تلميح',
@@ -1471,6 +1528,7 @@ function personFollowUps(
   add('siblings', m ? 'إخوته' : 'إخوتها', m ? 'إخوته' : 'إخوتها');
   if (person.isDeceased || person.deathYear || person.deathDate) {
     add('death', m ? 'وفاته وقبره' : 'وفاتها وقبرها', m ? 'وفاته وقبره' : 'وفاتها وقبرها');
+    if (person.deathDate) add('anniversary', m ? 'كم باقي على ذكراه' : 'كم باقي على ذكراها', m ? 'كم باقي على ذكراه' : 'كم باقي على ذكراها');
   }
   if (!isPrivacyRestricted) add('spouses', m ? 'زوجاته' : 'زوجها', m ? 'زوجاته' : 'زوجها');
   if (person.parentKey && people.get(person.parentKey)) {
