@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import './person-card-hero.css';
 import { formatHijriAr, formatGregorianAr, hijriYearRangeAr } from '../utils/hijri';
 import { buildPersonUrl, sharePersonLink } from '../utils/personLink';
 import { ProcessedPerson, FamilyTreeProcessed, SpouseInfo, MotherInfo, ArchivalPhoto } from '../types/family';
@@ -382,11 +383,11 @@ function getSpouseOrdinal(index: number, isFemaleUser: boolean): string {
         <div className="relative">
           <div className="flex items-start justify-between gap-3">
             <div className="flex flex-wrap items-center gap-1.5">
-              <span className="inline-flex whitespace-nowrap items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-white/10 border border-white/20 text-emerald-50">
-                <span className="w-2 h-2 rounded-full" style={{ backgroundColor: branchInfo.accent }} />
+              <span className="pc-chip">
+                <span className="w-2 h-2 rounded-full ring-1 ring-amber-200/70" style={{ backgroundColor: branchInfo.accent }} />
                 {person.branchName || 'سلسلة الأجداد'}
               </span>
-              <span className="whitespace-nowrap px-2.5 py-1 rounded-full text-[11px] font-semibold bg-white/10 border border-white/20 text-emerald-50">
+              <span className="pc-chip">
                 الجيل {person.generation}
               </span>
               {person.isNew && (
@@ -395,7 +396,7 @@ function getSpouseOrdinal(index: number, isFemaleUser: boolean): string {
                 </span>
               )}
             </div>
-            <div className="flex items-center gap-2 flex-shrink-0">
+            <div className="flex items-center gap-1.5 flex-shrink-0">
             {canShare && !(person.gender === 'f' && isPrivacyRestricted) && (
               <button
                 type="button"
@@ -414,9 +415,11 @@ function getSpouseOrdinal(index: number, isFemaleUser: boolean): string {
                 }}
                 aria-label="مشاركة رابط البطاقة"
                 title={linkCopied ? 'تم نسخ الرابط' : 'مشاركة رابط البطاقة'}
-                className="h-11 px-3 flex-shrink-0 rounded-2xl bg-white/10 hover:bg-white/20 active:bg-white/25 border border-white/20 text-white flex items-center justify-center gap-1.5 text-xs font-bold transition-colors cursor-pointer"
+                className="pc-share flex-shrink-0"
               >
-                {linkCopied ? <Check className="w-4 h-4 text-amber-300" /> : <Share2 className="w-4 h-4" />}
+                <span className="pc-share-ico" aria-hidden="true">
+                  {linkCopied ? <Check className="w-4 h-4" /> : <Share2 className="w-4 h-4" />}
+                </span>
                 <span>{linkCopied ? 'نُسخ الرابط' : 'مشاركة'}</span>
               </button>
             )}
@@ -426,9 +429,9 @@ function getSpouseOrdinal(index: number, isFemaleUser: boolean): string {
                 onClick={onClose}
                 aria-label="إغلاق البطاقة"
                 title="إغلاق البطاقة"
-                className="w-11 h-11 flex-shrink-0 rounded-2xl bg-white/10 hover:bg-white/20 active:bg-white/25 border border-white/20 text-white flex items-center justify-center transition-colors cursor-pointer"
+                className="pc-close"
               >
-                <X className="w-5 h-5" />
+                <X className="w-5 h-5" strokeWidth={2.75} />
               </button>
             )}
             </div>
