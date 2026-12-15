@@ -1091,11 +1091,13 @@ if (ORIG_MAP.has('o15')) {
   ORIG_MAP.get('o15')!.parentKey = 'am_mvzm8u6pyafp';
 }
 
-export const BRANCH_COLORS: Record<string, { bg: string; text: string; border: string; badge: string; accent: string; label: string }> = {
+// ألوان الذريات: لكل ذرية لونها الرمزي في الشجرة والرئيسية. درجات الذريات الثلاث الكبرى عميقة هادئة
+// تنسجم مع هوية الموقع (زمردي + ذهبي) بقرار المالك 15 ديسمبر 2026. card: تدرج بطاقة الفرع في الرئيسية.
+export const BRANCH_COLORS: Record<string, { bg: string; text: string; border: string; badge: string; accent: string; label: string; card?: [string, string] }> = {
   b0: { bg: '#F1F5F2', text: '#2D3732', border: '#CBD5E1', badge: '#E2E8F0', accent: '#64748B', label: 'سلسلة الأجداد' },
-  b1: { bg: '#ECFDF5', text: '#065F46', border: '#A7F3D0', badge: '#D1FAE5', accent: '#059669', label: 'ذرية محمد' },
-  b2: { bg: '#EFF6FF', text: '#1E40AF', border: '#BFDBFE', badge: '#DBEAFE', accent: '#2563EB', label: 'ذرية أيوب' },
-  b3: { bg: '#F5F3FF', text: '#5B21B6', border: '#DDD6FE', badge: '#EDE9FE', accent: '#7C3AED', label: 'ذرية حسين' },
+  b1: { bg: '#EEF5F0', text: '#144532', border: '#B9D4C4', badge: '#DCEBE1', accent: '#1F6B4A', label: 'ذرية محمد', card: ['#1F6B4A', '#0F3325'] },
+  b2: { bg: '#EEF2F8', text: '#1B3358', border: '#BAC8DE', badge: '#DCE4F0', accent: '#2E5086', label: 'ذرية أيوب', card: ['#2E5086', '#14233D'] },
+  b3: { bg: '#F4EFF6', text: '#4A2559', border: '#D2BFDB', badge: '#E8DCEE', accent: '#6B3A80', label: 'ذرية حسين', card: ['#6B3A80', '#2C1636'] },
   b4: { bg: '#FFF7ED', text: '#9A3412', border: '#FED7AA', badge: '#FFEDD5', accent: '#EA580C', label: 'ذرية أحمد' },
   b5: { bg: '#FEF2F2', text: '#991B1B', border: '#FECACA', badge: '#FEE2E2', accent: '#DC2626', label: 'ذرية حسين' },
   b6: { bg: '#ECFEFF', text: '#155E75', border: '#A5F3FC', badge: '#CFFAFE', accent: '#0891B2', label: 'ذرية عبد المحسن' },

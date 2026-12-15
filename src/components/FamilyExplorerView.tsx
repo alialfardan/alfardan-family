@@ -79,12 +79,11 @@ interface FamilyExplorerViewProps {
 
 const PROTECTED_TRUNK_KEYS = new Set(['ot0', 'ot1', 'ot2', 'am_mvzm8u6pyafp', 'ot3', 'oF']);
 
-// بطاقات فروع العائلة الرئيسية: تدرج بلون الفرع في الشجرة
-const BRANCH_CARD_GRADIENTS: Record<string, { bg: string; shadow: string; ring: string }> = {
-  b1: { bg: 'from-emerald-600 via-emerald-800 to-slate-900', shadow: 'shadow-emerald-900/25', ring: 'ring-emerald-300/60' },
-  b2: { bg: 'from-blue-600 via-blue-800 to-slate-900', shadow: 'shadow-blue-900/25', ring: 'ring-blue-300/60' },
-  b3: { bg: 'from-violet-600 via-purple-800 to-slate-900', shadow: 'shadow-purple-900/25', ring: 'ring-violet-300/60' }
-};
+// بطاقات فروع العائلة الرئيسية: تدرج بلون الذرية الرمزي (من BRANCH_COLORS.card) مع إطار ذهبي
+function branchCardBackground(branch: string): React.CSSProperties {
+  const c = (BRANCH_COLORS[branch] || BRANCH_COLORS.b1).card || BRANCH_COLORS.b1.card!;
+  return { backgroundImage: `linear-gradient(to left, ${c[0]}, ${c[1]})` };
+}
 
 // ألوان الذرية في صفحة الاستعراض: كل من بعد الجد (محمد/أيوب/حسين) بلون فرعه في الشجرة،
 // والنساء بالوردي مع إطار بلون الفرع. الأجداد قبل الفروع (b0) بلا لون.
@@ -811,18 +810,18 @@ export const FamilyExplorerView: React.FC<FamilyExplorerViewProps> = ({
                 const count = branchStat ? branchStat.count : 0;
                 const headLineageText = formatLineageString(head.key, registry.people);
 
-                // كل فرع بلونه في الشجرة: محمد أخضر، أيوب أزرق، حسين بنفسجي — بطاقة متدرجة فخمة
-                const branchGradient = BRANCH_CARD_GRADIENTS[head.branch] || BRANCH_CARD_GRADIENTS.b1;
+                // كل ذرية بلونها الرمزي في الشجرة (محمد زمردي، أيوب أزرق ملكي، حسين بنفسجي داكن) بدرجات الهوية
 
                 return (
                   <button
                     key={`head-card-${head.key}`}
                     onClick={() => handleOpenPerson(head.key)}
-                    className={`sm:[&:last-child:nth-child(odd)]:col-span-2 sm:[&:last-child:nth-child(odd)]:justify-self-center sm:[&:last-child:nth-child(odd)]:w-[calc(50%-0.4375rem)] relative overflow-hidden flex items-center justify-between p-4 min-h-[88px] bg-gradient-to-l ${branchGradient.bg} rounded-2xl border-2 border-amber-400/90 ring-1 ring-amber-200/40 ring-offset-0 hover:border-amber-300 shadow-lg ${branchGradient.shadow} hover:shadow-xl hover:-translate-y-0.5 active:scale-[0.98] transition-all text-right group cursor-pointer`}
+                    style={branchCardBackground(head.branch)}
+                    className={`sm:[&:last-child:nth-child(odd)]:col-span-2 sm:[&:last-child:nth-child(odd)]:justify-self-center sm:[&:last-child:nth-child(odd)]:w-[calc(50%-0.4375rem)] relative overflow-hidden flex items-center justify-between p-4 min-h-[88px] rounded-2xl border-2 border-amber-400/90 ring-1 ring-amber-200/40 ring-offset-0 hover:border-amber-300 shadow-lg shadow-slate-900/25 hover:shadow-xl hover:-translate-y-0.5 active:scale-[0.98] transition-all text-right group cursor-pointer`}
                   >
                     <div aria-hidden className="absolute inset-0 opacity-[0.07] bg-[radial-gradient(circle_at_1px_1px,white_1px,transparent_0)] bg-[length:14px_14px]" />
                     <div className="relative flex items-center gap-3.5 min-w-0">
-                      <div className={`w-12 h-12 rounded-2xl flex items-center justify-center flex-shrink-0 overflow-hidden ring-2 ${branchGradient.ring} shadow-md group-hover:scale-105 transition-transform bg-white/10`}>
+                      <div className={`w-12 h-12 rounded-2xl flex items-center justify-center flex-shrink-0 overflow-hidden ring-2 ring-amber-300/70 shadow-md group-hover:scale-105 transition-transform bg-white/10`}>
                         <MemberAvatar
                           src={head.photo}
                           personKey={head.key}

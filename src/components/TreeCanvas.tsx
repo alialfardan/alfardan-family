@@ -631,16 +631,16 @@ export const TreeCanvas: React.FC<TreeCanvasProps> = ({
             <stop offset="100%" stopColor="#fef08a" />
           </linearGradient>
           <linearGradient id="branch-ayoub-gradient" x1="100%" y1="0%" x2="0%" y2="100%">
-            <stop offset="0%" stopColor="#eff6ff" />
-            <stop offset="100%" stopColor="#dbeafe" />
+            <stop offset="0%" stopColor={BRANCH_COLORS.b2.bg} />
+            <stop offset="100%" stopColor={BRANCH_COLORS.b2.badge} />
           </linearGradient>
           <linearGradient id="branch-mohammad-gradient" x1="100%" y1="0%" x2="0%" y2="100%">
-            <stop offset="0%" stopColor="#ecfdf5" />
-            <stop offset="100%" stopColor="#d1fae5" />
+            <stop offset="0%" stopColor={BRANCH_COLORS.b1.bg} />
+            <stop offset="100%" stopColor={BRANCH_COLORS.b1.badge} />
           </linearGradient>
           <linearGradient id="branch-hussain-gradient" x1="100%" y1="0%" x2="0%" y2="100%">
-            <stop offset="0%" stopColor="#faf5ff" />
-            <stop offset="100%" stopColor="#f3e8ff" />
+            <stop offset="0%" stopColor={BRANCH_COLORS.b3.bg} />
+            <stop offset="100%" stopColor={BRANCH_COLORS.b3.badge} />
           </linearGradient>
         </defs>
 
@@ -924,20 +924,20 @@ export const TreeCanvas: React.FC<TreeCanvasProps> = ({
                         ? (isFemale ? '#fb7185' : '#14b8a6')
                         : isFemale
                         ? (mainBranch === 'ayoub'
-                            ? '#2563eb'
+                            ? BRANCH_COLORS.b2.accent
                             : mainBranch === 'mohammad'
-                            ? '#059669'
+                            ? BRANCH_COLORS.b1.accent
                             : mainBranch === 'hussain'
-                            ? '#9333ea'
+                            ? BRANCH_COLORS.b3.accent
                             : '#f43f5e')
                         : isFardan
                         ? '#d97706'
                         : mainBranch === 'ayoub'
-                        ? '#93c5fd'
+                        ? BRANCH_COLORS.b2.border
                         : mainBranch === 'mohammad'
-                        ? '#6ee7b7'
+                        ? BRANCH_COLORS.b1.border
                         : mainBranch === 'hussain'
-                        ? '#d8b4fe'
+                        ? BRANCH_COLORS.b3.border
                         : '#e2e8f0'
                     }
                     strokeWidth={
