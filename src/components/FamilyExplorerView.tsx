@@ -817,7 +817,7 @@ export const FamilyExplorerView: React.FC<FamilyExplorerViewProps> = ({
                     key={`head-card-${head.key}`}
                     onClick={() => handleOpenPerson(head.key)}
                     style={{ borderColor: branchAccent(head.branch) }}
-                    className={`sm:[&:last-child:nth-child(odd)]:col-span-2 sm:[&:last-child:nth-child(odd)]:justify-self-center sm:[&:last-child:nth-child(odd)]:w-[calc(50%-0.4375rem)] relative overflow-hidden flex items-center justify-between p-4 min-h-[88px] rounded-2xl border-[5px] dark:border-[3px] bg-white shadow-sm hover:shadow-md hover:-translate-y-0.5 active:scale-[0.98] transition-all text-right group cursor-pointer`}
+                    className={`sm:[&:last-child:nth-child(odd)]:col-span-2 sm:[&:last-child:nth-child(odd)]:justify-self-center sm:[&:last-child:nth-child(odd)]:w-[calc(50%-0.4375rem)] relative overflow-hidden flex items-center justify-between p-4 min-h-[88px] rounded-2xl border-[5px] bg-white shadow-sm hover:shadow-md hover:-translate-y-0.5 active:scale-[0.98] transition-all text-right group cursor-pointer`}
                   >
                     <div className="relative flex items-center gap-3.5 min-w-0">
                       <div
