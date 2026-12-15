@@ -35,7 +35,7 @@ export async function showSystemNotification(
   if (!isNotificationSupported() || Notification.permission !== 'granted') {
     return false;
   }
-  const options: NotificationOptions = { body, icon: '/logo.png', badge: '/logo.png', dir: 'rtl', lang: 'ar' };
+  const options: NotificationOptions = { body, icon: '/logo.png', badge: '/notification-badge.png', dir: 'rtl', lang: 'ar' };
 
   try {
     if ('serviceWorker' in navigator) {

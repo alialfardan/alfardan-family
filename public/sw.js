@@ -23,7 +23,7 @@ self.addEventListener('push', (event) => {
     self.registration.showNotification(title, {
       body: String(d.body || '').slice(0, 500),
       icon: '/logo.png',
-      badge: '/logo.png',
+      badge: '/notification-badge.png',
       dir: 'rtl',
       lang: 'ar',
       tag: d.tag || undefined,
