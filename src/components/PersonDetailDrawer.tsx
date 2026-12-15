@@ -373,7 +373,7 @@ function getSpouseOrdinal(index: number, isFemaleUser: boolean): string {
         <div className="relative z-10">
           {/* الصف الأعلى: الشعار واسم الشجرة، وأزرار المشاركة والإغلاق */}
           <div className="pp-topbar">
-            <img src="/heritage/logo-family-sm.webp" alt="شعار عائلة الفردان" className="pp-logo" />
+            <img src="/notification-icon.png" alt="شعار عائلة الفردان" className="pp-logo" />
             <div className="pp-sitename">
               <span className="pp-sitename-title">شجرة عائلة الفردان</span>
               <span className="pp-sitename-sub">ذرية الفردان الكرزكاني</span>

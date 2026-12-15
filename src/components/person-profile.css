@@ -92,11 +92,13 @@
   gap: 0.5rem;
 }
 .pp-logo {
-  width: 52px;
-  height: 52px;
+  width: clamp(56px, 15cqw, 92px);
+  height: clamp(56px, 15cqw, 92px);
   border-radius: 9999px;
-  box-shadow: 0 0 0 2px var(--pp-gold-light), 0 6px 14px rgba(0, 0, 0, 0.35);
-  margin-top: 2px;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4);
+  margin: 10px 8px 0 0;
+  position: relative;
+  z-index: 1;
 }
 .pp-sitename { min-width: 0; text-align: center; line-height: 1.25; padding-top: 2px; }
 .pp-sitename-title {
@@ -115,7 +117,6 @@
   .pp-topbtns { flex-direction: row-reverse; }
   .pp-sitename-title { font-size: 1.35rem; }
   .pp-sitename-sub { font-size: 0.9rem; }
-  .pp-logo { width: 64px; height: 64px; }
 }
 .pp-hero-btn {
   background: rgba(3, 30, 22, 0.35);
@@ -133,12 +134,9 @@
 /* الإطار الذهبي حول الصورة: الصورة مقصوصة بشكل فتحة الإطار، والإطار فوقها */
 .pp-frame {
   position: relative;
-  width: 135px;
+  width: clamp(150px, 40cqw, 250px);
   aspect-ratio: 420 / 560;
   flex-shrink: 0;
-}
-@container (min-width: 34rem) {
-  .pp-frame { width: 180px; }
 }
 .pp-frame-photo {
   position: absolute;
@@ -158,8 +156,8 @@
 .pp-hero-name {
   font-family: var(--hds-font-display);
   font-weight: 800;
-  font-size: clamp(2.25rem, 9cqw, 2.75rem);
-  line-height: 1.15;
+  font-size: clamp(2.6rem, 11cqw, 4.4rem);
+  line-height: 1.1;
   color: var(--pp-gold-light);
   background: linear-gradient(180deg, var(--hds-gold-btn-from) 10%, var(--pp-gold-light) 45%, var(--pp-gold) 100%);
   -webkit-background-clip: text;
@@ -172,13 +170,13 @@
   margin-top: 0.3rem;
   font-family: var(--hds-font-display);
   font-weight: 600;
-  font-size: clamp(1.125rem, 4.6cqw, 1.375rem);
-  line-height: 1.45;
+  font-size: clamp(1.15rem, 4.4cqw, 1.9rem);
+  line-height: 1.4;
   color: white;
 }
 .pp-divider {
   display: block;
-  width: min(230px, 85%);
+  width: min(300px, 88%);
   height: auto;
   margin: 0.35rem auto 0.2rem;
   pointer-events: none;
@@ -192,7 +190,7 @@
   margin-top: 0.15rem;
   font-family: var(--hds-font-quran);
   font-weight: 700;
-  font-size: 1.25rem;
+  font-size: clamp(1.25rem, 4cqw, 1.7rem);
   color: var(--pp-gold-light);
 }
 .pp-hero-rip span { font-size: 0.7rem; color: var(--pp-gold); }
