@@ -6,6 +6,8 @@
  *   - الجسم: الصورة نفسها (image/jpeg أو png أو webp)، والترويسة X-Photo-Kind: avatars|graves|archive|notables
  *   - الرد: { ok: true, url }
  * POST /notify   إشعار المالك في تيليغرام بطلب مراجعة جديد (مشرف فعّال فقط)
+ * POST /push     إشعار حقيقي لأجهزة العائلة (المالك فقط): { id } للجميع أو { test } لجهاز واحد،
+ *                يطلب من GitHub تشغيل push-notify.yml (السر GH_DISPATCH_TOKEN)
  * GET /p/<kind>/<hash>.<ext>   عرض الصورة (عامة، مع تخزين طويل لأن الاسم مشتق من محتواها)
  *
  * لا أسرار في هذا الملف: المفتاح الوحيد هو ربط حاوية R2 داخل Cloudflare (PHOTOS).
@@ -130,6 +132,50 @@ async function handleUpload(req, env, c) {
   return json({ ok: true, url }, 200, c.headers);
 }
 
+// ===== إشعار حقيقي لأجهزة العائلة (FCM عبر GitHub Actions) =====
+const pushLog = [];
+async function handlePush(req, env, c) {
+  if (!c.allowed) return json({ ok: false, message: 'forbidden-origin' }, 403, c.headers);
+  if (!env.GH_DISPATCH_TOKEN) return json({ ok: false, message: 'not-configured' }, 503, c.headers);
+  const auth = req.headers.get('Authorization') || '';
+  const token = auth.startsWith('Bearer ') ? auth.slice(7) : '';
+  let uid;
+  try {
+    uid = await verifyIdToken(token, env);
+  } catch {
+    return json({ ok: false, message: 'bad-token' }, 401, c.headers);
+  }
+  const owners = String(env.OWNER_UIDS || '').split(',').map((x) => x.trim()).filter(Boolean);
+  if (!owners.includes(uid)) return json({ ok: false, message: 'not-owner' }, 403, c.headers);
+
+  const now = Date.now();
+  while (pushLog.length && now - pushLog[0] > 3600_000) pushLog.shift();
+  if (pushLog.length >= 20) return json({ ok: false, message: 'rate-limited' }, 429, c.headers);
+
+  let body;
+  try {
+    body = await req.json();
+  } catch {
+    return json({ ok: false, message: 'bad-body' }, 400, c.headers);
+  }
+  const id = typeof body?.id === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(body.id) ? body.id : '';
+  const test = typeof body?.test === 'string' && /^[a-f0-9]{40}$/.test(body.test) ? body.test : '';
+  if (!id === !test) return json({ ok: false, message: 'bad-body' }, 400, c.headers);
+  pushLog.push(now);
+
+  const r = await fetch(`${env.GH_API || 'https://api.github.com'}/repos/${env.GH_REPO || 'alialfardan/alfardan-family'}/actions/workflows/push-notify.yml/dispatches`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${env.GH_DISPATCH_TOKEN}`,
+      Accept: 'application/vnd.github+json',
+      'User-Agent': 'alfardan-photos',
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify({ ref: 'main', inputs: id ? { notif_id: id } : { test_hash: test } })
+  });
+  return json({ ok: r.status === 204 }, r.status === 204 ? 200 : 502, c.headers);
+}
+
 // ===== إشعار المالك في تيليغرام عند طلب مراجعة من مشرف =====
 const notifyLog = new Map(); // uid ← أوقات الإرسال (حد بسيط داخل هذه النسخة من الخدمة)
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -241,6 +287,13 @@ export default {
     if (req.method === 'POST' && url.pathname === '/notify') {
       try {
         return await handleNotify(req, env, c);
+      } catch (e) {
+        return json({ ok: false, message: 'error' }, 500, c.headers);
+      }
+    }
+    if (req.method === 'POST' && url.pathname === '/push') {
+      try {
+        return await handlePush(req, env, c);
       } catch (e) {
         return json({ ok: false, message: 'error' }, 500, c.headers);
       }

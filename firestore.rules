@@ -201,6 +201,19 @@ service cloud.firestore {
       allow create: if (isAdmin() || isModerator()) && request.resource.data.by == request.auth.uid;
     }
 
+    // أرقام أجهزة الإشعارات (FCM): كل جهاز يضيف/يجدّد رقمه فقط (اسم المستند بصمة الرقم)،
+    // ولا يقرؤها أو يحذفها إلا المالك والإرسال الآلي (حساب الخادم لا تمر عليه القواعد).
+    match /push_tokens/{id} {
+      allow create, update: if request.auth != null
+        && id.matches('^[a-f0-9]{40}$')
+        && request.resource.data.keys().hasOnly(['t', 'at', 'p'])
+        && request.resource.data.t is string
+        && request.resource.data.t.size() > 20 && request.resource.data.t.size() < 600
+        && request.resource.data.at == request.time
+        && request.resource.data.p is string && request.resource.data.p.size() <= 20;
+      allow read, delete: if isAdmin();
+    }
+
     match /{other=**} {
       allow read, write: if isAdmin();
     }

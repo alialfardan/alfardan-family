@@ -1,6 +1,7 @@
 import { collection, query, orderBy, limit, onSnapshot, addDoc } from 'firebase/firestore';
 import { isModeratorMode } from '../firebase/role';
 import { db, isFirestoreQuotaExhausted, tripFirestoreCircuitBreaker } from '../firebase/config';
+import { isPushEnabled, requestPush } from './pushService';
 
 export type NotificationPermissionState = NotificationPermission | 'unsupported';
 
@@ -124,8 +125,8 @@ export function listenToCloudNotifications(
       processedDocIds.add(docId);
       setLastSeenNotificationId(docId);
 
-      // 1. Dual-path path A: Real phone system notification via Service Worker
-      showSystemNotification(title, body).catch(() => {});
+      // 1. شريط إشعارات الجهاز — إلا إذا كان الجهاز مشتركاً في الإشعارات الحقيقية (تصله منها، فلا تكرار)
+      if (!isPushEnabled()) showSystemNotification(title, body).catch(() => {});
 
       // 2. Dual-path path B: In-App Toast Banner
       if (onNewNotification) {
@@ -224,7 +225,7 @@ export function listenToCloudNotifications(
 export async function sendCloudNotification(
   title: string,
   body: string
-): Promise<{ success: boolean; error?: string }> {
+): Promise<{ success: boolean; error?: string; warning?: string }> {
   if (isModeratorMode()) {
     return { success: false, error: 'إرسال الإشعارات للجميع خاص بالمشرف العام' };
   }
@@ -247,7 +248,12 @@ export async function sendCloudNotification(
       source: 'web_admin'
     });
     const timeoutPromise = new Promise((_, reject) => setTimeout(() => reject(new Error('TIMEOUT_OR_BACKOFF')), 8000));
-    await Promise.race([writePromise, timeoutPromise]);
+    const ref: any = await Promise.race([writePromise, timeoutPromise]);
+    // الإرسال الحقيقي للهواتف (والموقع مغلق)
+    const push = await requestPush({ id: ref.id });
+    if (!push.ok) {
+      return { success: true, warning: `حُفظ الإشعار ويظهر لمن يفتح الموقع، لكن لم يُرسل للهواتف: ${push.message || ''}` };
+    }
     return { success: true };
   } catch (err: any) {
     const msg = String(err?.message || err || '');

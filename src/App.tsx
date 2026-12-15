@@ -81,6 +81,7 @@ import {
   sendCloudNotification,
   NotificationPermissionState
 } from './services/notificationService';
+import { enablePush, isPushEnabled, pushHash, refreshPushIfDue, requestPush } from './services/pushService';
 import { WelcomeDisclaimerModal } from './components/WelcomeDisclaimerModal';
 import { CheckCircle2, AlertTriangle } from 'lucide-react';
 import { onAuthStateChanged, signOut } from 'firebase/auth';
@@ -259,6 +260,7 @@ export default function App() {
 
   // Notification State
   const [notificationPermission, setNotificationPermission] = useState<NotificationPermissionState>(() => getNotificationPermission());
+  const [pushOn, setPushOn] = useState<boolean>(() => isPushEnabled());
 
   // رسالة التنويه: تظهر مرة كل أسبوع على الجهاز بعد الضغط على «فهمت ذلك»
   // (ومهما طال الغياب تظهر في أول زيارة بعد مرور الأسبوع)
@@ -881,14 +883,25 @@ export default function App() {
 
   // Handler to enable notifications
   const handleEnableNotifications = useCallback(async () => {
-    const res = await requestNotificationPermission();
-    setNotificationPermission(res);
-    if (res === 'granted') {
-      showToast('✓ تم تفعيل الإشعارات بنجاح!');
-    } else if (res === 'denied') {
-      showToast('يرجى السماح بالإشعارات من إعدادات المتصفح أو الجهاز');
-    }
+    const res = await enablePush();
+    setNotificationPermission(getNotificationPermission());
+    setPushOn(isPushEnabled());
+    showToast(res.message, res.ok ? undefined : 'info');
   }, [showToast]);
+
+  // تجديد رقم الجهاز للإشعارات الحقيقية مرة في الأسبوع (كتابة واحدة)
+  useEffect(() => {
+    const t = setTimeout(() => refreshPushIfDue(), 8000);
+    return () => clearTimeout(t);
+  }, []);
+
+  // المالك: إشعار تجريبي على جهازه فقط
+  const handleTestPush = useCallback(async () => {
+    const h = pushHash();
+    if (!h) return { ok: false, message: 'فعّل الإشعارات على هذا الجهاز أولاً.' };
+    const r = await requestPush({ test: h });
+    return r.ok ? { ok: true, message: 'طُلب الإشعار التجريبي ✓ يصل لهذا الجهاز خلال دقيقة تقريباً (جرّب إغلاق الموقع).' } : { ok: false, message: r.message || 'تعذّر الطلب.' };
+  }, []);
 
   // Handler for Admin to send push notifications
   const handleSendNotification = useCallback(async (title: string, body: string) => {
@@ -2807,7 +2820,7 @@ export default function App() {
         onOpenSearchResults={(q) => setSearchResultsModal({ isOpen: true, query: q })}
         onSaveForPublish={undefined /* زر «نشر التعديلات» أُلغي: التعديلات تُحفظ مباشرة */}
         isSavingForPublish={isSavingForPublish}
-        isNotificationsGranted={notificationPermission === 'granted'}
+        isNotificationsGranted={pushOn}
         onEnableNotifications={handleEnableNotifications}
         privacyModeEnabled={privacyModeEnabled}
         onTogglePrivacyMode={adminRole === 'moderator' ? undefined : handleTogglePrivacyMode}
@@ -3235,9 +3248,10 @@ export default function App() {
           onSaveContactInfo={handleUpdateContactInfo}
           isAuthorized={isAuthorized}
           onOpenAuthModal={() => setIsAuthModalOpen(true)}
-          isNotificationsGranted={notificationPermission === 'granted'}
+          isNotificationsGranted={pushOn}
           onEnableNotifications={handleEnableNotifications}
           onSendNotification={handleSendNotification}
+          onTestPush={handleTestPush}
           onShowToast={showToast}
         />
       )}
