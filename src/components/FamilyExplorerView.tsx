@@ -817,12 +817,12 @@ export const FamilyExplorerView: React.FC<FamilyExplorerViewProps> = ({
                     key={`head-card-${head.key}`}
                     onClick={() => handleOpenPerson(head.key)}
                     style={{ borderColor: branchAccent(head.branch) }}
-                    className={`sm:[&:last-child:nth-child(odd)]:col-span-2 sm:[&:last-child:nth-child(odd)]:justify-self-center sm:[&:last-child:nth-child(odd)]:w-[calc(50%-0.4375rem)] relative overflow-hidden flex items-center justify-between p-4 min-h-[88px] rounded-2xl border-[3px] bg-white shadow-sm hover:shadow-md hover:-translate-y-0.5 active:scale-[0.98] transition-all text-right group cursor-pointer`}
+                    className={`sm:[&:last-child:nth-child(odd)]:col-span-2 sm:[&:last-child:nth-child(odd)]:justify-self-center sm:[&:last-child:nth-child(odd)]:w-[calc(50%-0.4375rem)] relative overflow-hidden flex items-center justify-between p-4 min-h-[88px] rounded-2xl border-[5px] dark:border-[3px] bg-white shadow-sm hover:shadow-md hover:-translate-y-0.5 active:scale-[0.98] transition-all text-right group cursor-pointer`}
                   >
                     <div className="relative flex items-center gap-3.5 min-w-0">
                       <div
                         className="w-12 h-12 rounded-2xl flex items-center justify-center flex-shrink-0 overflow-hidden shadow-sm group-hover:scale-105 transition-transform bg-white"
-                        style={{ boxShadow: `0 0 0 2.5px ${branchAccent(head.branch)}` }}
+                        style={{ boxShadow: `0 0 0 3px ${branchAccent(head.branch)}` }}
                       >
                         <MemberAvatar
                           src={head.photo}
