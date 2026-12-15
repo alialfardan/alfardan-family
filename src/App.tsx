@@ -3376,6 +3376,8 @@ export default function App() {
             registry={registry}
             onSelectPerson={(key) => {
               setIsModerationOpen(false);
+              // «عرض» يفتح الشخص في الشجرة: البطاقة لا تظهر إلا في صفحة الشجرة، فننتقل إليها أولاً
+              setCurrentTab('tree');
               handleSelectPerson(key, { reveal: true, center: true, openDrawer: true });
             }}
             onShowToast={showToast}
