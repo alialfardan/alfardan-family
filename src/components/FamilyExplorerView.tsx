@@ -63,6 +63,8 @@ interface FamilyExplorerViewProps {
   onLockFamilyMode?: () => void;
   /** يزداد عند الضغط على «أنا من العائلة» في الرأس: يفتح نافذة الرمز السري */
   familyGateRequest?: number;
+  /** يُستدعى بعد فتح نافذة الرمز حتى لا يُعاد فتحها عند كل رجوع للرئيسية */
+  onFamilyGateHandled?: () => void;
   onOpenContact?: () => void;
   /** جرس الإشعارات في أعلى الرئيسية */
   isNotificationsGranted?: boolean;
@@ -121,6 +123,7 @@ export const FamilyExplorerView: React.FC<FamilyExplorerViewProps> = ({
   onUnlockFamilyMode,
   onLockFamilyMode,
   familyGateRequest = 0,
+  onFamilyGateHandled,
   onOpenContact,
   isNotificationsGranted = false,
   onEnableNotifications,
@@ -159,6 +162,8 @@ export const FamilyExplorerView: React.FC<FamilyExplorerViewProps> = ({
     setFamilyPassError('');
     setFamilyPassInput('');
     setIsFamilyPassModalOpen(true);
+    // الطلب يُستهلك مرة واحدة: بدون هذا كانت النافذة تعود كلما رجع الزائر للرئيسية من أي قسم
+    onFamilyGateHandled?.();
   }, [familyGateRequest]);
 
   const handleFamilyPassSubmit = (e: React.FormEvent) => {
