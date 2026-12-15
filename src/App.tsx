@@ -2846,6 +2846,9 @@ export default function App() {
           >
             <FamilyExplorerView
               registry={registry}
+              isNotificationsGranted={pushOn}
+              onEnableNotifications={handleEnableNotifications}
+              onShowToast={(m: string) => showToast(m, 'info')}
               currentPersonKey={explorerPersonKey}
               onNavigateToPerson={(key) => {
                 setExplorerPersonKey(key);
