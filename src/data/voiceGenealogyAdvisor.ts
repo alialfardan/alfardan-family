@@ -2,7 +2,7 @@
 import { FamilyTreeProcessed, ProcessedPerson, MotherInfo, SpouseInfo } from '../types/family';
 import { normalizeArabic, formatLineageString, getQuadLineageName, ARABIC_ORDINALS, HISTORICAL_ROOTS_LINE, hasHistoricalRootsSubtitle, getGraveMapLink, computeAgeAtDeath } from './treeManager';
 import { analyzeKinship, getAncestorsPath, KinshipResult } from './kinshipAnalyzer';
-import { anniversaryOrdinal, buildHijriLookahead, daysUntilLabel, formatGregorianAr, formatHijriAr, hijriYearRangeAr, nextGregorianAnniversary, nextHijriAnniversary, todayYMD } from '../utils/hijri';
+import { anniversaryOrdinal, buildHijriLookahead, daysUntilLabel, formatGregorianAr, formatHijriAr, hijriYearRangeAr, nextGregorianAnniversary, nextHijriAnniversary, parseIsoDate, toHijri, todayYMD } from '../utils/hijri';
 
 export interface PersonDeepProfile {
   person: ProcessedPerson;
@@ -1120,6 +1120,44 @@ function spokenList(list: ProcessedPerson[], max: number = 12): string {
 
 const PRIVATE_NOTE = 'هذه المعلومة تخص نساء العائلة، وهي متاحة لأفراد العائلة بعد إدخال رمز العائلة.';
 
+// ===== نطق التواريخ والأعداد بعربية سليمة (للصوت الطبيعي وصوت الجهاز) =====
+const DAY_ORDINALS = ['', 'الأول', 'الثاني', 'الثالث', 'الرابع', 'الخامس', 'السادس', 'السابع', 'الثامن', 'التاسع', 'العاشر'];
+function spokenDayOrdinal(d: number): string {
+  if (d <= 10) return DAY_ORDINALS[d];
+  if (d === 11) return 'الحادي عشر';
+  if (d < 20) return `${DAY_ORDINALS[d - 10]} عشر`;
+  if (d === 20) return 'العشرين';
+  if (d === 30) return 'الثلاثين';
+  const tens = d < 30 ? 'العشرين' : 'الثلاثين';
+  const one = d % 10 === 1 ? 'الحادي' : DAY_ORDINALS[d % 10];
+  return `${one} و${tens}`;
+}
+/** العدد مجروراً: «سبعة وستين»، «مئتين»، «ألفين» (بعد «سنة» و«بعد») */
+function genitiveNumber(n: number): string {
+  return numberToArabicWords(n)
+    .replace(/(عشر|ثلاث|أربع|خمس|ست|سبع|ثمان|تسع)ون/g, '$1ين')
+    .replace(/مئتان/g, 'مئتين').replace(/ألفان/g, 'ألفين').replace(/اثنان/g, 'اثنين').replace(/اثنا/g, 'اثني');
+}
+/** «الثاني من يونيو سنة ألف وتسعمئة وخمسة وثمانين ميلادية، الموافق الثالث عشر من رمضان سنة ألف وأربعمئة وخمسة هجرية» */
+function spokenDeathDate(iso: string | null | undefined): string | null {
+  const g = parseIsoDate(iso);
+  if (!g) return null;
+  let out = `${spokenDayOrdinal(g.d)} من ${MONTHS[g.m - 1]} سنة ${genitiveNumber(g.y)} ميلادية`;
+  try {
+    const h = toHijri(g);
+    if (h.y) out += `، الموافق ${spokenDayOrdinal(h.d)} من ${h.monthName} سنة ${genitiveNumber(h.y)} هجرية`;
+  } catch {}
+  return out;
+}
+/** «اليوم» «غداً» «بعد يومين» «بعد ثلاثة أيام» «بعد سبعة وستين يوماً» */
+function spokenDaysLeft(n: number): string {
+  if (n === 0) return 'اليوم';
+  if (n === 1) return 'غداً';
+  if (n === 2) return 'بعد يومين';
+  if (n <= 10) return `بعد ${numberToArabicWords(n)} أيام`;
+  return `بعد ${genitiveNumber(n)} يوماً`;
+}
+
 function buildDirectAnswer(
   intents: Set<AdvisorIntent>,
   profile: PersonDeepProfile,
@@ -1151,15 +1189,16 @@ function buildDirectAnswer(
       const gDate = formatGregorianAr(p.deathDate);
       const hDate = formatHijriAr(p.deathDate);
       const hYears = !gDate && p.deathYear ? hijriYearRangeAr(p.deathYear) : null;
+      const rahimahu = isMale ? 'رحمه الله' : 'رحمها الله';
       if (gDate) {
         lines.push(`• ${verb} «${who}» بتاريخ ${gDate}م${hDate ? `، الموافق ${hDate}` : ''}.`);
-        spoken.push(`${verb} ${p.name} بتاريخ ${gDate} ميلادية${hDate ? `، الموافق ${hDate.replace(' هـ', '')} هجرية` : ''}، رحمه الله.`.replace(isMale ? '' : 'رحمه', isMale ? '' : 'رحمها'));
+        spoken.push(`${verb} ${p.name} في ${spokenDeathDate(p.deathDate)}، ${rahimahu}.`);
       } else if (p.deathYear) {
         lines.push(`• ${verb} «${who}» سنة ${p.deathYear}م${hYears ? ` (${hYears} تقريباً)` : ''}، ولم يُسجَّل اليوم والشهر.`);
-        spoken.push(`${verb} ${p.name} سنة ${p.deathYear} ميلادية، رحمه الله.`.replace(isMale ? '' : 'رحمه', isMale ? '' : 'رحمها'));
+        spoken.push(`${verb} ${p.name} سنة ${genitiveNumber(p.deathYear)} ميلادية، ${rahimahu}.`);
       } else {
         lines.push(`• ${verb} «${who}»، ولم يُسجَّل تاريخ الوفاة بعد.`);
-        spoken.push(`${verb} ${p.name}، رحمه الله.`.replace(isMale ? '' : 'رحمه', isMale ? '' : 'رحمها'));
+        spoken.push(`${verb} ${p.name}، ${rahimahu}.`);
       }
       // الذكرى القادمة (هجرياً وميلادياً) — تحتاج تاريخ الوفاة كاملاً
       if (intents.has('anniversary') || intents.has('death')) {
@@ -1170,11 +1209,11 @@ function buildDirectAnswer(
           const at = (d: { y: number; m: number; d: number }) => formatGregorianAr(`${d.y}-${String(d.m).padStart(2, '0')}-${String(d.d).padStart(2, '0')}`);
           if (h) {
             lines.push(`• ${anniversaryOrdinal(h.years)} بالهجري: ${daysUntilLabel(h.daysUntil)}${h.daysUntil > 1 ? ` (يوم ${at(h.date)}م)` : ''}.`);
-            spoken.push(`${anniversaryOrdinal(h.years)} بالتقويم الهجري ${daysUntilLabel(h.daysUntil)}.`);
+            spoken.push(`${isMale ? 'وذكراه' : 'وذكراها'} الهجرية ${spokenDaysLeft(h.daysUntil)}.`);
           }
           if (g) {
             lines.push(`• ${anniversaryOrdinal(g.years)} بالميلادي: ${daysUntilLabel(g.daysUntil)}${g.daysUntil > 1 ? ` (يوم ${at(g.date)}م)` : ''}.`);
-            if (intents.has('anniversary')) spoken.push(`وبالتقويم الميلادي ${daysUntilLabel(g.daysUntil)}.`);
+            if (intents.has('anniversary')) spoken.push(`والميلادية ${spokenDaysLeft(g.daysUntil)}.`);
           }
         } else if (intents.has('anniversary')) {
           lines.push('• لا يمكن حساب موعد الذكرى: تاريخ الوفاة الكامل (اليوم والشهر) غير مسجل.');
