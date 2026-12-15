@@ -363,22 +363,14 @@ function getSpouseOrdinal(index: number, isFemaleUser: boolean): string {
     >
       {/* 1) الهوية: رأس زمردي تراثي (ذهبي لذرية السبط) بإطار ذهبي للصورة وخط بلون الفرع */}
       <div
-        className={`pp-hero flex-shrink-0 px-3.5 sm:px-5 pt-3 touch-pan-y ${isAuthorized ? 'pb-14' : 'pb-5'} ${isSibtLineage ? 'pp-hero--sibt' : ''}`}
+        className={`pp-hero flex-shrink-0 touch-pan-y ${isSibtLineage ? 'pp-hero--sibt' : ''}`}
         style={{ touchAction: 'pan-y', boxShadow: `inset 0 -4px 0 ${branchInfo.accent}` }}
       >
-        <img src="/assets/person-profile/heritage-background.webp" alt="" aria-hidden="true" className="pp-hero-heritage" />
-        <img src="/assets/person-profile/gold-corner.png" alt="" aria-hidden="true" className="pp-corner pp-corner--right" />
-        <img src="/assets/person-profile/gold-corner.png" alt="" aria-hidden="true" className="pp-corner pp-corner--left" />
 
         <div className="relative z-10">
-          {/* الصف الأعلى: الشعار واسم الشجرة، وأزرار المشاركة والإغلاق */}
+          {/* الصف الأعلى: المشاركة، واسم الشجرة، والإغلاق */}
           <div className="pp-topbar">
-            <img src="/notification-icon.png" alt="شعار عائلة الفردان" className="pp-logo" />
-            <div className="pp-sitename">
-              <span className="pp-sitename-title">شجرة عائلة الفردان</span>
-              <span className="pp-sitename-sub">ذرية الفردان الكرزكاني</span>
-            </div>
-            <div className="pp-topbtns">
+            <div className="flex justify-start">
             {canShare && !(person.gender === 'f' && isPrivacyRestricted) && (
               <button
                 type="button"
@@ -397,12 +389,18 @@ function getSpouseOrdinal(index: number, isFemaleUser: boolean): string {
                 }}
                 aria-label="مشاركة رابط البطاقة"
                 title={linkCopied ? 'تم نسخ الرابط' : 'مشاركة رابط البطاقة'}
-                className="pp-hero-btn h-11 px-3 flex-shrink-0 rounded-2xl flex items-center justify-center gap-1.5 text-xs font-bold transition-colors cursor-pointer"
+                className="pp-share-btn h-11 px-3 flex-shrink-0 rounded-2xl flex items-center justify-center gap-1.5 text-xs font-bold transition-all cursor-pointer"
               >
-                {linkCopied ? <Check className="w-4 h-4 text-amber-300" /> : <Share2 className="w-4 h-4" />}
-                <span>{linkCopied ? 'نُسخ الرابط' : 'مشاركة'}</span>
+                {linkCopied ? <Check className="w-5 h-5" /> : <Share2 className="w-5 h-5" />}
+                <span className="pp-share-label">{linkCopied ? 'نُسخ الرابط' : 'مشاركة'}</span>
               </button>
             )}
+            </div>
+            <div className="pp-sitename">
+              <span className="pp-sitename-title">شجرة عائلة الفردان</span>
+              <span className="pp-sitename-sub">ذرية الفردان الكرزكاني</span>
+            </div>
+            <div className="flex justify-end">
             {!isModalView && (
               <button
                 type="button"
@@ -556,7 +554,7 @@ function getSpouseOrdinal(index: number, isFemaleUser: boolean): string {
       >
         {/* أدوات المشرف مجمّعة تحت الهوية */}
         {isAuthorized && (
-          <div className="relative z-10 -mt-14">
+          <div className="relative z-10">
             <span className="sr-only">أدوات المشرف</span>
             <div className="pp-tools">
               <button

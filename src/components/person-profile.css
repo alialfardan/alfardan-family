@@ -30,113 +30,103 @@
 .pp-root .member-modal-body { background: transparent !important; }
 
 /* ================= الرأس ================= */
+/* لوحة زمردية بإطار ذهبي وزخرفتين في الزاويتين العلويتين (من الصورة المعتمدة):
+   النقش خلفية تغطي اللوحة، والإطار طبقة فوقها تُمدّ أطرافها ولا تتشوّه زواياها */
 .pp-hero {
+  --pp-fw: clamp(58px, 17cqw, 112px);
   position: relative;
   isolation: isolate;
+  margin: 6px 6px 0;
+  border-radius: calc(var(--pp-fw) * 0.12);
   overflow: hidden;
   color: var(--hds-text-on-emerald);
   background-color: var(--pp-emerald-to);
-  background-image: url('/assets/person-profile/emerald-background.webp');
+  background-image: url('/assets/person-profile/emerald-pattern.webp');
   background-size: cover;
   background-position: center;
+  padding: calc(var(--pp-fw) * 0.22) calc(var(--pp-fw) * 0.26) calc(var(--pp-fw) * 0.32);
+  box-shadow: 0 14px 30px -16px rgba(0, 0, 0, 0.55);
+}
+.pp-hero::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-style: solid;
+  border-color: transparent;
+  border-width: var(--pp-fw);
+  border-image: url('/assets/person-profile/emerald-frame.webp') 240 / var(--pp-fw) stretch;
+  pointer-events: none;
+  z-index: 2;
 }
 .pp-hero--sibt {
   background-image: linear-gradient(135deg, color-mix(in srgb, var(--pp-gold) 50%, transparent), transparent 70%),
-    url('/assets/person-profile/emerald-background.webp');
-}
-/* المباني التراثية والنخيل: يسار الرأس، تذوب في الأخضر من الأعلى واليمين، وتتصل بالعاجي من الأسفل */
-.pp-hero-heritage {
-  position: absolute;
-  left: -4%;
-  bottom: 0;
-  width: min(72%, 520px);
-  height: auto;
-  opacity: 0.78;
-  z-index: -1;
-  pointer-events: none;
-  filter: sepia(0.35) saturate(0.8) brightness(0.95);
-  -webkit-mask-image: linear-gradient(to left, transparent 0%, black 38%), linear-gradient(to top, black 62%, transparent 100%);
-  -webkit-mask-composite: source-in;
-  mask-image: linear-gradient(to left, transparent 0%, black 38%), linear-gradient(to top, black 62%, transparent 100%);
-  mask-composite: intersect;
-}
-@container (min-width: 34rem) {
-  .pp-hero-heritage { width: min(44%, 340px); left: -2%; opacity: 0.85; }
+    url('/assets/person-profile/emerald-pattern.webp');
 }
 .pp-hero-lineage, .pp-hero-rip, .pp-hero-mother { text-shadow: 0 2px 8px rgba(0, 20, 12, 0.85), 0 0 2px rgba(0, 20, 12, 0.6); }
-.pp-hero::after {
-  /* اتصال ناعم بين الرأس والمحتوى العاجي */
-  content: '';
-  position: absolute;
-  inset: auto 0 0 0;
-  height: 54px;
-  background: linear-gradient(to bottom, transparent, color-mix(in srgb, var(--hds-surface-warm) 92%, transparent));
-  pointer-events: none;
-  z-index: -1;
-}
-.pp-corner {
-  position: absolute;
-  top: 4px;
-  width: 72px;
-  height: auto;
-  pointer-events: none;
-  z-index: 0;
-}
-.pp-corner--right { right: 4px; transform: scaleX(-1); }
-.pp-corner--left { left: 4px; }
 
+/* الصف الأعلى: المشاركة يميناً، واسم الشجرة في الوسط، والإغلاق يساراً، بين الزخرفتين دون تداخل */
 .pp-topbar {
   display: grid;
   grid-template-columns: auto 1fr auto;
-  align-items: start;
+  align-items: center;
   gap: 0.5rem;
+  padding-inline: calc(var(--pp-fw) * 0.62);
+  min-height: 48px;
 }
-.pp-logo {
-  width: clamp(56px, 15cqw, 92px);
-  height: clamp(56px, 15cqw, 92px);
-  border-radius: 9999px;
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4);
-  margin: 10px 8px 0 0;
-  position: relative;
-  z-index: 1;
-}
-.pp-sitename { min-width: 0; text-align: center; line-height: 1.25; padding-top: 2px; }
+.pp-sitename { min-width: 0; text-align: center; line-height: 1.25; }
 .pp-sitename-title {
   display: block;
   font-family: var(--hds-font-display);
   font-weight: 800;
-  font-size: 1.05rem;
+  font-size: clamp(0.95rem, 4.2cqw, 1.35rem);
   color: var(--pp-gold-light);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.pp-sitename-sub { display: block; font-size: 0.78rem; color: color-mix(in srgb, white 85%, transparent); }
-.pp-topbtns { display: flex; flex-direction: column-reverse; gap: 0.4rem; align-items: stretch; }
-@container (min-width: 34rem) {
-  .pp-topbtns { flex-direction: row-reverse; }
-  .pp-sitename-title { font-size: 1.35rem; }
-  .pp-sitename-sub { font-size: 0.9rem; }
-}
+.pp-sitename-sub { display: block; font-size: clamp(0.72rem, 3cqw, 0.9rem); color: color-mix(in srgb, white 85%, transparent); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pp-hero-btn {
-  background: rgba(3, 30, 22, 0.35);
+  min-width: 44px;
+  background: rgba(3, 30, 22, 0.45);
   border: 1px solid color-mix(in srgb, var(--pp-gold-light) 60%, transparent);
   color: var(--hds-text-on-emerald);
 }
-.pp-hero-btn:hover { background: rgba(3, 30, 22, 0.55); }
+.pp-hero-btn:hover { background: rgba(3, 30, 22, 0.65); }
+/* زر المشاركة: ذهبي معدني بنقش زمردي، مثل أزرار الموقع */
+.pp-share-btn {
+  min-width: 44px;
+  background: linear-gradient(180deg, var(--hds-gold-btn-from), var(--pp-gold-light) 45%, var(--hds-gold-btn-to));
+  border: 1px solid var(--hds-gold-border-strong);
+  color: var(--pp-emerald-to);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6), 0 6px 14px -6px rgba(0, 0, 0, 0.55);
+}
+.pp-share-btn:hover { filter: brightness(1.06); }
+.pp-share-btn svg { color: var(--pp-emerald-to); }
+.pp-share-label { display: none; }
+@container (min-width: 34rem) {
+  .pp-share-label { display: inline; }
+}
 
+/* الصورة كبيرة في الوسط على الهاتف، وبجانب الاسم على الشاشات الواسعة */
 .pp-hero-main {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 0.75rem;
-  margin-top: 0.4rem;
+  gap: 0.6rem;
+  margin-top: 0.5rem;
+}
+@container (min-width: 34rem) {
+  .pp-hero-main { flex-direction: row; gap: 1.25rem; padding-inline: calc(var(--pp-fw) * 0.2); }
 }
 /* الإطار الذهبي حول الصورة: الصورة مقصوصة بشكل فتحة الإطار، والإطار فوقها */
 .pp-frame {
   position: relative;
-  width: clamp(150px, 40cqw, 250px);
+  width: clamp(190px, 60cqw, 250px);
   aspect-ratio: 420 / 560;
   flex-shrink: 0;
+}
+@container (min-width: 34rem) {
+  .pp-frame { width: clamp(220px, 36cqw, 290px); }
 }
 .pp-frame-photo {
   position: absolute;
@@ -151,13 +141,15 @@
   width: 100%;
   height: 100%;
   pointer-events: none;
-  filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.4));
+  filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.45));
 }
+/* الخط والحجم كما في البطاقة الأصلية للموقع */
 .pp-hero-name {
   font-family: var(--hds-font-display);
   font-weight: 800;
-  font-size: clamp(2.6rem, 11cqw, 4.4rem);
-  line-height: 1.1;
+  font-size: 1.875rem;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
   color: var(--pp-gold-light);
   background: linear-gradient(180deg, var(--hds-gold-btn-from) 10%, var(--pp-gold-light) 45%, var(--pp-gold) 100%);
   -webkit-background-clip: text;
@@ -167,43 +159,42 @@
   overflow-wrap: anywhere;
 }
 .pp-hero-lineage {
-  margin-top: 0.3rem;
-  font-family: var(--hds-font-display);
-  font-weight: 600;
-  font-size: clamp(1.15rem, 4.4cqw, 1.9rem);
-  line-height: 1.4;
+  margin-top: 0.375rem;
+  font-family: var(--hds-font-body);
+  font-size: 0.875rem;
+  line-height: 1.625;
   color: white;
 }
 .pp-divider {
   display: block;
-  width: min(300px, 88%);
+  width: min(220px, 80%);
   height: auto;
-  margin: 0.35rem auto 0.2rem;
+  margin: 0.4rem auto 0.25rem;
   pointer-events: none;
   user-select: none;
 }
-.pp-hero-mother { font-size: 0.95rem; color: color-mix(in srgb, white 88%, transparent); }
+.pp-hero-mother { font-size: 0.75rem; color: color-mix(in srgb, white 88%, transparent); }
 .pp-hero-rip {
   display: inline-flex;
   align-items: center;
-  gap: 0.5rem;
-  margin-top: 0.15rem;
-  font-family: var(--hds-font-quran);
+  gap: 0.4rem;
+  margin-top: 0.35rem;
+  font-family: var(--hds-font-body);
   font-weight: 700;
-  font-size: clamp(1.25rem, 4cqw, 1.7rem);
+  font-size: 0.875rem;
   color: var(--pp-gold-light);
 }
-.pp-hero-rip span { font-size: 0.7rem; color: var(--pp-gold); }
+.pp-hero-rip span { font-size: 0.6rem; color: var(--pp-gold); }
 .pp-hero-chips {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
   gap: 0.4rem;
-  margin-top: 0.6rem;
+  margin-top: 0.7rem;
 }
 .pp-chip {
-  font-size: 0.85rem !important;
-  background: rgba(3, 30, 22, 0.4);
+  font-size: 0.8rem !important;
+  background: rgba(3, 30, 22, 0.45);
   border: 1px solid color-mix(in srgb, var(--pp-gold-light) 50%, transparent);
   color: var(--pp-gold-light);
 }
@@ -494,11 +485,9 @@ html.dark .pp-root {
   --pp-rose-bg: rgba(190, 60, 90, 0.12);
   --pp-rose-line: rgba(220, 120, 140, 0.35);
   background-color: rgba(8, 18, 14, 1);
-  background-image: linear-gradient(rgba(6, 16, 12, 0.9), rgba(6, 16, 12, 0.9)), url('/assets/person-profile/emerald-background.webp');
+  background-image: linear-gradient(rgba(6, 16, 12, 0.9), rgba(6, 16, 12, 0.9)), url('/assets/person-profile/emerald-pattern.webp');
   background-size: cover;
 }
-html.dark .pp-hero::after { background: linear-gradient(to bottom, transparent, rgba(6, 16, 12, 0.85)); }
-html.dark .pp-hero-heritage { opacity: 0.5; }
 html.dark .pp-card { box-shadow: 0 12px 28px -18px rgba(0, 0, 0, 0.8); }
 html.dark .pp-card-body .bg-white { background-color: rgba(255, 255, 255, 0.04); }
 html.dark .pp-tools { background: rgba(255, 255, 255, 0.04); }
