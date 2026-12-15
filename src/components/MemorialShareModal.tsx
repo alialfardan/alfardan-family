@@ -4,7 +4,10 @@
  */
 import React, { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Copy, Check, Download, Loader2, X } from 'lucide-react';
+import { Bell, Copy, Check, Download, Loader2, X } from 'lucide-react';
+import { isModeratorMode } from '../firebase/role';
+import { announceOnce, wasAnnounced } from '../services/notificationService';
+import { todayYMD } from '../utils/hijri';
 import { buildMemorialText, renderMemorialCard, shareMemorial, type MemorialCardText, type MemorialInfo } from '../utils/memorialShare';
 
 interface Props {
@@ -33,6 +36,35 @@ export default function MemorialShareModal({ info, canEdit = false, onClose, car
   const initialText = useMemo(() => givenText || buildMemorialText(info), [info, givenText]);
   const [text, setText] = useState(initialText);
   useEffect(() => setText(initialText), [initialText]);
+
+  // ===== إشعار العائلة بموعد الذكرى (المشرف العام فقط، لنافذة الذكرى لا الختمة) =====
+  const canPush = canEdit && !cardText && !isModeratorMode();
+  const pushId = useMemo(() => {
+    const t = todayYMD();
+    return `memorial-${String(info.key).replace(/[^A-Za-z0-9_-]/g, '').slice(0, 30)}-${t.y}${String(t.m).padStart(2, '0')}${String(t.d).padStart(2, '0')}`;
+  }, [info.key]);
+  const [pushSent, setPushSent] = useState<boolean | null>(null);
+  const [pushBusy, setPushBusy] = useState(false);
+  const [pushMsg, setPushMsg] = useState<{ text: string; ok: boolean } | null>(null);
+  useEffect(() => {
+    if (!canPush) return;
+    let alive = true;
+    wasAnnounced(pushId).then((v) => alive && setPushSent(v));
+    return () => {
+      alive = false;
+    };
+  }, [canPush, pushId]);
+  const sendFamilyPush = async () => {
+    const honor = info.female ? 'المرحومة' : 'المرحوم';
+    const title = `🕯️ ${info.anniversaryTitle || 'ذكرى وفاة'} ${honor} ${info.shortName || info.fullName}`.slice(0, 120);
+    const body = `${info.anniversaryWhen ? `${info.anniversaryWhen}. ` : ''}رحم الله من قرأ سورة الفاتحة وأهدى ثوابها إلى ${info.female ? 'روحها' : 'روحه'}.`;
+    if (!window.confirm(`إرسال هذا الإشعار لهواتف العائلة؟\n\n${title}\n${body}`)) return;
+    setPushBusy(true);
+    const r = await announceOnce(pushId, title, body, `/r/${encodeURIComponent(info.key)}`);
+    setPushBusy(false);
+    setPushMsg({ text: r.message, ok: r.ok });
+    if (r.ok) setPushSent(true);
+  };
 
   useEffect(() => {
     let url: string | null = null;
@@ -134,6 +166,26 @@ export default function MemorialShareModal({ info, canEdit = false, onClose, car
             {copied ? <Check className="w-5 h-5" /> : <Copy className="w-5 h-5" />}
             {copied ? 'نُسخ النص' : 'نسخ النص'}
           </button>
+          )}
+          {canPush && (
+            <div className="space-y-2">
+              {pushSent ? (
+                <p className="w-full min-h-[48px] rounded-2xl bg-emerald-50 text-emerald-800 font-bold flex items-center justify-center gap-2">
+                  <Check className="w-5 h-5" /> أُرسل إشعار الذكرى للعائلة اليوم
+                </p>
+              ) : (
+                <button
+                  type="button"
+                  disabled={pushBusy || pushSent === null}
+                  onClick={sendFamilyPush}
+                  className="w-full min-h-[48px] rounded-2xl border-2 border-amber-500 bg-amber-50 text-amber-900 font-bold flex items-center justify-center gap-2 cursor-pointer hover:bg-amber-100 disabled:opacity-60"
+                >
+                  {pushBusy ? <Loader2 className="w-5 h-5 animate-spin" /> : <Bell className="w-5 h-5" />}
+                  {pushBusy ? 'جارٍ الإرسال…' : 'إشعار للعائلة بموعد الذكرى'}
+                </button>
+              )}
+              {pushMsg && <p className={`text-xs text-center font-bold ${pushMsg.ok ? 'text-emerald-800' : 'text-amber-800'}`}>{pushMsg.text}</p>}
+            </div>
           )}
           <p className="text-[11px] text-slate-500 text-center leading-relaxed">
             من الجوال تُرسل الصورة مع النص؛ اختر قروب العائلة من قائمة المشاركة. من الكمبيوتر: احفظ الصورة ثم أرفقها في واتساب.

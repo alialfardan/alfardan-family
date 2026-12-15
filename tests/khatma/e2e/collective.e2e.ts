@@ -215,11 +215,33 @@ async function main() {
       await OWN.page.locator('img[alt="بطاقة الذكرى"]').waitFor({ timeout: 20000 });
       texts.push(await OWN.page.locator('textarea').inputValue());
       if (key === 'o70') await OWN.page.screenshot({ path: path.join(OUT, 'share-card-1280.png') });
+      if (key === 'o70') check('M-push0', 'نافذة دعوة الختمة لا تحوي زر إشعار الذكرى', (await OWN.page.getByRole('button', { name: 'إشعار للعائلة بموعد الذكرى' }).count()) === 0);
       await OWN.page.getByRole('button', { name: 'إغلاق' }).first().click();
     }
     const links = texts.map((t) => (t.match(/https?:\/\/\S+/g) || []).join(' '));
     check('V3-2', 'بطاقتا متوفيين مختلفين تؤديان إلى الرابط نفسه /k', links.every((l) => l === 'https://alfardanfamily.com/k') && /فقيدنا العزيز/.test(texts[0]), links.join(' | '));
     check('V3-3', 'المشاركة لا تنشئ ختمة فردية', (await countKhatmas()) === before);
+  }
+
+  // 5ب) إشعار العائلة بموعد الذكرى من بطاقة المتوفى (المالك فقط، مرة في اليوم)
+  {
+    const d = new Date();
+    const id = `memorial-o70-${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
+    await OWN.page.goto(`${SITE}/r/o70`);
+    await OWN.page.waitForTimeout(3500);
+    await OWN.page.locator('#grave-card-o70').getByRole('button', { name: /مشاركة الذكرى في واتساب/ }).click({ timeout: 15000 });
+    const btn = OWN.page.getByRole('button', { name: 'إشعار للعائلة بموعد الذكرى' });
+    await btn.waitFor({ timeout: 20000 });
+    await btn.click();
+    await OWN.page.getByText('أُرسل إشعار الذكرى للعائلة اليوم').waitFor({ timeout: 20000 });
+    await OWN.page.screenshot({ path: path.join(OUT, 'memorial-push-1280.png') });
+    const nd: any = await (await fetch(`${FSB}/notifications/${id}`, { headers: bypass })).json();
+    check('M-push1', 'إشعار الذكرى: يُحفظ برابط بطاقة المتوفى وعنوان الذكرى', /ذكرى|الذكرى/.test(nd.fields?.title?.stringValue || '') && nd.fields?.url?.stringValue === '/r/o70', nd.fields?.title?.stringValue || 'لا مستند');
+    await OWN.page.getByRole('button', { name: 'إغلاق' }).first().click();
+    await OWN.page.locator('#grave-card-o70').getByRole('button', { name: /مشاركة الذكرى في واتساب/ }).click({ timeout: 15000 });
+    await OWN.page.getByText('أُرسل إشعار الذكرى للعائلة اليوم').waitFor({ timeout: 20000 });
+    check('M-push2', 'بعد إعادة الفتح في اليوم نفسه: لا إرسال ثانٍ', (await OWN.page.getByRole('button', { name: 'إشعار للعائلة بموعد الذكرى' }).count()) === 0);
+    await OWN.page.getByRole('button', { name: 'إغلاق' }).first().click();
   }
 
   // 6) الاكتمال (الحقيقة) والأرشيف وعدم البدء التلقائي ثم الختمة التالية بالرابط نفسه
