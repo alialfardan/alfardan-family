@@ -244,7 +244,8 @@ export const Navbar: React.FC<NavbarProps> = ({
           isAuthorized
             ? isModerator
               ? 'bg-amber-50/95 border-amber-300'
-              : 'bg-emerald-100/95 border-emerald-300'
+              : // المشرف العام: شريط ذهبي فخم من ألوان الهوية (بطلب المالك 15 ديسمبر 2026)، وزمردي عميق بإطار ذهبي ليلاً
+                'bg-[linear-gradient(to_left,var(--hds-gold-btn-to),var(--hds-gold-btn-from)_50%,var(--hds-gold-btn-to))] border-b-2 border-amber-400 shadow-[0_2px_14px_-6px_rgba(180,130,30,0.45)] dark:bg-[linear-gradient(to_left,var(--hds-emerald-to),var(--hds-emerald-from)_50%,var(--hds-emerald-to))] dark:border-amber-500/70'
             : 'bg-white/95 border-stone-200/80'
         }`}
       >
