@@ -19,6 +19,7 @@ import { isLazyGraveUrl, loadGravePhoto } from '../firebase/gravePhotoStore';
 import { COLLECTIVE_CALL, COLLECTIVE_DEDICATION, COLLECTIVE_INVITE, COLLECTIVE_TITLE, buildCollectiveShareText, buildKhatmaShareText, khatmaPercent, shortFamilyName } from './share';
 import { normalizeArabic } from './search';
 import { AdminArchivePanel } from './KhatmaListView';
+import { KhatmaAnnounce } from './KhatmaAnnounce';
 import { SURAHS, TOTAL_PAGES } from './quranData';
 import { SEG_COUNT, countSegs, donePages, doneJuz, groupState, pagesOfSegs, segsOfHizb, segsOfJuz, segsOfPage, segsOfSurah, type SegMark } from './segments';
 import { describeSegs, pagesWord, spanLabel, timeLeft } from './describe';
@@ -460,6 +461,8 @@ const KhatmaView: React.FC<Props> = ({ id, dedicationFrom, registry, canManage, 
             </HeritageAlert>
           )}
 
+          {canManage && collective && k.status === 'open' && <KhatmaAnnounce kind="start" round={k.round} />}
+
           {legacy && (
             <HeritageAlert tone="gold" className="text-base">
               {canManage ? 'هذه الختمة من الإصدار السابق. اضغط «ترقية الختمة» في إدارة الختمة أسفل الصفحة لتفعيل الخصائص الجديدة (لا تُحذف قراءاتها).' : 'هذه الختمة تُحدَّث الآن إلى النظام الجديد، ويمكنك المشاركة بعد قليل.'}
@@ -490,6 +493,7 @@ const KhatmaView: React.FC<Props> = ({ id, dedicationFrom, registry, canManage, 
                   <p className="text-base font-bold text-emerald-900">شكراً لكل من شارك في هذه الختمة، تقبّل الله منكم ورحم موتانا وموتاكم.</p>
                   <p className="text-sm text-slate-600">الختمات المكتملة: {k.doneCount}</p>
                   <HeritageAlert tone="info" className="text-base text-right">بانتظار بدء الختمة الجماعية التالية. يبدؤها المشرف قريباً بإذن الله.</HeritageAlert>
+                  {canManage && <KhatmaAnnounce kind="done" round={k.round} />}
                   {canManage && (
                     <HeritageButton size="lg" block disabled={busy} onClick={() => adminAction(() => startCollectiveKhatma(), 'بدأت ختمة جماعية جديدة بالرابط نفسه، والسابقة محفوظة في السجل.', 'بدء ختمة جماعية جديدة من الصفر؟ الختمة المكتملة تبقى في السجل.')}>
                       <RotateCcw className="w-5 h-5" />

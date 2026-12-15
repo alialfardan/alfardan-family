@@ -139,6 +139,24 @@ async function main() {
   const archTxt = await OWN.page.locator('.khatma-page').innerText();
   check('V3-admin', 'لوحة المشرف: الأرشيف الفردي منفصل وفيه الختمة القديمة', /1 ختمة فردية سابقة/.test(archTxt) && /أرشفة الختمات الفردية/.test(archTxt));
 
+  // 2ب) إشعار البدء للعائلة: بأمر المالك، مرة واحدة (الإرسال للهواتف مُحاكى هنا بلا شبكة)
+  {
+    let pushCalls: string[] = [];
+    await OWN.page.route(/alfardan-photos\.alward753\.workers\.dev\/push/, async (r: any) => {
+      pushCalls.push(r.request().postData() || '');
+      await r.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true}' });
+    });
+    const startBtn = OWN.page.getByRole('button', { name: 'إرسال إشعار البدء للعائلة' });
+    await startBtn.waitFor({ timeout: 20000 });
+    await startBtn.click();
+    await OWN.page.getByText('أُرسل هذا الإشعار للعائلة').waitFor({ timeout: 20000 });
+    const nd: any = await (await fetch(`${FSB}/notifications/khatma-start-1`, { headers: bypass })).json();
+    check('V3-push1', 'إشعار البدء: يُحفظ بمعرّف ثابت ويُطلب الإرسال للهواتف مرة واحدة', /بدأت الختمة القرآنية الجماعية/.test(nd.fields?.title?.stringValue || '') && nd.fields?.url?.stringValue === '/k' && pushCalls.length === 1 && /khatma-start-1/.test(pushCalls[0]), `push=${pushCalls.length}`);
+    await OWN.page.reload();
+    await OWN.page.getByText('أُرسل هذا الإشعار للعائلة').waitFor({ timeout: 30000 });
+    check('V3-push2', 'بعد إعادة الفتح: لا زر إرسال ثانٍ (لا تكرار)', (await OWN.page.getByRole('button', { name: 'إرسال إشعار البدء للعائلة' }).count()) === 0 && pushCalls.length === 1);
+  }
+
   // 3) زائران في الختمة نفسها: A يحجز ويقرأ، B يرى التحديث
   const A = await ctxFor(browser, 390);
   const B = await ctxFor(browser, 390);
@@ -147,6 +165,7 @@ async function main() {
   await A.page.getByText('من 604 صفحة').first().waitFor({ timeout: 30000 });
   await B.page.getByText('من 604 صفحة').first().waitFor({ timeout: 30000 });
   const aTxt = await A.page.locator('.khatma-page').innerText();
+  check('V3-push3', 'الزائر لا يرى بطاقة إشعار العائلة', !/إشعار العائلة ببدء الختمة/.test(aTxt));
   check('V3-text', 'النص الرسمي: العنوان والإهداء والدعوة ورقم الختمة', /الختمة القرآنية الجماعية/.test(aTxt) && /إهداءً لأرواح جميع موتى المؤمنين والمؤمنات/.test(aTxt) && /شاركوا معنا بقراءة جزء أو سورة أو صفحة/.test(aTxt) && /الختمة رقم 1/.test(aTxt));
   check('V3-notlist', 'لا قائمة متوفين ولا بحث عن متوفى في الختمة العامة', (await A.page.getByRole('searchbox', { name: 'البحث عن متوفى' }).count()) === 0 && (await A.page.getByRole('button', { name: 'شارك في الختمة' }).count()) === 0);
   await A.page.locator('button[aria-label^="الجزء 5:"]').click();

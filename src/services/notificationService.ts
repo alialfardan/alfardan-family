@@ -1,4 +1,4 @@
-import { collection, query, orderBy, limit, onSnapshot, addDoc } from 'firebase/firestore';
+import { collection, query, orderBy, limit, onSnapshot, addDoc, doc, getDoc, setDoc } from 'firebase/firestore';
 import { isModeratorMode } from '../firebase/role';
 import { db, isFirestoreQuotaExhausted, tripFirestoreCircuitBreaker } from '../firebase/config';
 import { isPushEnabled, requestPush } from './pushService';
@@ -266,4 +266,35 @@ export async function sendCloudNotification(
     }
     return { success: false, error: 'تعذّر إرسال الإشعار. تأكد من الاتصال ومن تسجيل الدخول كمشرف عام.' };
   }
+}
+
+/**
+ * إعلان للعائلة مرة واحدة فقط (المالك): يُحفظ في notifications/<id> الثابت ثم يُرسل للهواتف.
+ * المعرّف الثابت (مثل khatma-start-3) يمنع التكرار مهما ضُغط الزر.
+ */
+export async function wasAnnounced(id: string): Promise<boolean> {
+  try {
+    return (await getDoc(doc(db, 'notifications', id))).exists();
+  } catch {
+    return false;
+  }
+}
+
+export async function announceOnce(
+  id: string,
+  title: string,
+  body: string,
+  url = '/'
+): Promise<{ ok: boolean; message: string }> {
+  if (isModeratorMode()) return { ok: false, message: 'الإعلان للعائلة خاص بالمشرف العام.' };
+  try {
+    if (await wasAnnounced(id)) return { ok: true, message: 'أُرسل هذا الإعلان من قبل ✓' };
+    await setDoc(doc(db, 'notifications', id), { title, body, url, createdAt: Date.now(), createdBy: 'المشرف المعتمد', source: 'web_admin' });
+  } catch {
+    return { ok: false, message: 'تعذّر حفظ الإعلان. تأكد من الدخول كمشرف عام ومن الاتصال.' };
+  }
+  const push = await requestPush({ id });
+  return push.ok
+    ? { ok: true, message: 'أُرسل الإعلان ✓ يصل لهواتف العائلة المشتركة خلال دقيقة تقريباً.' }
+    : { ok: false, message: `حُفظ الإعلان ويظهر لمن يفتح الموقع، لكن لم يُرسل للهواتف: ${push.message || ''}` };
 }
