@@ -1,7 +1,7 @@
 /* ============================================================================
-   بطاقة الشخص — التصميم التراثي الفاخر (اعتمده المالك 15 ديسمبر 2026)
+   بطاقة الشخص — التصميم التراثي الفاخر (المرجع المعتمد من المالك، التصحيح البصري V2)
    كل التنسيقات محصورة في .pp-root فلا تمس بقية الموقع. الألوان من tokens.css فقط.
-   الطبقات الزخرفية لا تستقبل النقر (pointer-events: none).
+   الطبقات الزخرفية لا تستقبل النقر (pointer-events: none). تعديلات بصرية فقط.
    ========================================================================== */
 
 .pp-root {
@@ -12,17 +12,24 @@
   --pp-emerald: var(--hds-emerald);
   --pp-emerald-from: var(--hds-emerald-from);
   --pp-emerald-to: var(--hds-emerald-to);
-  --pp-card: color-mix(in srgb, var(--hds-surface-ivory) 88%, transparent);
+  --pp-card: color-mix(in srgb, var(--hds-surface-ivory) 90%, transparent);
+  --pp-row-bg: var(--hds-surface);
   --pp-text: var(--hds-text);
+  --pp-muted: var(--hds-text-secondary);
+  --pp-rose: color-mix(in srgb, var(--hds-danger) 72%, var(--hds-gold-ink));
+  --pp-rose-bg: color-mix(in srgb, var(--hds-danger-soft) 85%, white);
+  --pp-rose-line: var(--hds-danger-border);
   background-color: var(--hds-surface-warm);
   background-image: url('/assets/person-profile/ivory-background.webp');
   background-size: 640px auto;
   background-repeat: repeat;
   container-type: inline-size;
+  font-family: var(--hds-font-body);
+  color: var(--pp-text);
 }
 .pp-root .member-modal-body { background: transparent !important; }
 
-/* ---------- الرأس ---------- */
+/* ================= الرأس ================= */
 .pp-hero {
   position: relative;
   isolation: isolate;
@@ -32,71 +39,106 @@
   background-image: url('/assets/person-profile/emerald-background.webp');
   background-size: cover;
   background-position: center;
-  border-bottom: 3px solid var(--pp-gold);
 }
 .pp-hero--sibt {
-  background-image: linear-gradient(135deg, color-mix(in srgb, var(--pp-gold) 55%, transparent), transparent 70%),
+  background-image: linear-gradient(135deg, color-mix(in srgb, var(--pp-gold) 50%, transparent), transparent 70%),
     url('/assets/person-profile/emerald-background.webp');
 }
+/* المباني التراثية والنخيل: يسار الرأس، تذوب في الأخضر من الأعلى واليمين، وتتصل بالعاجي من الأسفل */
 .pp-hero-heritage {
   position: absolute;
-  left: 0;
+  left: -4%;
   bottom: 0;
-  width: min(62%, 420px);
+  width: min(72%, 520px);
   height: auto;
-  opacity: 0.38;
+  opacity: 0.78;
   z-index: -1;
   pointer-events: none;
-  -webkit-mask-image: linear-gradient(to left, transparent 0%, black 45%), linear-gradient(to top, black 55%, transparent 100%);
+  filter: sepia(0.35) saturate(0.8) brightness(0.95);
+  -webkit-mask-image: linear-gradient(to left, transparent 0%, black 38%), linear-gradient(to top, black 62%, transparent 100%);
   -webkit-mask-composite: source-in;
-  mask-image: linear-gradient(to left, transparent 0%, black 45%), linear-gradient(to top, black 55%, transparent 100%);
+  mask-image: linear-gradient(to left, transparent 0%, black 38%), linear-gradient(to top, black 62%, transparent 100%);
   mask-composite: intersect;
-  filter: sepia(0.25) saturate(0.85);
+}
+@container (min-width: 34rem) {
+  .pp-hero-heritage { width: min(44%, 340px); left: -2%; opacity: 0.85; }
+}
+.pp-hero-lineage, .pp-hero-rip, .pp-hero-mother { text-shadow: 0 2px 8px rgba(0, 20, 12, 0.85), 0 0 2px rgba(0, 20, 12, 0.6); }
+.pp-hero::after {
+  /* اتصال ناعم بين الرأس والمحتوى العاجي */
+  content: '';
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 54px;
+  background: linear-gradient(to bottom, transparent, color-mix(in srgb, var(--hds-surface-warm) 92%, transparent));
+  pointer-events: none;
+  z-index: -1;
 }
 .pp-corner {
   position: absolute;
-  top: 6px;
-  width: 64px;
+  top: 4px;
+  width: 72px;
   height: auto;
   pointer-events: none;
   z-index: 0;
-  opacity: 0.95;
 }
-.pp-corner--right { right: 6px; transform: scaleX(-1); }
-.pp-corner--left { left: 6px; }
-.pp-divider {
+.pp-corner--right { right: 4px; transform: scaleX(-1); }
+.pp-corner--left { left: 4px; }
+
+.pp-topbar {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: start;
+  gap: 0.5rem;
+}
+.pp-logo {
+  width: 52px;
+  height: 52px;
+  border-radius: 9999px;
+  box-shadow: 0 0 0 2px var(--pp-gold-light), 0 6px 14px rgba(0, 0, 0, 0.35);
+  margin-top: 2px;
+}
+.pp-sitename { min-width: 0; text-align: center; line-height: 1.25; padding-top: 2px; }
+.pp-sitename-title {
   display: block;
-  width: min(220px, 70%);
-  height: auto;
-  pointer-events: none;
-  user-select: none;
-}
-.pp-sitename { display: none; }
-@container (min-width: 25rem) {
-  .pp-sitename { display: block; }
-}
-.pp-hero-name {
+  font-family: var(--hds-font-display);
+  font-weight: 800;
+  font-size: 1.05rem;
   color: var(--pp-gold-light);
-  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
-.pp-chip {
-  background: rgba(255, 255, 255, 0.1);
-  border: 1px solid color-mix(in srgb, var(--pp-gold-light) 45%, transparent);
-  color: var(--pp-gold-light);
+.pp-sitename-sub { display: block; font-size: 0.78rem; color: color-mix(in srgb, white 85%, transparent); }
+.pp-topbtns { display: flex; flex-direction: column; gap: 0.4rem; align-items: stretch; }
+@container (min-width: 34rem) {
+  .pp-topbtns { flex-direction: row-reverse; }
+  .pp-sitename-title { font-size: 1.35rem; }
+  .pp-sitename-sub { font-size: 0.9rem; }
+  .pp-logo { width: 64px; height: 64px; }
 }
 .pp-hero-btn {
   background: rgba(3, 30, 22, 0.35);
-  border: 1px solid color-mix(in srgb, var(--pp-gold-light) 55%, transparent);
+  border: 1px solid color-mix(in srgb, var(--pp-gold-light) 60%, transparent);
   color: var(--hds-text-on-emerald);
 }
 .pp-hero-btn:hover { background: rgba(3, 30, 22, 0.55); }
 
+.pp-hero-main {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 0.4rem;
+}
 /* الإطار الذهبي حول الصورة: الصورة مقصوصة بشكل فتحة الإطار، والإطار فوقها */
 .pp-frame {
   position: relative;
-  width: 104px;
+  width: 135px;
   aspect-ratio: 420 / 560;
   flex-shrink: 0;
+}
+@container (min-width: 34rem) {
+  .pp-frame { width: 180px; }
 }
 .pp-frame-photo {
   position: absolute;
@@ -111,19 +153,70 @@
   width: 100%;
   height: 100%;
   pointer-events: none;
-  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.35));
+  filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.4));
 }
-@container (min-width: 30rem) {
-  .pp-frame { width: 128px; }
+.pp-hero-name {
+  font-family: var(--hds-font-display);
+  font-weight: 800;
+  font-size: clamp(2.25rem, 9cqw, 2.75rem);
+  line-height: 1.15;
+  color: var(--pp-gold-light);
+  background: linear-gradient(180deg, var(--hds-gold-btn-from) 10%, var(--pp-gold-light) 45%, var(--pp-gold) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.35));
+  overflow-wrap: anywhere;
+}
+.pp-hero-lineage {
+  margin-top: 0.3rem;
+  font-family: var(--hds-font-display);
+  font-weight: 600;
+  font-size: clamp(1.125rem, 4.6cqw, 1.375rem);
+  line-height: 1.45;
+  color: white;
+}
+.pp-divider {
+  display: block;
+  width: min(230px, 85%);
+  height: auto;
+  margin: 0.35rem auto 0.2rem;
+  pointer-events: none;
+  user-select: none;
+}
+.pp-hero-mother { font-size: 0.95rem; color: color-mix(in srgb, white 88%, transparent); }
+.pp-hero-rip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.15rem;
+  font-family: var(--hds-font-quran);
+  font-weight: 700;
+  font-size: 1.25rem;
+  color: var(--pp-gold-light);
+}
+.pp-hero-rip span { font-size: 0.7rem; color: var(--pp-gold); }
+.pp-hero-chips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.4rem;
+  margin-top: 0.6rem;
+}
+.pp-chip {
+  font-size: 0.85rem !important;
+  background: rgba(3, 30, 22, 0.4);
+  border: 1px solid color-mix(in srgb, var(--pp-gold-light) 50%, transparent);
+  color: var(--pp-gold-light);
 }
 
-/* ---------- البطاقات (الأقسام) ---------- */
+/* ================= البطاقات (الأقسام) ================= */
 .pp-card {
   position: relative;
   background: var(--pp-card);
   border: 1px solid var(--pp-gold-line);
-  border-radius: 1.25rem;
-  box-shadow: 0 10px 26px -18px rgba(20, 69, 50, 0.45);
+  border-radius: 1.4rem;
+  box-shadow: 0 12px 28px -20px rgba(20, 69, 50, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.7);
   overflow: hidden;
 }
 .pp-card-head {
@@ -131,29 +224,31 @@
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
-  padding: 0.6rem 1rem;
+  padding: 0.75rem 1.1rem;
   background: linear-gradient(to left, var(--pp-emerald-from), var(--pp-emerald-to));
   color: var(--pp-gold-light);
   border-bottom: 2px solid var(--pp-gold);
   font-family: var(--hds-font-display);
-  font-weight: 700;
-  font-size: 0.95rem;
+  font-weight: 800;
+  font-size: 1.2rem;
+  border-radius: 1.4rem 1.4rem 0 0;
 }
-.pp-card-head svg { color: var(--pp-gold); }
-.pp-card-body { padding: 0.9rem 1rem 1rem; }
+.pp-card-head svg { color: var(--pp-gold); width: 1.35rem; height: 1.35rem; }
+.pp-card-body { padding: 1rem 1.1rem 1.15rem; }
 .pp-card-body .bg-white { background-color: color-mix(in srgb, var(--hds-surface) 85%, transparent); }
 
 /* بطاقة الملاحظات بزوايا ذهبية */
+.pp-card--ornate { border: 2px solid var(--pp-gold-line); }
 .pp-card--ornate::before,
 .pp-card--ornate::after {
   content: '';
   position: absolute;
   bottom: 4px;
-  width: 46px;
-  height: 46px;
+  width: 52px;
+  height: 52px;
   background: url('/assets/person-profile/gold-corner.png') center / contain no-repeat;
   pointer-events: none;
-  opacity: 0.85;
+  opacity: 0.9;
 }
 .pp-card--ornate::before { left: 4px; transform: scaleY(-1); }
 .pp-card--ornate::after { right: 4px; transform: scale(-1, -1); }
@@ -161,97 +256,238 @@
 /* قسمان متجاوران حين تتسع البطاقة */
 .pp-grid2 { display: grid; gap: 1rem; }
 @container (min-width: 40rem) {
-  .pp-grid2 { grid-template-columns: 1fr 1fr; align-items: start; }
+  .pp-grid2 { grid-template-columns: 1fr 1fr; align-items: stretch; }
 }
 
-/* ---------- أدوات المشرف ---------- */
+/* أهم المعلومات */
+.pp-facts { padding: 0.25rem 1.1rem 0.75rem; }
+.pp-facts > .py-3 { border-bottom: 1px solid color-mix(in srgb, var(--pp-gold-line) 45%, transparent); padding-block: 0.8rem; }
+.pp-facts .text-\[13px\] { font-size: 1rem !important; font-weight: 700 !important; color: var(--pp-emerald) !important; }
+.pp-facts .text-sm { font-size: 1.05rem !important; }
+.pp-facts .text-xs { font-size: 0.92rem !important; }
+.pp-facts .text-\[11px\] { font-size: 0.85rem !important; }
+.pp-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; padding-top: 0.8rem; }
+.pp-stat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.15rem;
+  padding: 0.6rem 0.25rem;
+  border-radius: 1rem;
+  background: var(--pp-row-bg);
+  border: 1px solid color-mix(in srgb, var(--pp-gold-line) 70%, transparent);
+  text-align: center;
+}
+.pp-stat svg { color: var(--pp-gold); }
+.pp-stat-num { font-family: var(--hds-font-display); font-weight: 800; font-size: 1.85rem; line-height: 1.1; color: var(--pp-emerald); }
+.pp-stat-label { font-size: 0.82rem; font-weight: 600; color: var(--pp-muted); line-height: 1.25; }
+
+/* النسب */
+.pp-nasab {
+  text-align: center;
+  font-family: var(--hds-font-display);
+  font-weight: 700;
+  font-size: clamp(1.15rem, 4.4cqw, 1.35rem);
+  line-height: 1.9;
+  color: var(--pp-text);
+}
+.pp-nasab .text-amber-600 { font-size: 0.85em !important; color: var(--pp-gold) !important; }
+.pp-nasab-sub { display: block; text-align: center; font-size: 0.95rem; color: var(--pp-muted); margin-top: 0.2rem; }
+
+/* ================= أدوات المشرف ================= */
 .pp-tools {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 0.5rem;
-  padding: 0.6rem;
-  border-radius: 1.25rem;
-  background: color-mix(in srgb, var(--hds-gold-btn-from) 55%, transparent);
+  gap: 0.45rem;
+  padding: 0.5rem;
+  border-radius: 1.4rem;
+  background: color-mix(in srgb, var(--hds-gold-btn-from) 70%, transparent);
   border: 1px solid var(--pp-gold-line);
+  box-shadow: 0 10px 24px -16px rgba(152, 112, 31, 0.6);
 }
 .pp-tool {
-  min-height: 64px;
+  min-height: 72px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 0.3rem;
-  padding: 0.35rem;
+  padding: 0.4rem 0.2rem;
   border-radius: 1rem;
   background: linear-gradient(to bottom, var(--hds-surface-ivory), var(--hds-gold-btn-from));
   border: 1px solid var(--pp-gold-line);
   color: var(--pp-emerald);
-  font-size: 0.72rem;
+  font-family: var(--hds-font-display);
+  font-size: 0.85rem;
   font-weight: 700;
   line-height: 1.25;
   text-align: center;
   cursor: pointer;
   transition: transform 0.15s ease, box-shadow 0.15s ease;
 }
-.pp-tool svg { color: var(--pp-emerald); }
+.pp-tool svg { color: var(--pp-emerald); width: 1.6rem; height: 1.6rem; }
 .pp-tool:hover { box-shadow: 0 6px 16px -10px rgba(152, 112, 31, 0.6); transform: translateY(-1px); }
-.pp-tool--danger { color: var(--hds-danger); }
-.pp-tool--danger svg { color: var(--hds-danger); }
-@container (max-width: 22rem) {
-  .pp-tools { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
+.pp-tool--danger, .pp-tool--danger svg { color: var(--hds-danger); }
 
 /* زر وثيقة النسب الذهبي المعدني */
 .pp-gold-btn {
+  font-size: 1.15rem !important;
+  min-height: 54px !important;
   background: linear-gradient(180deg, var(--pp-gold-light) 0%, var(--pp-gold) 55%, color-mix(in srgb, var(--pp-gold) 70%, black) 100%);
   color: var(--pp-gold-ink);
   border: 1px solid color-mix(in srgb, var(--pp-gold) 70%, black);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), 0 6px 14px -8px rgba(152, 112, 31, 0.8);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), 0 8px 16px -8px rgba(152, 112, 31, 0.85);
 }
 .pp-gold-btn:hover { filter: brightness(1.05); }
+
+/* ================= العائلة ================= */
+.pp-fam .text-xs { font-size: 0.95rem !important; }
+.pp-fam .text-\[11px\] { font-size: 0.875rem !important; }
+.pp-fam .text-\[10px\] { font-size: 0.8rem !important; }
+.pp-fam .text-\[9px\] { font-size: 0.75rem !important; }
+.pp-sub-title {
+  font-family: var(--hds-font-display);
+  font-weight: 800;
+  font-size: 1.15rem;
+  color: var(--pp-emerald);
+}
+.pp-fam-top { display: grid; gap: 1rem; }
+@container (min-width: 34rem) {
+  .pp-fam-top { grid-template-columns: 1fr 1fr; align-items: start; }
+  .pp-fam-top > .pp-fam-col + .pp-fam-col { border-inline-start: 1px solid color-mix(in srgb, var(--pp-gold-line) 55%, transparent); padding-inline-start: 1rem; }
+}
+.pp-rows { display: grid; gap: 0.45rem; }
+@container (min-width: 34rem) {
+  .pp-rows--2 { grid-template-columns: 1fr 1fr; }
+}
+.pp-row,
+.pp-prow {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  width: 100%;
+  min-height: 52px;
+  padding: 0.4rem 0.6rem;
+  border-radius: 0.9rem;
+  background: var(--pp-row-bg);
+  border: 1px solid color-mix(in srgb, var(--pp-gold-line) 65%, transparent);
+  box-shadow: 0 4px 10px -8px rgba(20, 69, 50, 0.45);
+  text-align: right;
+  color: var(--pp-text);
+  font-family: var(--hds-font-display);
+  font-weight: 700;
+  font-size: 1.05rem !important;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+.pp-prow { cursor: default; }
+.pp-prow button, .pp-prow .font-bold { font-size: 1.05rem !important; }
+.pp-prow-label { display: block; font-size: 0.8rem; font-weight: 600; color: var(--pp-muted); }
+.pp-row:hover { border-color: var(--pp-gold); }
+.pp-row--f, .pp-prow--f { color: var(--pp-rose); }
+.pp-row--f { background: color-mix(in srgb, var(--pp-rose-bg) 70%, var(--pp-row-bg)); border-color: var(--pp-rose-line); }
+.pp-row-av {
+  width: 40px;
+  height: 40px;
+  border-radius: 9999px;
+  overflow: hidden;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--hds-emerald-soft);
+  box-shadow: 0 0 0 2px var(--pp-gold-light);
+}
+.pp-row-av--f { background: var(--pp-rose-bg); box-shadow: 0 0 0 2px var(--pp-rose-line); }
+.pp-row-av > * { width: 100%; height: 100%; }
+.pp-row-chev { margin-inline-start: auto; width: 1.15rem; height: 1.15rem; color: var(--pp-muted); flex-shrink: 0; }
+.pp-srow {
+  padding: 0.6rem 0.75rem;
+  border-radius: 0.9rem;
+  background: var(--pp-row-bg);
+  border: 1px solid color-mix(in srgb, var(--pp-gold-line) 65%, transparent);
+  box-shadow: 0 4px 10px -8px rgba(20, 69, 50, 0.45);
+}
+.pp-srow h4, .pp-srow .font-bold.text-xs { font-size: 1.05rem !important; font-family: var(--hds-font-display); }
+.pp-group {
+  border-radius: 1.1rem;
+  border: 1px solid color-mix(in srgb, var(--pp-gold-line) 70%, transparent);
+  background: color-mix(in srgb, var(--pp-row-bg) 55%, transparent);
+  overflow: hidden;
+}
+.pp-group-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.65rem 0.8rem;
+  background: linear-gradient(to left, color-mix(in srgb, var(--hds-gold-btn-from) 85%, transparent), transparent);
+  border-bottom: 1px solid color-mix(in srgb, var(--pp-gold-line) 60%, transparent);
+}
+.pp-group-head .text-xs { font-size: 1rem !important; font-family: var(--hds-font-display); }
+.pp-group-body { display: grid; gap: 0.75rem; padding: 0.75rem; }
+@container (min-width: 34rem) {
+  .pp-group-body { grid-template-columns: 1fr 1fr; align-items: start; }
+}
+.pp-kids { display: grid; gap: 0.45rem; border-radius: 1rem; padding: 0.6rem; }
+.pp-kids--m { background: color-mix(in srgb, var(--hds-emerald-soft) 45%, transparent); border: 1px solid color-mix(in srgb, var(--pp-gold-line) 45%, transparent); }
+.pp-kids--f { background: var(--pp-rose-bg); border: 1px solid var(--pp-rose-line); }
+.pp-kids-title { font-family: var(--hds-font-display); font-weight: 800; font-size: 1.1rem; color: var(--pp-emerald); }
+.pp-kids--f .pp-kids-title { color: var(--pp-rose); }
 
 /* اختصارا الوثائق والصور */
 .pp-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
 .pp-tile {
-  min-height: 84px;
+  min-height: 96px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 0.25rem;
-  border-radius: 1.25rem;
+  border-radius: 1.3rem;
   background: var(--pp-card);
   border: 1px solid var(--pp-gold-line);
   color: var(--pp-emerald);
   font-family: var(--hds-font-display);
-  font-weight: 700;
+  font-weight: 800;
   cursor: pointer;
-  box-shadow: 0 8px 20px -16px rgba(20, 69, 50, 0.5);
+  box-shadow: 0 10px 22px -16px rgba(20, 69, 50, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.7);
 }
-.pp-tile svg { color: var(--pp-gold); }
+.pp-tile svg { color: var(--pp-emerald); width: 1.9rem; height: 1.9rem; }
+.pp-tile .text-sm { font-size: 1.2rem !important; }
+.pp-tile .text-xs { font-size: 1.05rem !important; color: var(--pp-emerald) !important; }
 .pp-tile:hover { border-color: var(--pp-gold); }
 
-/* ---------- الوضع الليلي: زمردي عميق وفحمي، ذهب هادئ، نص عاجي ---------- */
+/* ================= الوضع الليلي: زمردي عميق وفحمي، ذهب هادئ، نص عاجي ================= */
 html.dark .pp-root {
-  --pp-card: color-mix(in srgb, var(--pp-emerald-to) 55%, rgba(10, 16, 14, 0.9));
-  --pp-gold-line: color-mix(in srgb, var(--pp-gold) 45%, transparent);
+  --pp-card: color-mix(in srgb, var(--pp-emerald-to) 50%, rgba(10, 16, 14, 0.92));
+  --pp-row-bg: rgba(255, 255, 255, 0.05);
+  --pp-gold-line: color-mix(in srgb, var(--pp-gold) 42%, transparent);
+  --pp-text: rgb(241 233 210);
+  --pp-muted: rgba(241, 233, 210, 0.7);
+  --pp-emerald: var(--pp-gold-light);
+  --pp-rose: color-mix(in srgb, var(--hds-danger-border) 85%, white);
+  --pp-rose-bg: rgba(190, 60, 90, 0.12);
+  --pp-rose-line: rgba(220, 120, 140, 0.35);
   background-color: rgba(8, 18, 14, 1);
   background-image: linear-gradient(rgba(6, 16, 12, 0.9), rgba(6, 16, 12, 0.9)), url('/assets/person-profile/emerald-background.webp');
   background-size: cover;
-  background-attachment: local;
 }
-html.dark .pp-hero-heritage { opacity: 0.22; }
+html.dark .pp-hero::after { background: linear-gradient(to bottom, transparent, rgba(6, 16, 12, 0.85)); }
+html.dark .pp-hero-heritage { opacity: 0.5; }
+html.dark .pp-card { box-shadow: 0 12px 28px -18px rgba(0, 0, 0, 0.8); }
 html.dark .pp-card-body .bg-white { background-color: rgba(255, 255, 255, 0.04); }
-html.dark .pp-tools { background: rgba(255, 255, 255, 0.03); }
-html.dark .pp-tool {
-  background: linear-gradient(to bottom, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.02));
-  color: var(--pp-gold-light);
-}
+html.dark .pp-tools { background: rgba(255, 255, 255, 0.04); }
+html.dark .pp-tool { background: linear-gradient(to bottom, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.02)); color: var(--pp-gold-light); }
 html.dark .pp-tool svg { color: var(--pp-gold); }
-html.dark .pp-tool--danger,
-html.dark .pp-tool--danger svg { color: color-mix(in srgb, var(--hds-danger) 55%, white); }
-html.dark .pp-tile { color: var(--pp-gold-light); }
+html.dark .pp-tool--danger, html.dark .pp-tool--danger svg { color: color-mix(in srgb, var(--hds-danger) 55%, white); }
+html.dark .pp-stat-num { color: var(--pp-gold-light); }
+html.dark .pp-nasab, html.dark .pp-nasab button, html.dark .pp-nasab span:not(.text-amber-600) { color: var(--pp-text); }
+html.dark .pp-facts .text-slate-900 { color: var(--pp-text) !important; }
+html.dark .pp-kids--m { background: rgba(255, 255, 255, 0.03); }
+html.dark .pp-group-head { background: linear-gradient(to left, rgba(197, 160, 89, 0.16), transparent); }
+html.dark .pp-tile svg, html.dark .pp-tile .text-xs { color: var(--pp-gold-light) !important; }
 
 @media (prefers-reduced-motion: reduce) {
-  .pp-tool { transition: none; }
+  .pp-tool, .pp-row { transition: none; }
 }

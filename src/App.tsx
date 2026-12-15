@@ -2933,7 +2933,7 @@ export default function App() {
             {/* Selected Person Details Drawer (Right side on desktop, adapted on mobile) */}
             {isDrawerOpen && selectedKey && (
               <div
-                className="member-modal-wrapper absolute top-2 sm:top-4 right-2 sm:right-4 z-30 w-full sm:w-[26rem] xl:w-[46rem] max-w-[calc(100vw-76px)] sm:max-w-[26rem] xl:max-w-[46rem] max-h-[calc(100vh-80px)] max-h-[calc(100dvh-80px)] rounded-3xl overflow-hidden shadow-2xl border border-amber-300/80 transition-all flex flex-col touch-pan-y"
+                className="member-modal-wrapper absolute top-2 sm:top-4 left-2 right-2 sm:left-auto sm:right-4 z-30 sm:w-[26rem] xl:w-[46rem] sm:max-w-[26rem] xl:max-w-[46rem] max-h-[calc(100vh-80px)] max-h-[calc(100dvh-80px)] rounded-3xl overflow-hidden shadow-2xl border border-amber-300/80 transition-all flex flex-col touch-pan-y"
                 style={{
                   maxHeight: 'calc(100dvh - 80px)',
                   touchAction: 'pan-y'

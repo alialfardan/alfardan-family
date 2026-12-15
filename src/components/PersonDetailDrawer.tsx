@@ -363,7 +363,7 @@ function getSpouseOrdinal(index: number, isFemaleUser: boolean): string {
     >
       {/* 1) الهوية: رأس زمردي تراثي (ذهبي لذرية السبط) بإطار ذهبي للصورة وخط بلون الفرع */}
       <div
-        className={`pp-hero flex-shrink-0 px-4 sm:px-5 pt-3.5 pb-4 touch-pan-y ${isSibtLineage ? 'pp-hero--sibt' : ''}`}
+        className={`pp-hero flex-shrink-0 px-3.5 sm:px-5 pt-3 touch-pan-y ${isAuthorized ? 'pb-14' : 'pb-5'} ${isSibtLineage ? 'pp-hero--sibt' : ''}`}
         style={{ touchAction: 'pan-y', boxShadow: `inset 0 -4px 0 ${branchInfo.accent}` }}
       >
         <img src="/assets/person-profile/heritage-background.webp" alt="" aria-hidden="true" className="pp-hero-heritage" />
@@ -372,19 +372,13 @@ function getSpouseOrdinal(index: number, isFemaleUser: boolean): string {
 
         <div className="relative z-10">
           {/* الصف الأعلى: الشعار واسم الشجرة، وأزرار المشاركة والإغلاق */}
-          <div className="flex items-start justify-between gap-2">
-            <div className="flex items-center gap-2 min-w-0 pr-2 sm:pr-6">
-              <img
-                src="/heritage/logo-family-sm.webp"
-                alt="شعار عائلة الفردان"
-                className="w-10 h-10 rounded-full flex-shrink-0 shadow-md ring-2 ring-amber-300/70"
-              />
-              <div className="pp-sitename min-w-0 leading-tight">
-                <span className="block text-sm font-bold font-['Alexandria'] text-amber-100 truncate">شجرة عائلة الفردان</span>
-                <span className="block text-[11px] text-emerald-100/80 truncate">ذرية الفردان الكرزكاني</span>
-              </div>
+          <div className="pp-topbar">
+            <img src="/heritage/logo-family-sm.webp" alt="شعار عائلة الفردان" className="pp-logo" />
+            <div className="pp-sitename">
+              <span className="pp-sitename-title">شجرة عائلة الفردان</span>
+              <span className="pp-sitename-sub">ذرية الفردان الكرزكاني</span>
             </div>
-            <div className="flex items-center gap-2 flex-shrink-0 pl-2 sm:pl-6">
+            <div className="pp-topbtns">
             {canShare && !(person.gender === 'f' && isPrivacyRestricted) && (
               <button
                 type="button"
@@ -424,7 +418,7 @@ function getSpouseOrdinal(index: number, isFemaleUser: boolean): string {
           </div>
 
           {/* الصورة في الإطار الذهبي، والاسم والنسب */}
-          <div className="flex items-center gap-3 sm:gap-4 mt-3">
+          <div className="pp-hero-main">
             <div className="relative group/avatar flex-shrink-0">
               <div
                 onClick={() => {
@@ -472,7 +466,7 @@ function getSpouseOrdinal(index: number, isFemaleUser: boolean): string {
             </div>
 
             <div className="min-w-0 flex-1 text-center">
-              <h2 className="pp-hero-name text-[2rem] sm:text-[2.6rem] font-extrabold font-['Alexandria'] leading-tight tracking-tight break-words">
+              <h2 className="pp-hero-name">
                 {person.title && (
                   <span className="text-amber-200 text-lg font-semibold ml-1.5">{person.title}</span>
                 )}
@@ -480,7 +474,7 @@ function getSpouseOrdinal(index: number, isFemaleUser: boolean): string {
               </h2>
 
               {parent && (
-                <p className="text-sm sm:text-base text-emerald-50 mt-1 leading-relaxed font-['Alexandria']">
+                <p className="pp-hero-lineage">
                   {person.gender === 'f' ? 'ابنة' : 'ابن'}{' '}
                   {isChildOfFemale ? (
                     <span className="font-semibold text-white">
@@ -506,10 +500,10 @@ function getSpouseOrdinal(index: number, isFemaleUser: boolean): string {
                 </p>
               )}
 
-              <img src="/assets/person-profile/gold-divider.png" alt="" aria-hidden="true" className="pp-divider mx-auto mt-1.5" />
+              <img src="/assets/person-profile/gold-divider.png" alt="" aria-hidden="true" className="pp-divider" />
 
               {!isPrivacyRestricted && (isChildOfFemale ? parent : person.mother) && (
-                <p className="text-xs text-emerald-100/90 mt-0.5">
+                <p className="pp-hero-mother">
                   <span>الوالدة:{' '}</span>
                   {motherKeyForClick && registry.people.has(motherKeyForClick) && !isMomSabt ? (
                     <button
@@ -525,7 +519,7 @@ function getSpouseOrdinal(index: number, isFemaleUser: boolean): string {
               )}
 
               {person.isDeceased && (
-                <p className="mt-1 inline-flex items-center gap-1.5 text-sm font-bold text-amber-300 font-['Amiri']">
+                <p className="pp-hero-rip">
                   <span aria-hidden="true">◆</span>
                   {person.gender === 'f' ? 'رحمها الله' : 'رحمه الله'}
                   <span aria-hidden="true">◆</span>
@@ -535,7 +529,7 @@ function getSpouseOrdinal(index: number, isFemaleUser: boolean): string {
           </div>
 
           {/* الفرع والجيل */}
-          <div className="flex flex-wrap items-center justify-center gap-1.5 mt-3">
+          <div className="pp-hero-chips">
             <span className="pp-chip inline-flex whitespace-nowrap items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold">
               <span className="w-2 h-2 rounded-full" style={{ backgroundColor: branchInfo.accent }} />
               {person.branchName || 'سلسلة الأجداد'}
@@ -562,8 +556,8 @@ function getSpouseOrdinal(index: number, isFemaleUser: boolean): string {
       >
         {/* أدوات المشرف مجمّعة تحت الهوية */}
         {isAuthorized && (
-          <div>
-            <span className="block text-[11px] font-bold text-amber-900 mb-1.5 px-1 font-['Alexandria']">أدوات المشرف</span>
+          <div className="relative z-10 -mt-14">
+            <span className="sr-only">أدوات المشرف</span>
             <div className="pp-tools">
               <button
                 type="button"
@@ -620,7 +614,7 @@ function getSpouseOrdinal(index: number, isFemaleUser: boolean): string {
           <div className="pp-card-head">
             <span className="flex items-center gap-1.5"><Calendar className="w-4 h-4" /> أهم المعلومات</span>
           </div>
-        <div className="px-4 divide-y divide-amber-200/60">
+        <div className="pp-facts">
           <div className="py-3">
             <div className="flex items-start justify-between gap-3">
               <span className="text-[13px] font-medium text-slate-500 pt-0.5 flex-shrink-0">الميلاد</span>
@@ -841,17 +835,21 @@ function getSpouseOrdinal(index: number, isFemaleUser: boolean): string {
               </div>
             </div>
           )}
-          <div className="py-3 flex items-center justify-between gap-3">
-            <span className="text-[13px] font-medium text-slate-500">الذرية</span>
-            <div className="flex items-end gap-5 text-left">
-              <div>
-                <span className="block text-2xl font-bold font-['Alexandria'] text-slate-900 leading-none">{children.length}</span>
-                <span className="block text-[11px] text-slate-500 mt-1">الأبناء المباشرون</span>
-              </div>
-              <div>
-                <span className="block text-2xl font-bold font-['Alexandria'] text-emerald-700 leading-none">{totalDescendants}</span>
-                <span className="block text-[11px] text-slate-500 mt-1">إجمالي الذرية</span>
-              </div>
+          <div className="pp-stats">
+            <div className="pp-stat">
+              <Award className="w-5 h-5" />
+              <span className="pp-stat-num">{person.generation}</span>
+              <span className="pp-stat-label">الجيل</span>
+            </div>
+            <div className="pp-stat">
+              <Users className="w-5 h-5" />
+              <span className="pp-stat-num">{children.length}</span>
+              <span className="pp-stat-label">الأبناء المباشرون</span>
+            </div>
+            <div className="pp-stat">
+              <Users className="w-5 h-5" />
+              <span className="pp-stat-num">{totalDescendants}</span>
+              <span className="pp-stat-label">إجمالي الذرية</span>
             </div>
           </div>
         </div>
@@ -864,7 +862,7 @@ function getSpouseOrdinal(index: number, isFemaleUser: boolean): string {
               <span className="flex items-center gap-1.5"><Award className="w-4 h-4" /> النسب الشريف الكامل</span>
             </div>
             <div className="pp-card-body">
-            <div className="font-['Amiri'] text-xl leading-[1.9] text-slate-900 text-center">
+            <div className="pp-nasab">
               {lineageChain.map((p, idx) => (
                 <React.Fragment key={`nasab-${p.key}`}>
                   {idx === 0 ? (
@@ -886,7 +884,7 @@ function getSpouseOrdinal(index: number, isFemaleUser: boolean): string {
               ))}
             </div>
             {hasHistoricalRootsSubtitle(person.key, registry.people) && (
-              <span className="text-xs text-slate-500 font-normal mt-1 block">{HISTORICAL_ROOTS_LINE}</span>
+              <span className="pp-nasab-sub">{HISTORICAL_ROOTS_LINE}</span>
             )}
             <div className="flex flex-wrap justify-center gap-2 mt-3.5">
               {/* وثيقة النسب لأفراد العائلة والمشرفين فقط */}
@@ -946,12 +944,13 @@ function getSpouseOrdinal(index: number, isFemaleUser: boolean): string {
             <h3 className="flex items-center gap-1.5 text-[0.95rem]"><Users className="w-4 h-4" /> العائلة</h3>
             <span className="text-[11px] font-normal text-emerald-100/80 font-['Readex_Pro']">اضغط على أي اسم لفتح بطاقته</span>
           </div>
-          <div className="pp-card-body space-y-4">
+          <div className="pp-card-body pp-fam space-y-4">
+          <div className="pp-fam-top">
           {/* Parents Card (الوالدان ونسب الأبوين) */}
-          <div className="space-y-2.5 pt-1">
+          <div className="pp-fam-col space-y-2.5">
             <div className="flex items-center justify-between">
-              <span className="text-[13px] font-bold font-['Alexandria'] text-emerald-800">
-                {isPrivacyRestricted ? 'الوالد ونسب الأب' : 'الوالدان ونسب الأبوين'}
+              <span className="pp-sub-title">
+                {isPrivacyRestricted ? 'الوالد' : 'الوالدان'}
               </span>
               {isAuthorized && !isChildOfFemale && (
                 <button
@@ -963,10 +962,14 @@ function getSpouseOrdinal(index: number, isFemaleUser: boolean): string {
               )}
             </div>
 
-            <div className={isPrivacyRestricted ? 'grid grid-cols-1 gap-2' : 'grid grid-cols-2 gap-2'}>
+            <div className="pp-rows">
               {/* Father */}
-              <div className="p-2.5 bg-emerald-50/70 border border-emerald-200/90 rounded-xl">
-                <span className="text-[10px] text-emerald-800 font-bold block">الوالد (الأب)</span>
+              <div className="pp-prow">
+                <div className="pp-row-av">
+                  <MemberAvatar src={parent && !isChildOfFemale ? parent.photo : undefined} personKey={parent && !isChildOfFemale ? parent.key : undefined} name={fatherNameFormatted || parent?.name || ''} gender="m" />
+                </div>
+                <div className="min-w-0 flex-1">
+                <span className="pp-prow-label">(الأب)</span>
                 {isChildOfFemale ? (
                   fatherNameFormatted ? (
                     <div>
@@ -992,12 +995,17 @@ function getSpouseOrdinal(index: number, isFemaleUser: boolean): string {
                 ) : (
                   <span className="text-xs text-slate-400">الجد التأسيسي</span>
                 )}
+                </div>
               </div>
 
               {/* Mother (Hidden in Visitor Privacy Mode) */}
               {!isPrivacyRestricted && (
-                <div className="p-2.5 bg-rose-50/60 border border-rose-200/90 rounded-xl">
-                  <span className="text-[10px] text-rose-800 font-bold block">الوالدة (الأم)</span>
+                <div className="pp-prow pp-prow--f">
+                  <div className="pp-row-av">
+                    <MemberAvatar name={motherNameFormatted || ''} gender="f" />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                  <span className="pp-prow-label">(الأم)</span>
                   {isChildOfFemale && parent ? (
                     <div>
                       <button
@@ -1035,6 +1043,7 @@ function getSpouseOrdinal(index: number, isFemaleUser: boolean): string {
                       لم توثق بعد
                     </span>
                   )}
+                  </div>
                 </div>
               )}
             </div>
@@ -1178,9 +1187,9 @@ function getSpouseOrdinal(index: number, isFemaleUser: boolean): string {
 
           {/* Spouses / Wives Section (الزوجات أو الأزواج) - Hidden in Visitor Privacy Mode */}
           {!isPrivacyRestricted && (
-          <div className="space-y-3 pt-4 border-t border-slate-100">
+          <div className="pp-fam-col space-y-3">
             <div className="flex items-center justify-between">
-              <div className="flex items-center gap-1.5 text-[13px] font-bold font-['Alexandria'] text-emerald-800">
+              <div className="pp-sub-title flex items-center gap-1.5">
                 <Heart className="w-3.5 h-3.5 text-rose-500 fill-rose-100" />
                 <span>
                   {person.gender === 'f'
@@ -1231,11 +1240,11 @@ function getSpouseOrdinal(index: number, isFemaleUser: boolean): string {
                   return (
                     <div
                       key={spouse.id}
-                      className="p-3.5 bg-slate-50 hover:bg-emerald-50/40 border border-slate-200/90 rounded-2xl transition-all space-y-2.5"
+                      className="pp-srow space-y-2"
                     >
                       <div className="flex items-start justify-between gap-3">
                         <div className="flex items-start gap-2.5 min-w-0">
-                          <div className="w-9 h-9 rounded-xl overflow-hidden bg-rose-50 border border-rose-200 text-rose-700 flex items-center justify-center font-bold text-xs flex-shrink-0 mt-0.5 shadow-2xs">
+                          <div className="pp-row-av pp-row-av--f">
                             {spousePerson?.photo ? (
                               <MemberAvatar
                                 src={spousePerson.photo}
@@ -1382,11 +1391,13 @@ function getSpouseOrdinal(index: number, isFemaleUser: boolean): string {
           </div>
           )}
 
+          </div>
+
           {/* Children & Descendants - Beautifully Grouped by Spouse (or Flat Male List + Daughters Count in Visitor Mode) */}
-          <div className="space-y-3.5 pt-4 border-t border-slate-100">
+          <div className="space-y-3.5 pt-4 border-t border-amber-200/60">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <h3 className="text-[13px] font-bold font-['Alexandria'] text-emerald-800">
+                <h3 className="pp-sub-title">
                   الأبناء والذرية ({children.length})
                 </h3>
                 {children.length > 0 && (
@@ -1425,10 +1436,10 @@ function getSpouseOrdinal(index: number, isFemaleUser: boolean): string {
                   return (
                     <div
                       key={`spouse-group-${sp.id || group.index}`}
-                      className="border border-slate-200/90 rounded-2xl bg-white shadow-xs overflow-hidden transition-all hover:border-slate-300"
+                      className="pp-group"
                     >
                       {/* Spouse Group Header Banner */}
-                      <div className="p-3 bg-gradient-to-r from-slate-50 to-slate-100/70 border-b border-slate-200/80 flex items-center justify-between gap-2">
+                      <div className="pp-group-head">
                         <div className="flex items-center gap-2.5 min-w-0">
                           {/* Spouse Avatar */}
                           <div
@@ -1502,16 +1513,16 @@ function getSpouseOrdinal(index: number, isFemaleUser: boolean): string {
                       </div>
 
                       {/* Children under this spouse */}
-                      <div className="p-3 space-y-3">
+                      <div className="pp-group-body">
                         {spTotal > 0 ? (
                           <>
                             {/* Sons from this spouse */}
                             {spSons > 0 && (
-                              <div>
-                                <div className="flex items-center gap-1 text-[11px] font-bold text-emerald-800 mb-1.5">
-                                  <span>👨 قسم الأبناء (الذكور) ({spSons}):</span>
+                              <div className="pp-kids pp-kids--m">
+                                <div className="pp-kids-title">
+                                  <span>الذكور ({spSons})</span>
                                 </div>
-                                <div className="flex flex-wrap gap-2">
+                                <div className="pp-rows">
                                   {group.sons.map(child => {
                                     const childBranch = BRANCH_COLORS[child.branch] || BRANCH_COLORS.b0;
                                     return (
@@ -1519,10 +1530,10 @@ function getSpouseOrdinal(index: number, isFemaleUser: boolean): string {
                                         key={`sp-son-${child.key}`}
                                         type="button"
                                         onClick={() => onSelectPerson(child.key, { reveal: true, center: true })}
-                                        className="group flex items-center gap-2 px-2.5 py-1.5 bg-slate-50 hover:bg-emerald-50 hover:border-emerald-300 border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 transition-all cursor-pointer hover:shadow-xs active:scale-95"
+                                        className="group pp-row pp-row--m"
                                       >
                                         <div
-                                          className="w-5 h-5 rounded-full overflow-hidden flex items-center justify-center text-[8px] font-bold flex-shrink-0"
+                                          className="pp-row-av"
                                           style={{
                                             backgroundColor: childBranch.bg,
                                             color: childBranch.accent,
@@ -1547,6 +1558,7 @@ function getSpouseOrdinal(index: number, isFemaleUser: boolean): string {
                                             ({child.childrenKeys.length})
                                           </span>
                                         )}
+                                        <ChevronLeft className="pp-row-chev" aria-hidden="true" />
                                       </button>
                                     );
                                   })}
@@ -1556,19 +1568,19 @@ function getSpouseOrdinal(index: number, isFemaleUser: boolean): string {
 
                             {/* Daughters from this spouse */}
                             {spDaughters > 0 && (
-                              <div>
-                                <div className="flex items-center gap-1 text-[11px] font-bold text-rose-800 mb-1.5">
-                                  <span>🧕 قسم البنات (الكريمات) ({spDaughters}):</span>
+                              <div className="pp-kids pp-kids--f">
+                                <div className="pp-kids-title">
+                                  <span>الإناث ({spDaughters})</span>
                                 </div>
-                                <div className="flex flex-wrap gap-2">
+                                <div className="pp-rows">
                                   {group.daughters.map(child => (
                                     <button
                                       key={`sp-dau-${child.key}`}
                                       type="button"
                                       onClick={() => onSelectPerson(child.key, { reveal: true, center: true })}
-                                      className="group flex items-center gap-2 px-2.5 py-1.5 bg-rose-50/70 hover:bg-rose-100/80 border border-rose-200 rounded-xl text-xs font-semibold text-rose-950 transition-all cursor-pointer hover:shadow-xs active:scale-95"
+                                      className="group pp-row pp-row--f"
                                     >
-                                      <div className="w-5 h-5 rounded-full overflow-hidden flex items-center justify-center text-[8px] font-bold flex-shrink-0 bg-rose-100 text-rose-700 border border-rose-300">
+                                      <div className="pp-row-av pp-row-av--f">
                                         <MemberAvatar
                                           src={child.photo}
                                           personKey={child.key}
@@ -1587,6 +1599,7 @@ function getSpouseOrdinal(index: number, isFemaleUser: boolean): string {
                                           ({child.childrenKeys.length})
                                         </span>
                                       )}
+                                      <ChevronLeft className="pp-row-chev" aria-hidden="true" />
                                     </button>
                                   ))}
                                 </div>
@@ -1611,16 +1624,17 @@ function getSpouseOrdinal(index: number, isFemaleUser: boolean): string {
                         أبناء مسجلون (غير محدد {person.gender === 'f' ? 'الزوج' : 'الزوجة'} بدقة) ({childrenBySpouse.unassigned.all.length}):
                       </span>
                     </div>
-                    <div className="flex flex-wrap gap-2">
+                    <div className="pp-rows">
                       {childrenBySpouse.unassigned.all.map(child => (
                         <button
                           key={`unassigned-${child.key}`}
                           type="button"
                           onClick={() => onSelectPerson(child.key, { reveal: true, center: true })}
-                          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 bg-white border border-amber-300 rounded-xl text-xs font-medium text-slate-800 hover:bg-amber-50 transition-all cursor-pointer"
+                          className={`pp-row ${child.gender === 'f' ? 'pp-row--f' : 'pp-row--m'}`}
                         >
                           <span>{child.gender === 'f' ? '🧕' : '👨'}</span>
                           <span>{child.name}</span>
+                          <ChevronLeft className="pp-row-chev" aria-hidden="true" />
                         </button>
                       ))}
                     </div>
@@ -1629,25 +1643,25 @@ function getSpouseOrdinal(index: number, isFemaleUser: boolean): string {
               </div>
             ) : children.length > 0 ? (
               /* Person has NO spouses recorded: show standard flat children list */
-              <div className="space-y-3">
+              <div className="pp-group-body">
                 {sonsCount > 0 && (
-                  <div>
+                  <div className="pp-kids pp-kids--m">
                     {daughtersCount > 0 && (
-                      <div className="flex items-center gap-1.5 text-[11px] font-bold text-emerald-800 mb-1.5">
-                        <span>👨 قسم الأبناء (الذكور) ({sonsCount}):</span>
+                      <div className="pp-kids-title">
+                        <span>الذكور ({sonsCount})</span>
                       </div>
                     )}
-                    <div className="flex flex-wrap gap-2">
+                    <div className="pp-rows">
                       {children.filter(c => c.gender !== 'f').map((child: ProcessedPerson) => {
                         const childBranch = BRANCH_COLORS[child.branch] || BRANCH_COLORS.b0;
                         return (
                           <button
                             key={`child-${child.key}`}
                             onClick={() => onSelectPerson(child.key, { reveal: true, center: true })}
-                            className="group flex items-center gap-2 px-2.5 py-1.5 bg-slate-100 hover:bg-emerald-50 hover:border-emerald-300 border border-slate-200 rounded-xl text-xs font-medium text-slate-800 transition-all cursor-pointer"
+                            className="group pp-row pp-row--m"
                           >
                             <div
-                              className="w-5 h-5 rounded-full overflow-hidden flex items-center justify-center text-[8px] font-bold flex-shrink-0"
+                              className="pp-row-av"
                               style={{
                                 backgroundColor: childBranch.bg,
                                 color: childBranch.accent,
@@ -1674,6 +1688,7 @@ function getSpouseOrdinal(index: number, isFemaleUser: boolean): string {
                                   : child.childrenKeys.length})
                               </span>
                             )}
+                            <ChevronLeft className="pp-row-chev" aria-hidden="true" />
                           </button>
                         );
                       })}
@@ -1690,18 +1705,18 @@ function getSpouseOrdinal(index: number, isFemaleUser: boolean): string {
                       </span>
                     </div>
                   ) : (
-                    <div>
-                      <div className="flex items-center gap-1.5 text-[11px] font-bold text-rose-800 mb-1.5">
-                        <span>🧕 قسم البنات (الكريمات) ({daughtersCount}):</span>
+                    <div className="pp-kids pp-kids--f">
+                      <div className="pp-kids-title">
+                        <span>الإناث ({daughtersCount})</span>
                       </div>
-                      <div className="flex flex-wrap gap-2">
+                      <div className="pp-rows">
                         {children.filter(c => c.gender === 'f').map((child: ProcessedPerson) => (
                           <button
                             key={`child-${child.key}`}
                             onClick={() => onSelectPerson(child.key, { reveal: true, center: true })}
-                            className="group flex items-center gap-2 px-2.5 py-1.5 bg-rose-50/70 hover:bg-rose-100/80 border border-rose-200 rounded-xl text-xs font-medium text-rose-950 transition-all cursor-pointer"
+                            className="group pp-row pp-row--f"
                           >
-                            <div className="w-5 h-5 rounded-full overflow-hidden flex items-center justify-center text-[8px] font-bold flex-shrink-0 bg-rose-100 text-rose-700 border border-rose-300">
+                            <div className="pp-row-av pp-row-av--f">
                               <MemberAvatar
                                 src={child.photo}
                                 personKey={child.key}
@@ -1720,6 +1735,7 @@ function getSpouseOrdinal(index: number, isFemaleUser: boolean): string {
                                 ({child.childrenKeys.length})
                               </span>
                             )}
+                            <ChevronLeft className="pp-row-chev" aria-hidden="true" />
                           </button>
                         ))}
                       </div>
@@ -1740,7 +1756,7 @@ function getSpouseOrdinal(index: number, isFemaleUser: boolean): string {
             return (
               <div className="space-y-2 pt-4 border-t border-slate-100">
                 <div className="flex items-center justify-between">
-                  <h3 className="text-[13px] font-bold font-['Alexandria'] text-emerald-800">
+                  <h3 className="pp-sub-title">
                     {isPrivacyRestricted ? `الإخوة (${visibleSiblings.length})` : `الإخوة والأخوات (${siblings.length})`}
                   </h3>
                   {isPrivacyRestricted && sistersCount > 0 && (
@@ -1750,17 +1766,17 @@ function getSpouseOrdinal(index: number, isFemaleUser: boolean): string {
                   )}
                 </div>
                 {visibleSiblings.length > 0 && (
-                  <div className="flex flex-wrap gap-2">
+                  <div className="pp-rows pp-rows--2">
                     {visibleSiblings.map((sib: ProcessedPerson) => {
                       const sibBranch = BRANCH_COLORS[sib.branch] || BRANCH_COLORS.b0;
                       return (
                         <button
                           key={`sib-${sib.key}`}
                           onClick={() => onSelectPerson(sib.key, { reveal: true, center: true })}
-                          className="flex items-center gap-2 px-2.5 py-1.5 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-xl text-xs text-slate-700 transition-colors cursor-pointer"
+                          className={`pp-row ${sib.gender === 'f' ? 'pp-row--f' : 'pp-row--m'}`}
                         >
                           <div
-                            className="w-5 h-5 rounded-full overflow-hidden flex items-center justify-center text-[8px] font-bold flex-shrink-0"
+                            className="pp-row-av"
                             style={{
                               backgroundColor: sibBranch.bg,
                               color: sibBranch.accent,
@@ -1775,6 +1791,7 @@ function getSpouseOrdinal(index: number, isFemaleUser: boolean): string {
                             />
                           </div>
                           <span>{sib.name}</span>
+                          <ChevronLeft className="pp-row-chev" aria-hidden="true" />
                         </button>
                       );
                     })}
