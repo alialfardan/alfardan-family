@@ -24,7 +24,8 @@ export function getNotificationPermission(): NotificationPermissionState {
 }
 
 /**
- * Show a native system notification without ServiceWorker
+ * إشعار في شريط إشعارات الجهاز. على الهاتف (أندرويد/آيفون المثبَّت) لا يعمل `new Notification`،
+ * فيُعرض عبر عامل الخدمة (sw.js)، ثم الطريقة المباشرة على الكمبيوتر احتياطاً.
  */
 export async function showSystemNotification(
   title: string,
@@ -33,14 +34,25 @@ export async function showSystemNotification(
   if (!isNotificationSupported() || Notification.permission !== 'granted') {
     return false;
   }
+  const options: NotificationOptions = { body, icon: '/logo.png', badge: '/logo.png', dir: 'rtl', lang: 'ar' };
 
   try {
-    new Notification(title, {
-      body,
-      icon: '/logo.png',
-      dir: 'rtl',
-      lang: 'ar'
-    });
+    if ('serviceWorker' in navigator) {
+      const reg = await Promise.race([
+        navigator.serviceWorker.ready,
+        new Promise<null>((r) => setTimeout(() => r(null), 3000))
+      ]);
+      if (reg && 'showNotification' in reg) {
+        await reg.showNotification(title, options);
+        return true;
+      }
+    }
+  } catch (err) {
+    console.warn('Service worker notification failed:', err);
+  }
+
+  try {
+    new Notification(title, options);
     return true;
   } catch (err) {
     console.warn('Could not display system notification:', err);
@@ -66,7 +78,7 @@ export async function requestNotificationPermission(): Promise<NotificationPermi
       // Send initial welcome notification to confirm setup
       await showSystemNotification(
         'شجرة عائلة الفردان',
-        'تم تفعيل الإشعارات بنجاح! ستصلك التحديثات والتهاني العائلية مباشرة على هاتفك.'
+        'تم تفعيل الإشعارات. ستظهر لك الإشعارات العائلية على هذا الجهاز أثناء فتح الموقع.'
       );
     }
     return permission;
@@ -146,7 +158,7 @@ export function listenToCloudNotifications(
 
   if (!isFirestoreQuotaExhausted()) {
     try {
-      const q = query(NOTIFICATIONS_COLLECTION, orderBy('createdAt', 'desc'), limit(15));
+      const q = query(NOTIFICATIONS_COLLECTION, orderBy('createdAt', 'desc'), limit(1)) // آخر إشعار فقط: قراءة واحدة لكل زائر;
 
       unsubFirestore = onSnapshot(
         q,
@@ -223,56 +235,29 @@ export async function sendCloudNotification(
     return { success: false, error: 'يرجى كتابة عنوان الإشعار ونص الرسالة' };
   }
 
-  const createdAt = Date.now();
-  const fallbackId = `notif_${createdAt}`;
-
-  // If Firestore quota is available, write to Firestore
-  if (!isFirestoreQuotaExhausted()) {
-    try {
-      const writePromise = addDoc(NOTIFICATIONS_COLLECTION, {
-        title: cleanTitle,
-        body: cleanBody,
-        createdAt,
-        createdBy: 'المشرف المعتمد',
-        source: 'web_admin'
-      });
-      const timeoutPromise = new Promise((_, reject) =>
-        setTimeout(() => reject(new Error('TIMEOUT_OR_BACKOFF')), 3500)
-      );
-      await Promise.race([writePromise, timeoutPromise]);
-      return { success: true };
-    } catch (err: any) {
-      const msg = String(err?.message || err || '');
-      if (
-        err?.code === 'resource-exhausted' ||
-        msg.includes('resource-exhausted') ||
-        msg.includes('RESOURCE_EXHAUSTED') ||
-        msg.includes('Quota') ||
-        msg === 'TIMEOUT_OR_BACKOFF'
-      ) {
-        tripFirestoreCircuitBreaker();
-      }
-    }
+  if (isFirestoreQuotaExhausted()) {
+    return { success: false, error: 'تعذّر الإرسال الآن: انتهت حصة Firebase اليومية (تتجدد 11:00 صباحاً بتوقيت البحرين).' };
   }
-
-  // Fallback dispatch when Firestore daily free quota is reached: trigger local/system notification immediately
   try {
-    if (typeof window !== 'undefined') {
-      window.dispatchEvent(
-        new CustomEvent('fardan-local-notification', {
-          detail: {
-            id: fallbackId,
-            title: cleanTitle,
-            body: cleanBody,
-            createdAt
-          }
-        })
-      );
-    }
-    await showSystemNotification(cleanTitle, cleanBody).catch(() => {});
+    const writePromise = addDoc(NOTIFICATIONS_COLLECTION, {
+      title: cleanTitle,
+      body: cleanBody,
+      createdAt: Date.now(),
+      createdBy: 'المشرف المعتمد',
+      source: 'web_admin'
+    });
+    const timeoutPromise = new Promise((_, reject) => setTimeout(() => reject(new Error('TIMEOUT_OR_BACKOFF')), 8000));
+    await Promise.race([writePromise, timeoutPromise]);
     return { success: true };
   } catch (err: any) {
-    return { success: false, error: err?.message || 'فشل إرسال الإشعار' };
+    const msg = String(err?.message || err || '');
+    if (err?.code === 'resource-exhausted' || msg.includes('resource-exhausted') || msg.includes('RESOURCE_EXHAUSTED') || msg.includes('Quota')) {
+      tripFirestoreCircuitBreaker();
+      return { success: false, error: 'تعذّر الإرسال: انتهت حصة Firebase اليومية (تتجدد 11:00 صباحاً بتوقيت البحرين).' };
+    }
+    if (msg === 'TIMEOUT_OR_BACKOFF') {
+      return { success: false, error: 'لم يتأكد الإرسال بسبب بطء الاتصال. تحقّق بعد قليل قبل إعادة الإرسال حتى لا يتكرر.' };
+    }
+    return { success: false, error: 'تعذّر إرسال الإشعار. تأكد من الاتصال ومن تسجيل الدخول كمشرف عام.' };
   }
 }
-

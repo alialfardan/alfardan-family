@@ -5,7 +5,8 @@
  * يعمل في GitHub Actions: يبني صفحة داخلية (scripts/memorial-reminder) ويفتحها في متصفح آلي
  * على عنوان الموقع نفسه حتى تُحمَّل الصور كما في الموقع. كل اتصال بـ Firebase ممنوع: لا قراءات.
  *
- * الاستخدام: node scripts/memorial-reminder/run.mjs [--days=1] [--key=o70] [--dry-run]
+ * الاستخدام: node scripts/memorial-reminder/run.mjs [--days=1|--days=0,1] [--key=o70] [--dry-run]
+ *   --days=0,1: ذكريات الغد + ذكريات اليوم (تعويض يوم فات فيه التذكير)
  *   البيئة: TELEGRAM_BOT_TOKEN و TELEGRAM_CHAT_ID (إلا مع --dry-run)
  */
 import { createRequire } from 'node:module';
@@ -23,7 +24,8 @@ const args = Object.fromEntries(
     return [k, v ?? true];
   })
 );
-const DAYS = Number(args.days ?? 1);
+const DAYS = [...new Set(String(args.days ?? '1').split(',').map(Number).filter((n) => Number.isInteger(n) && n >= 0))];
+if (!DAYS.length) DAYS.push(1);
 const ONLY_KEY = typeof args.key === 'string' ? args.key : undefined;
 const DRY = Boolean(args['dry-run']);
 const TOKEN = process.env.TELEGRAM_BOT_TOKEN;
@@ -57,10 +59,13 @@ async function main() {
   page.on('pageerror', (e) => console.error('pageerror:', e.message));
   await page.goto(`${SITE}/__memorial/index.html`, { waitUntil: 'networkidle', timeout: 60000 });
   await page.waitForFunction(() => (window).__memorialReady === true, null, { timeout: 30000 });
-  const items = await page.evaluate(([d, k]) => (window).__memorialReminders(d, k), [DAYS, ONLY_KEY]);
+  const items = [];
+  for (const d of ONLY_KEY ? [DAYS[0]] : DAYS) {
+    const got = await page.evaluate(([dd, k]) => (window).__memorialReminders(dd, k), [d, ONLY_KEY]);
+    console.log(`ذكريات بعد ${d} يوم: ${got.length}`);
+    for (const it of got) items.push({ ...it, days: d });
+  }
   await browser.close();
-
-  console.log(`ذكريات بعد ${DAYS} يوم: ${items.length}`);
   if (DRY) await mkdir(path.join(ROOT, '.memorial-build/out'), { recursive: true });
   for (const it of items) {
     console.log(`- ${it.key}: ${it.name}`);
@@ -74,7 +79,11 @@ async function main() {
     if (png) {
       const fd = new FormData();
       fd.append('chat_id', CHAT);
-      fd.append('caption', ONLY_KEY ? `🔔 تجربة: بطاقة ذكرى ${it.name} — البطاقة ثم النص للنسخ` : `🔔 تذكير: ذكرى وفاة ${it.name} غداً — البطاقة ثم النص للنسخ`);
+      fd.append('caption', ONLY_KEY
+          ? `🔔 تجربة: بطاقة ذكرى ${it.name} — البطاقة ثم النص للنسخ`
+          : it.days === 0
+            ? `🔔 تذكير متأخر: ذكرى وفاة ${it.name} اليوم — البطاقة ثم النص للنسخ`
+            : `🔔 تذكير: ذكرى وفاة ${it.name} غداً — البطاقة ثم النص للنسخ`);
       fd.append('photo', new Blob([png], { type: 'image/png' }), `memorial-${it.key}.png`);
       await tg('sendPhoto', fd);
     }
