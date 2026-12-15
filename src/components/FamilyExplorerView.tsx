@@ -804,7 +804,7 @@ export const FamilyExplorerView: React.FC<FamilyExplorerViewProps> = ({
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-              {registry.heads.map(head => {
+              {registry.heads.map((head, headIdx) => {
                 const branchInfo = BRANCH_COLORS[head.branch] || BRANCH_COLORS.b0;
                 const branchStat = registry.stats.branchesStats.find(b => b.key === head.key);
                 const count = branchStat ? branchStat.count : 0;
@@ -816,9 +816,10 @@ export const FamilyExplorerView: React.FC<FamilyExplorerViewProps> = ({
                   <button
                     key={`head-card-${head.key}`}
                     onClick={() => handleOpenPerson(head.key)}
-                    style={{ borderColor: branchAccent(head.branch) }}
-                    className={`sm:[&:last-child:nth-child(odd)]:col-span-2 sm:[&:last-child:nth-child(odd)]:justify-self-center sm:[&:last-child:nth-child(odd)]:w-[calc(50%-0.4375rem)] relative overflow-hidden flex items-center justify-between p-4 min-h-[88px] rounded-2xl border-[5px] bg-white shadow-sm hover:shadow-md hover:-translate-y-0.5 active:scale-[0.98] transition-all text-right group cursor-pointer`}
+                    style={{ borderColor: branchAccent(head.branch), boxShadow: `0 0 0 1px ${branchAccent(head.branch)}33, 0 0 22px -2px ${branchAccent(head.branch)}99` }}
+                    className={`sm:[&:last-child:nth-child(odd)]:col-span-2 sm:[&:last-child:nth-child(odd)]:justify-self-center sm:[&:last-child:nth-child(odd)]:w-[calc(50%-0.4375rem)] relative flex items-center justify-between p-4 min-h-[88px] rounded-2xl border-[5px] bg-white hover:-translate-y-0.5 active:scale-[0.98] transition-all text-right group cursor-pointer`}
                   >
+                    <span aria-hidden className="branch-ring-shine" style={{ animationDelay: `${headIdx * 1.6}s` }} />
                     <div className="relative flex items-center gap-3.5 min-w-0">
                       <div
                         className="w-12 h-12 rounded-2xl flex items-center justify-center flex-shrink-0 overflow-hidden shadow-sm group-hover:scale-105 transition-transform bg-white"
