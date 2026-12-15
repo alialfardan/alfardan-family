@@ -2881,6 +2881,7 @@ export default function App() {
               privacyModeEnabled={privacyModeEnabled}
               isFamilyMember={isFamilyMember}
               familyGateRequest={familyGateRequest}
+              onFamilyGateHandled={() => setFamilyGateRequest(0)}
               onUnlockFamilyMode={handleUnlockFamilyMode}
               onLockFamilyMode={handleLockFamilyMode}
               onOpenContact={() => setIsContactModalOpen(true)}
