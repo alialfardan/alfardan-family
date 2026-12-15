@@ -110,7 +110,7 @@
   text-overflow: ellipsis;
 }
 .pp-sitename-sub { display: block; font-size: 0.78rem; color: color-mix(in srgb, white 85%, transparent); }
-.pp-topbtns { display: flex; flex-direction: column; gap: 0.4rem; align-items: stretch; }
+.pp-topbtns { display: flex; flex-direction: column-reverse; gap: 0.4rem; align-items: stretch; }
 @container (min-width: 34rem) {
   .pp-topbtns { flex-direction: row-reverse; }
   .pp-sitename-title { font-size: 1.35rem; }
@@ -230,43 +230,48 @@
   border-bottom: 2px solid var(--pp-gold);
   font-family: var(--hds-font-display);
   font-weight: 800;
-  font-size: 1.2rem;
+  font-size: clamp(0.82rem, 3.6cqw, 1.25rem);
+  white-space: nowrap;
+  padding-inline: clamp(0.6rem, 2.6cqw, 1.1rem);
   border-radius: 1.4rem 1.4rem 0 0;
 }
-.pp-card-head svg { color: var(--pp-gold); width: 1.35rem; height: 1.35rem; }
-.pp-card-body { padding: 1rem 1.1rem 1.15rem; }
+.pp-card-head svg { color: var(--pp-gold); width: 1.25em; height: 1.25em; flex-shrink: 0; }
+.pp-card-head > * { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.pp-card-body { padding: clamp(0.55rem, 2.6cqw, 1rem) clamp(0.55rem, 2.6cqw, 1.1rem) clamp(0.7rem, 2.8cqw, 1.15rem); }
 .pp-card-body .bg-white { background-color: color-mix(in srgb, var(--hds-surface) 85%, transparent); }
 
 /* بطاقة الملاحظات بزوايا ذهبية */
-.pp-card--ornate { border: 2px solid var(--pp-gold-line); }
-.pp-card--ornate::before,
-.pp-card--ornate::after {
-  content: '';
-  position: absolute;
-  bottom: 4px;
-  width: 52px;
-  height: 52px;
-  background: url('/assets/person-profile/gold-corner.png') center / contain no-repeat;
-  pointer-events: none;
-  opacity: 0.9;
+.pp-card--ornate {
+  border: 2px solid var(--pp-gold);
+  outline: 1px solid var(--pp-gold-line);
+  outline-offset: -7px;
+  padding-top: 1.7rem !important;
+  padding-bottom: 1.6rem !important;
 }
-.pp-card--ornate::before { left: 4px; transform: scaleY(-1); }
-.pp-card--ornate::after { right: 4px; transform: scale(-1, -1); }
+.pp-orn { position: absolute; width: 46px; height: auto; pointer-events: none; }
+.pp-orn--tl { top: 3px; left: 3px; }
+.pp-orn--tr { top: 3px; right: 3px; transform: scaleX(-1); }
+.pp-orn--bl { bottom: 3px; left: 3px; transform: scaleY(-1); }
+.pp-orn--br { bottom: 3px; right: 3px; transform: scale(-1, -1); }
+.pp-orn-top { position: absolute; top: -2px; left: 50%; width: 140px; height: auto; transform: translateX(-50%); pointer-events: none; }
 
 /* قسمان متجاوران حين تتسع البطاقة */
 .pp-grid2 { display: grid; gap: 1rem; }
-@container (min-width: 40rem) {
-  .pp-grid2 { grid-template-columns: 1fr 1fr; align-items: stretch; }
+@container (min-width: 20.5rem) {
+  .pp-grid2 { grid-template-columns: 1fr 1fr; align-items: stretch; gap: 0.6rem; }
+}
+@container (min-width: 34rem) {
+  .pp-grid2 { gap: 1rem; }
 }
 
 /* أهم المعلومات */
-.pp-facts { padding: 0.25rem 1.1rem 0.75rem; }
+.pp-facts { padding: 0.1rem clamp(0.55rem, 2.6cqw, 1.1rem) 0.6rem; }
 .pp-facts > .py-3 { border-bottom: 1px solid color-mix(in srgb, var(--pp-gold-line) 45%, transparent); padding-block: 0.8rem; }
-.pp-facts .text-\[13px\] { font-size: 1rem !important; font-weight: 700 !important; color: var(--pp-emerald) !important; }
-.pp-facts .text-sm { font-size: 1.05rem !important; }
-.pp-facts .text-xs { font-size: 0.92rem !important; }
-.pp-facts .text-\[11px\] { font-size: 0.85rem !important; }
-.pp-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; padding-top: 0.8rem; }
+.pp-facts .text-\[13px\] { font-size: clamp(0.85rem, 3.7cqw, 1.05rem) !important; font-weight: 800 !important; color: color-mix(in srgb, var(--pp-gold) 55%, var(--pp-gold-ink)) !important; }
+.pp-facts .text-sm { font-size: clamp(0.88rem, 3.8cqw, 1.1rem) !important; color: var(--pp-emerald) !important; font-weight: 800 !important; }
+.pp-facts .text-xs { font-size: clamp(0.78rem, 3.4cqw, 0.92rem) !important; }
+.pp-facts .text-\[11px\] { font-size: clamp(0.72rem, 3.1cqw, 0.85rem) !important; }
+.pp-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.35rem; padding-top: 0.7rem; }
 .pp-stat {
   display: flex;
   flex-direction: column;
@@ -279,20 +284,20 @@
   text-align: center;
 }
 .pp-stat svg { color: var(--pp-gold); }
-.pp-stat-num { font-family: var(--hds-font-display); font-weight: 800; font-size: 1.85rem; line-height: 1.1; color: var(--pp-emerald); }
-.pp-stat-label { font-size: 0.82rem; font-weight: 600; color: var(--pp-muted); line-height: 1.25; }
+.pp-stat-num { font-family: var(--hds-font-display); font-weight: 800; font-size: clamp(1.4rem, 7.2cqw, 1.95rem); line-height: 1.1; color: var(--pp-text); }
+.pp-stat-label { font-size: clamp(0.7rem, 3cqw, 0.85rem); font-weight: 700; color: var(--pp-muted); line-height: 1.25; }
 
 /* النسب */
 .pp-nasab {
   text-align: center;
   font-family: var(--hds-font-display);
   font-weight: 700;
-  font-size: clamp(1.15rem, 4.4cqw, 1.35rem);
-  line-height: 1.9;
+  font-size: clamp(1rem, 4.3cqw, 1.35rem);
+  line-height: 1.75;
   color: var(--pp-text);
 }
 .pp-nasab .text-amber-600 { font-size: 0.85em !important; color: var(--pp-gold) !important; }
-.pp-nasab-sub { display: block; text-align: center; font-size: 0.95rem; color: var(--pp-muted); margin-top: 0.2rem; }
+.pp-nasab-sub { display: block; text-align: center; font-size: clamp(0.78rem, 3.3cqw, 0.95rem); color: var(--pp-muted); margin-top: 0.2rem; }
 
 /* ================= أدوات المشرف ================= */
 .pp-tools {
@@ -318,8 +323,8 @@
   border: 1px solid var(--pp-gold-line);
   color: var(--pp-emerald);
   font-family: var(--hds-font-display);
-  font-size: 0.85rem;
-  font-weight: 700;
+  font-size: clamp(0.72rem, 3.3cqw, 0.9rem);
+  font-weight: 800;
   line-height: 1.25;
   text-align: center;
   cursor: pointer;
@@ -331,8 +336,9 @@
 
 /* زر وثيقة النسب الذهبي المعدني */
 .pp-gold-btn {
-  font-size: 1.15rem !important;
-  min-height: 54px !important;
+  font-size: clamp(0.92rem, 4cqw, 1.15rem) !important;
+  min-height: 50px !important;
+  white-space: nowrap;
   background: linear-gradient(180deg, var(--pp-gold-light) 0%, var(--pp-gold) 55%, color-mix(in srgb, var(--pp-gold) 70%, black) 100%);
   color: var(--pp-gold-ink);
   border: 1px solid color-mix(in srgb, var(--pp-gold) 70%, black);
@@ -341,23 +347,38 @@
 .pp-gold-btn:hover { filter: brightness(1.05); }
 
 /* ================= العائلة ================= */
-.pp-fam .text-xs { font-size: 0.95rem !important; }
-.pp-fam .text-\[11px\] { font-size: 0.875rem !important; }
-.pp-fam .text-\[10px\] { font-size: 0.8rem !important; }
-.pp-fam .text-\[9px\] { font-size: 0.75rem !important; }
+.pp-fam .text-xs { font-size: clamp(0.8rem, 3.5cqw, 0.95rem) !important; }
+.pp-fam .text-\[11px\] { font-size: clamp(0.72rem, 3.1cqw, 0.875rem) !important; }
+.pp-fam .text-\[10px\] { font-size: clamp(0.68rem, 2.9cqw, 0.8rem) !important; }
+.pp-fam .text-\[9px\] { font-size: clamp(0.66rem, 2.8cqw, 0.75rem) !important; }
+/* لا يتجاوز أي عمود عرضه */
+.pp-grid2 > *, .pp-fam-top > *, .pp-group-body > *, .pp-rows > *, .pp-kids > * { min-width: 0; }
+.pp-row > span { flex-shrink: 0; }
+.pp-row > span:first-of-type { flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: right; }
+@container (max-width: 33.99rem) {
+  .pp-kids .pp-row { gap: 0.3rem; padding-inline: 0.35rem; }
+  .pp-kids .pp-row-chev { width: 0.9rem; height: 0.9rem; }
+  .pp-kids .pp-row > span:not(:first-of-type) { padding-inline: 0.2rem; }
+}
+.pp-prow .min-w-0 > * { overflow-wrap: anywhere; }
+@container (max-width: 33.99rem) {
+  /* الجيل مكرر في رأس البطاقة لكل الأبناء: يُخفى في الصفوف الضيقة فقط */
+  .pp-row .text-slate-400, .pp-row .text-rose-400 { display: none; }
+  .pp-fam .flex.items-center.justify-between { flex-wrap: wrap; gap: 0.35rem; }
+}
 .pp-sub-title {
   font-family: var(--hds-font-display);
   font-weight: 800;
-  font-size: 1.15rem;
+  font-size: clamp(0.92rem, 4cqw, 1.2rem);
   color: var(--pp-emerald);
 }
 .pp-fam-top { display: grid; gap: 1rem; }
-@container (min-width: 34rem) {
-  .pp-fam-top { grid-template-columns: 1fr 1fr; align-items: start; }
-  .pp-fam-top > .pp-fam-col + .pp-fam-col { border-inline-start: 1px solid color-mix(in srgb, var(--pp-gold-line) 55%, transparent); padding-inline-start: 1rem; }
+@container (min-width: 20.5rem) {
+  .pp-fam-top { grid-template-columns: 1fr 1fr; align-items: start; gap: 0.6rem; }
+  .pp-fam-top > .pp-fam-col + .pp-fam-col { border-inline-start: 1px solid color-mix(in srgb, var(--pp-gold-line) 55%, transparent); padding-inline-start: 0.6rem; }
 }
 .pp-rows { display: grid; gap: 0.45rem; }
-@container (min-width: 34rem) {
+@container (min-width: 20.5rem) {
   .pp-rows--2 { grid-template-columns: 1fr 1fr; }
 }
 .pp-row,
@@ -366,17 +387,18 @@
   align-items: center;
   gap: 0.6rem;
   width: 100%;
-  min-height: 52px;
-  padding: 0.4rem 0.6rem;
-  border-radius: 0.9rem;
+  min-height: 46px;
+  padding: 0.3rem 0.45rem;
+  gap: 0.45rem;
+  border-radius: 0.85rem;
   background: var(--pp-row-bg);
   border: 1px solid color-mix(in srgb, var(--pp-gold-line) 65%, transparent);
   box-shadow: 0 4px 10px -8px rgba(20, 69, 50, 0.45);
   text-align: right;
   color: var(--pp-text);
   font-family: var(--hds-font-display);
-  font-weight: 700;
-  font-size: 1.05rem !important;
+  font-weight: 800;
+  font-size: clamp(0.88rem, 3.9cqw, 1.08rem) !important;
   cursor: pointer;
   transition: border-color 0.15s ease, background-color 0.15s ease;
 }
@@ -387,8 +409,8 @@
 .pp-row--f, .pp-prow--f { color: var(--pp-rose); }
 .pp-row--f { background: color-mix(in srgb, var(--pp-rose-bg) 70%, var(--pp-row-bg)); border-color: var(--pp-rose-line); }
 .pp-row-av {
-  width: 40px;
-  height: 40px;
+  width: clamp(28px, 8.4cqw, 42px);
+  height: clamp(28px, 8.4cqw, 42px);
   border-radius: 9999px;
   overflow: hidden;
   flex-shrink: 0;
@@ -402,13 +424,17 @@
 .pp-row-av > * { width: 100%; height: 100%; }
 .pp-row-chev { margin-inline-start: auto; width: 1.15rem; height: 1.15rem; color: var(--pp-muted); flex-shrink: 0; }
 .pp-srow {
-  padding: 0.6rem 0.75rem;
+  padding: 0.45rem 0.55rem;
   border-radius: 0.9rem;
   background: var(--pp-row-bg);
   border: 1px solid color-mix(in srgb, var(--pp-gold-line) 65%, transparent);
   box-shadow: 0 4px 10px -8px rgba(20, 69, 50, 0.45);
 }
-.pp-srow h4, .pp-srow .font-bold.text-xs { font-size: 1.05rem !important; font-family: var(--hds-font-display); }
+.pp-srow h4, .pp-srow .font-bold.text-xs { font-size: clamp(0.88rem, 3.9cqw, 1.08rem) !important; font-family: var(--hds-font-display); font-weight: 800; }
+.pp-srow .pt-2.border-t { padding-top: 0.35rem; }
+.pp-srow .pt-2.border-t > div { flex-wrap: wrap; row-gap: 0.15rem; }
+.pp-srow .pp-row-av { width: clamp(28px, 8cqw, 38px); height: clamp(28px, 8cqw, 38px); }
+.pp-srow .pt-2.border-t > span:last-child { display: none; } /* «مفصلون أدناه» */
 .pp-group {
   border-radius: 1.1rem;
   border: 1px solid color-mix(in srgb, var(--pp-gold-line) 70%, transparent);
@@ -426,13 +452,13 @@
 }
 .pp-group-head .text-xs { font-size: 1rem !important; font-family: var(--hds-font-display); }
 .pp-group-body { display: grid; gap: 0.75rem; padding: 0.75rem; }
-@container (min-width: 34rem) {
-  .pp-group-body { grid-template-columns: 1fr 1fr; align-items: start; }
+@container (min-width: 20.5rem) {
+  .pp-group-body { grid-template-columns: 1fr 1fr; align-items: start; gap: 0.5rem; padding: 0.5rem; }
 }
-.pp-kids { display: grid; gap: 0.45rem; border-radius: 1rem; padding: 0.6rem; }
+.pp-kids { display: grid; gap: 0.4rem; border-radius: 1rem; padding: clamp(0.35rem, 1.8cqw, 0.6rem); }
 .pp-kids--m { background: color-mix(in srgb, var(--hds-emerald-soft) 45%, transparent); border: 1px solid color-mix(in srgb, var(--pp-gold-line) 45%, transparent); }
 .pp-kids--f { background: var(--pp-rose-bg); border: 1px solid var(--pp-rose-line); }
-.pp-kids-title { font-family: var(--hds-font-display); font-weight: 800; font-size: 1.1rem; color: var(--pp-emerald); }
+.pp-kids-title { font-family: var(--hds-font-display); font-weight: 800; font-size: clamp(0.92rem, 4cqw, 1.15rem); color: var(--pp-emerald); }
 .pp-kids--f .pp-kids-title { color: var(--pp-rose); }
 
 /* اختصارا الوثائق والصور */
@@ -454,7 +480,7 @@
   box-shadow: 0 10px 22px -16px rgba(20, 69, 50, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.7);
 }
 .pp-tile svg { color: var(--pp-emerald); width: 1.9rem; height: 1.9rem; }
-.pp-tile .text-sm { font-size: 1.2rem !important; }
+.pp-tile .text-sm { font-size: clamp(1.02rem, 4.4cqw, 1.25rem) !important; }
 .pp-tile .text-xs { font-size: 1.05rem !important; color: var(--pp-emerald) !important; }
 .pp-tile:hover { border-color: var(--pp-gold); }
 
@@ -491,3 +517,7 @@ html.dark .pp-tile svg, html.dark .pp-tile .text-xs { color: var(--pp-gold-light
 @media (prefers-reduced-motion: reduce) {
   .pp-tool, .pp-row { transition: none; }
 }
+
+/* اسم الزوجة في رأس المجموعة يلتف ولا يُقصّ */
+.pp-group-head .truncate { white-space: normal; overflow: visible; }
+.pp-group-head { flex-wrap: wrap; }

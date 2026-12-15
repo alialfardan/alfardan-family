@@ -1826,7 +1826,11 @@ function getSpouseOrdinal(index: number, isFemaleUser: boolean): string {
 
         {/* Notes & Bio Section (للزائر تظهر عند وجود نبذة فقط) */}
         {(person.note || isAuthorized) && (
-        <div className="pp-card pp-card--ornate p-4 pb-10">
+        <div className="pp-card pp-card--ornate p-4">
+          <img src="/assets/person-profile/gold-divider.png" alt="" aria-hidden="true" className="pp-orn-top" />
+          {(['tl', 'tr', 'bl', 'br'] as const).map((c) => (
+            <img key={c} src="/assets/person-profile/gold-corner.png" alt="" aria-hidden="true" className={`pp-orn pp-orn--${c}`} />
+          ))}
           <div className="flex items-center justify-between mb-2">
             <span className="text-sm font-bold font-['Alexandria'] text-emerald-900 flex items-center gap-1.5"><FileText className="w-4 h-4 text-amber-600" /> نبذة وملاحظات</span>
             {isAuthorized && !isEditingNote ? (
