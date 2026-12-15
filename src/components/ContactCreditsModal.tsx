@@ -434,8 +434,7 @@ export const ContactCreditsModal: React.FC<ContactCreditsModalProps> = ({
 
                   {/* Exact user-mandated statement */}
                   <div
-                    className="text-base sm:text-lg font-black font-['Alexandria'] text-[#eb0e0e] leading-snug px-2 max-w-lg text-center"
-                    style={{ color: '#eb0e0e' }}
+                    className="text-base sm:text-lg font-black font-['Alexandria'] text-[var(--hds-gold-ink)] dark:text-[var(--hds-gold-light)] leading-snug px-2 max-w-lg text-center"
                   >
                     <div>«تم بعون الله وفضله التحقيق بدقة المعلومات بواسطة</div>
                     <div className="mt-1 text-lg sm:text-xl font-black">
