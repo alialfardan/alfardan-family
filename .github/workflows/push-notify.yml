@@ -1,0 +1,48 @@
+name: Push notify
+run-name: "إشعار للأجهزة ${{ inputs.test_hash != '' && '(تجربة)' || '' }}"
+# إرسال إشعار حقيقي (FCM) لأجهزة العائلة. تطلبه خدمة الصور على Cloudflare بعد التحقق أن الطالب هو المالك.
+# المدخلات أرقام فقط (لا نص الإشعار ولا أرقام الأجهزة): السكربت يقرأ التفاصيل من Firestore.
+# بلا أسرار: دخول Google بلا مفاتيح بحساب site-reporter (قراءة + إرسال FCM فقط).
+on:
+  workflow_dispatch:
+    inputs:
+      notif_id:
+        description: 'معرّف مستند notifications (إرسال للجميع)'
+        required: false
+        default: ''
+      test_hash:
+        description: 'بصمة جهاز واحد (إشعار تجريبي)'
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: push-notify
+  cancel-in-progress: false
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Google sign-in (keyless)
+        id: gcp
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: projects/1034025998907/locations/global/workloadIdentityPools/github/providers/alfardan-repo
+          service_account: site-reporter@alfardan-family.iam.gserviceaccount.com
+          token_format: access_token
+          create_credentials_file: false
+      - name: Send
+        env:
+          GCP_TOKEN: ${{ steps.gcp.outputs.access_token }}
+          NOTIF_ID: ${{ inputs.notif_id }}
+          TEST_HASH: ${{ inputs.test_hash }}
+        run: node scripts/push-send.mjs

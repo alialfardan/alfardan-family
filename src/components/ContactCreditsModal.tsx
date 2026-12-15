@@ -36,7 +36,8 @@ interface ContactCreditsModalProps {
   onOpenAuthModal?: () => void;
   isNotificationsGranted?: boolean;
   onEnableNotifications?: () => void;
-  onSendNotification?: (title: string, body: string) => Promise<{ success: boolean; error?: string }>;
+  onSendNotification?: (title: string, body: string) => Promise<{ success: boolean; error?: string; warning?: string }>;
+  onTestPush?: () => Promise<{ ok: boolean; message: string }>;
   onShowToast?: (msg: string) => void;
 }
 
@@ -50,6 +51,7 @@ export const ContactCreditsModal: React.FC<ContactCreditsModalProps> = ({
   isNotificationsGranted = false,
   onEnableNotifications,
   onSendNotification,
+  onTestPush,
   onShowToast
 }) => {
   // Resolve values with rock-solid fallbacks
@@ -112,11 +114,11 @@ export const ContactCreditsModal: React.FC<ContactCreditsModalProps> = ({
     try {
       const res = await onSendNotification(notifTitle.trim(), notifBody.trim());
       if (res.success) {
-        setNotifSentStatus('تم إرسال الإشعار. يظهر لكل من يفتح الموقع الآن أو عند فتحه.');
+        setNotifSentStatus(res.warning || 'تم الإرسال ✓ يصل للهواتف المشتركة خلال دقيقة تقريباً، ويظهر لكل من يفتح الموقع.');
         setNotifTitle('');
         setNotifBody('');
         if (onShowToast) onShowToast('تم إرسال الإشعار ✓');
-        setTimeout(() => setNotifSentStatus(null), 5000);
+        if (!res.warning) setTimeout(() => setNotifSentStatus(null), 8000);
       } else {
         setNotifSentStatus(res.error || 'فشل إرسال الإشعار');
       }
@@ -697,7 +699,7 @@ export const ContactCreditsModal: React.FC<ContactCreditsModalProps> = ({
                           </h4>
                         </div>
                         <p className="text-xs text-amber-100/90 leading-relaxed">
-                          تظهر لك إعلانات العائلة وتهانيها على هذا الجهاز أثناء فتح الموقع
+                          تصلك أخبار العائلة وتهانيها على هذا الجهاز حتى والموقع مغلق (في الآيفون: بعد إضافة الموقع إلى الشاشة الرئيسية)
                         </p>
                       </div>
                     </div>
@@ -741,7 +743,7 @@ export const ContactCreditsModal: React.FC<ContactCreditsModalProps> = ({
                     </div>
 
                     <p className="text-xs text-emerald-200/90 leading-relaxed">
-                      يظهر الإشعار فوراً لكل من يفتح الموقع، وفي شريط إشعارات الهاتف لمن فعّل الإشعارات والموقع مفتوح. لا يصل لمن أغلق الموقع، فاستعمل الواتساب للأخبار المهمة.
+                      يصل الإشعار إلى هواتف كل من فعّل الإشعارات خلال دقيقة تقريباً حتى والموقع مغلق، ويظهر أيضاً لكل من يفتح الموقع. من لم يفعّلها لن يصله، فالواتساب يبقى للأخبار المهمة.
                     </p>
 
                     <div className="space-y-2.5">
@@ -781,7 +783,23 @@ export const ContactCreditsModal: React.FC<ContactCreditsModalProps> = ({
                       </div>
                     )}
 
-                    <div className="flex items-center justify-end pt-1">
+                    <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-end gap-2 pt-1">
+                      {onTestPush && isNotificationsGranted && (
+                        <button
+                          type="button"
+                          disabled={isSendingNotif}
+                          onClick={async () => {
+                            setIsSendingNotif(true);
+                            const r = await onTestPush();
+                            setNotifSentStatus(r.message);
+                            setIsSendingNotif(false);
+                          }}
+                          className="w-full sm:w-auto min-h-[44px] flex items-center justify-center gap-2 py-2.5 px-5 rounded-xl border border-emerald-400/50 text-emerald-100 font-bold text-xs sm:text-sm hover:bg-emerald-800/60 active:scale-95 transition-all cursor-pointer disabled:opacity-50"
+                        >
+                          <Bell className="w-4 h-4" />
+                          <span>تجربة على جهازي</span>
+                        </button>
+                      )}
                       <button
                         type="submit"
                         disabled={isSendingNotif || !notifTitle.trim() || !notifBody.trim()}
