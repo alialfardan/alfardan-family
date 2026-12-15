@@ -21,6 +21,7 @@ import {
   Copy,
   Check,
   ExternalLink,
+  MapPin,
   ChevronDown,
   RotateCcw,
   Settings2,
@@ -869,6 +870,18 @@ export const SmartVoiceAdvisor: React.FC<SmartVoiceAdvisorProps> = ({
               </div>
             )}
           </div>
+        )}
+
+        {res.mapUrl && (
+          <a
+            href={res.mapUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1.5 min-h-[48px] px-3.5 bg-emerald-800 hover:bg-emerald-900 text-white rounded-2xl text-sm font-bold cursor-pointer"
+          >
+            <MapPin className="w-4 h-4" />
+            <span>موقع القبر على الخريطة</span>
+          </a>
         )}
 
         {(res.matchedPrimaryPerson || res.matchedSecondaryPerson) && (
