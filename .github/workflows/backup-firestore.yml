@@ -37,7 +37,11 @@ jobs:
         if: github.event_name == 'schedule' || inputs.only_if_missing == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
         run: |
+          # جدولة GitHub المتأخرة قبل تجديد الحصة (08:00 UTC = 11:00 البحرين) تتنحّى: مُجدول Cloudflare يشغّلها 08:20 بالضبط،
+          # حتى لا تُستهلك بقية حصة الأمس (~1,900 قراءة) ثم تُتخطّى النسخة الصحيحة بعد التجديد
+          if [ "$EVENT" = "schedule" ] && [ "$(date -u +%-H)" -lt 8 ]; then echo "قبل تجديد الحصة — يتولاها مُجدول Cloudflare 08:20"; echo "skip=true" >> "$GITHUB_OUTPUT"; exit 0; fi
           TODAY=$(date -u +%Y-%m-%d)
           N=$(gh api "repos/${GITHUB_REPOSITORY}/actions/workflows/backup-firestore.yml/runs?status=success&created=>=${TODAY}&per_page=20" --jq "[.workflow_runs[] | select(.id != ${GITHUB_RUN_ID})] | length")
           if [ "$N" -gt 0 ]; then echo "نسخة اليوم موجودة — لا تكرار"; echo "skip=true" >> "$GITHUB_OUTPUT"; else echo "skip=false" >> "$GITHUB_OUTPUT"; fi
