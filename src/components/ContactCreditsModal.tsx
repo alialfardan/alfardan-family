@@ -486,9 +486,9 @@ export const ContactCreditsModal: React.FC<ContactCreditsModalProps> = ({
                         <button
                           type="button"
                           onClick={onEnableNotifications}
-                          className="w-full sm:w-auto flex items-center justify-center gap-2 py-2.5 px-5 bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 active:scale-95 text-slate-950 font-bold text-xs rounded-xl shadow-md shadow-amber-900/20 transition-all cursor-pointer whitespace-nowrap"
+                          className="w-full sm:w-auto flex items-center justify-center gap-2 py-2.5 px-5 bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 active:scale-95 text-[var(--hds-gold-ink)] font-bold text-xs rounded-xl shadow-md shadow-amber-900/20 transition-all cursor-pointer whitespace-nowrap"
                         >
-                          <Bell className="w-4 h-4 text-slate-950" />
+                          <Bell className="w-4 h-4 text-[var(--hds-gold-ink)]" />
                           <span>🔔 تفعيل الإشعارات الآن</span>
                         </button>
                       )}
@@ -575,7 +575,7 @@ export const ContactCreditsModal: React.FC<ContactCreditsModalProps> = ({
                       <button
                         type="submit"
                         disabled={isSendingNotif || !notifTitle.trim() || !notifBody.trim()}
-                        className="w-full sm:w-auto flex items-center justify-center gap-2 py-2.5 px-6 bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 active:scale-95 text-slate-950 font-bold text-xs sm:text-sm rounded-xl shadow-md transition-all cursor-pointer disabled:opacity-50"
+                        className="w-full sm:w-auto flex items-center justify-center gap-2 py-2.5 px-6 bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 active:scale-95 text-[var(--hds-gold-ink)] font-bold text-xs sm:text-sm rounded-xl shadow-md transition-all cursor-pointer disabled:opacity-50"
                       >
                         <Send className="w-4 h-4" />
                         <span>{isSendingNotif ? 'جارِ الإرسال...' : '🚀 إرسال الإشعار الآن'}</span>
