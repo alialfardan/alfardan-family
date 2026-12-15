@@ -22,7 +22,7 @@ self.addEventListener('push', (event) => {
   event.waitUntil(
     self.registration.showNotification(title, {
       body: String(d.body || '').slice(0, 500),
-      icon: '/logo.png',
+      icon: '/notification-icon.png',
       badge: '/notification-badge.png',
       dir: 'rtl',
       lang: 'ar',
