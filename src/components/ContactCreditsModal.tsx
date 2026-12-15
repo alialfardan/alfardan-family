@@ -417,58 +417,7 @@ export const ContactCreditsModal: React.FC<ContactCreditsModalProps> = ({
           ) : (
             /* Visitor & Admin Display View */
             <>
-              {/* 1. Original Section: القائمون على العمل وإعداد وتوثيق الشجرة */}
-              <div className="space-y-3">
-                <div className="flex items-center justify-between">
-                  <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
-                    <Users className="w-4 h-4 text-amber-700" />
-                    <span>القائمون على العمل وإعداد وتوثيق الشجرة</span>
-                  </h3>
-                  <span className="text-[11px] text-slate-500">
-                    فريق الإعداد والمتابعة الميدانية
-                  </span>
-                </div>
-
-                <div className="bg-slate-50/90 border border-slate-200 rounded-2xl p-4 sm:p-5 space-y-3 shadow-xs">
-                  {/* Line 1 */}
-                  <div className="flex items-center gap-3 p-3 rounded-xl bg-white border border-slate-200/80 shadow-2xs">
-                    <div className="w-7 h-7 rounded-full bg-amber-100 text-amber-900 font-bold text-xs flex items-center justify-center flex-shrink-0">
-                      ١
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <div className="text-xs sm:text-sm font-bold text-slate-900">
-                        {lines[0] || DEFAULT_CONTACT_INFO.creditsLines![0]}
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Line 2 */}
-                  <div className="flex items-center gap-3 p-3 rounded-xl bg-white border border-slate-200/80 shadow-2xs">
-                    <div className="w-7 h-7 rounded-full bg-amber-100 text-amber-900 font-bold text-xs flex items-center justify-center flex-shrink-0">
-                      ٢
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <div className="text-xs sm:text-sm font-bold text-slate-900">
-                        {lines[1] || DEFAULT_CONTACT_INFO.creditsLines![1]}
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Line 3 */}
-                  <div className="flex items-center gap-3 p-3 rounded-xl bg-white border border-slate-200/80 shadow-2xs">
-                    <div className="w-7 h-7 rounded-full bg-amber-100 text-amber-900 font-bold text-xs flex items-center justify-center flex-shrink-0">
-                      ٣
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <div className="text-xs sm:text-sm font-bold text-slate-900">
-                        {lines[2] || DEFAULT_CONTACT_INFO.creditsLines![2]}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* 2. Original Section: خاتم التحقيق والاعتماد التاريخي */}
+              {/* 1. خاتم التحقيق والاعتماد التاريخي (أعلى الصفحة، بطلب المالك 15 ديسمبر 2026) */}
               <div className="relative bg-gradient-to-br from-amber-50 via-emerald-50/70 to-amber-50 border-2 border-amber-300/80 rounded-3xl p-5 sm:p-6 shadow-md text-center space-y-3 overflow-hidden">
                 <div className="absolute top-0 right-0 w-32 h-32 bg-amber-400/10 rounded-full blur-2xl pointer-events-none" />
                 <div className="absolute bottom-0 left-0 w-32 h-32 bg-emerald-500/10 rounded-full blur-2xl pointer-events-none" />
@@ -485,8 +434,7 @@ export const ContactCreditsModal: React.FC<ContactCreditsModalProps> = ({
 
                   {/* Exact user-mandated statement */}
                   <div
-                    className="text-base sm:text-lg font-black font-['Alexandria'] text-[#eb0e0e] leading-snug px-2 max-w-lg text-center"
-                    style={{ color: '#eb0e0e' }}
+                    className="text-base sm:text-lg font-black font-['Alexandria'] text-[var(--hds-gold-ink)] dark:text-[var(--hds-gold-light)] leading-snug px-2 max-w-lg text-center"
                   >
                     <div>«تم بعون الله وفضله التحقيق بدقة المعلومات بواسطة</div>
                     <div className="mt-1 text-lg sm:text-xl font-black">
@@ -505,7 +453,138 @@ export const ContactCreditsModal: React.FC<ContactCreditsModalProps> = ({
                 </div>
               </div>
 
-              {/* 3. Original Section: بيانات التواصل الرسمية وأزرار خدمات الزوار عبر الواتساب */}
+              {/* 2. إشعارات الشجرة */}
+              <div className="space-y-4">
+                {/* Visitor Notification Activation Card */}
+                <div className="bg-gradient-to-br from-amber-950 via-slate-900 to-emerald-950 text-white rounded-2xl p-4 sm:p-5 border border-amber-400/40 shadow-md space-y-3.5">
+                  <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
+                    <div className="flex items-center gap-3.5 w-full sm:w-auto">
+                      <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-400 to-amber-600 p-0.5 shadow-md flex-shrink-0">
+                        <div className="w-full h-full rounded-[14px] bg-slate-900 flex items-center justify-center text-amber-300">
+                          <Bell className="w-6 h-6" />
+                        </div>
+                      </div>
+                      <div className="space-y-0.5 min-w-0">
+                        <div className="flex items-center gap-2">
+                          <h4 className="text-xs sm:text-sm font-bold font-['Alexandria'] text-white">
+                            🔔 إشعارات الشجرة التنبيهية الفورية
+                          </h4>
+                        </div>
+                        <p className="text-xs text-amber-100/90 leading-relaxed">
+                          تصلك أخبار العائلة وتهانيها على هذا الجهاز حتى والموقع مغلق (في الآيفون: بعد إضافة الموقع إلى الشاشة الرئيسية)
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="w-full sm:w-auto flex-shrink-0">
+                      {isNotificationsGranted ? (
+                        <div className="flex items-center justify-center gap-1.5 py-2 px-4 rounded-xl bg-emerald-800/80 border border-emerald-400/40 text-emerald-200 text-xs font-bold">
+                          <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+                          <span>✓ الإشعارات مفعلة</span>
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={onEnableNotifications}
+                          className="w-full sm:w-auto flex items-center justify-center gap-2 py-2.5 px-5 bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 active:scale-95 text-[var(--hds-gold-ink)] font-bold text-xs rounded-xl shadow-md shadow-amber-900/20 transition-all cursor-pointer whitespace-nowrap"
+                        >
+                          <Bell className="w-4 h-4 text-[var(--hds-gold-ink)]" />
+                          <span>🔔 تفعيل الإشعارات الآن</span>
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Admin Push Notification Panel (Authorized Admin Only) */}
+                {isAuthorized && onSendNotification && (
+                  <form
+                    onSubmit={handleSendNotifSubmit}
+                    className="bg-gradient-to-br from-emerald-950 via-slate-900 to-emerald-900 text-white rounded-2xl p-4 sm:p-5 border-2 border-emerald-500/50 shadow-lg space-y-3.5"
+                  >
+                    <div className="flex items-center justify-between pb-2 border-b border-emerald-500/30">
+                      <div className="flex items-center gap-2">
+                        <Megaphone className="w-5 h-5 text-amber-400" />
+                        <h4 className="text-xs sm:text-sm font-bold font-['Alexandria'] text-white">
+                          📢 إرسال إشعار للعائلة
+                        </h4>
+                      </div>
+                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-400/20 text-amber-300 border border-amber-400/30">
+                        خاص بالمشرف
+                      </span>
+                    </div>
+
+                    <p className="text-xs text-emerald-200/90 leading-relaxed">
+                      يصل الإشعار إلى هواتف كل من فعّل الإشعارات خلال دقيقة تقريباً حتى والموقع مغلق، ويظهر أيضاً لكل من يفتح الموقع. من لم يفعّلها لن يصله، فالواتساب يبقى للأخبار المهمة.
+                    </p>
+
+                    <div className="space-y-2.5">
+                      <div>
+                        <label className="block text-xs font-bold text-emerald-200 mb-1">
+                          عنوان الإشعار (مثلاً: تهنئة بمولود، مناسبة عائلية، تحديث في الشجرة):
+                        </label>
+                        <input
+                          type="text"
+                          value={notifTitle}
+                          onChange={(e) => setNotifTitle(e.target.value)}
+                          placeholder="اكتب عنوان الإشعار هنا..."
+                          className="w-full px-3.5 py-2 rounded-xl bg-slate-800/90 border border-emerald-500/40 text-white placeholder:text-slate-400 text-xs sm:text-sm focus:ring-2 focus:ring-amber-400 focus:outline-hidden"
+                          required
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-xs font-bold text-emerald-200 mb-1">
+                          نص الرسالة أو التنبيه:
+                        </label>
+                        <textarea
+                          rows={2}
+                          value={notifBody}
+                          onChange={(e) => setNotifBody(e.target.value)}
+                          placeholder="اكتب نص الإشعار والتفاصيل هنا..."
+                          className="w-full px-3.5 py-2 rounded-xl bg-slate-800/90 border border-emerald-500/40 text-white placeholder:text-slate-400 text-xs sm:text-sm focus:ring-2 focus:ring-amber-400 focus:outline-hidden resize-none"
+                          required
+                        />
+                      </div>
+                    </div>
+
+                    {notifSentStatus && (
+                      <div className="p-2.5 rounded-xl bg-emerald-500/20 border border-emerald-400/50 text-emerald-200 text-xs font-bold flex items-center gap-2">
+                        <CheckCircle2 className="w-4 h-4 text-emerald-400 flex-shrink-0" />
+                        <span>{notifSentStatus}</span>
+                      </div>
+                    )}
+
+                    <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-end gap-2 pt-1">
+                      {onTestPush && isNotificationsGranted && (
+                        <button
+                          type="button"
+                          disabled={isSendingNotif}
+                          onClick={async () => {
+                            setIsSendingNotif(true);
+                            const r = await onTestPush();
+                            setNotifSentStatus(r.message);
+                            setIsSendingNotif(false);
+                          }}
+                          className="w-full sm:w-auto min-h-[44px] flex items-center justify-center gap-2 py-2.5 px-5 rounded-xl border border-emerald-400/50 text-emerald-100 font-bold text-xs sm:text-sm hover:bg-emerald-800/60 active:scale-95 transition-all cursor-pointer disabled:opacity-50"
+                        >
+                          <Bell className="w-4 h-4" />
+                          <span>تجربة على جهازي</span>
+                        </button>
+                      )}
+                      <button
+                        type="submit"
+                        disabled={isSendingNotif || !notifTitle.trim() || !notifBody.trim()}
+                        className="w-full sm:w-auto flex items-center justify-center gap-2 py-2.5 px-6 bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 active:scale-95 text-[var(--hds-gold-ink)] font-bold text-xs sm:text-sm rounded-xl shadow-md transition-all cursor-pointer disabled:opacity-50"
+                      >
+                        <Send className="w-4 h-4" />
+                        <span>{isSendingNotif ? 'جارِ الإرسال...' : '🚀 إرسال الإشعار الآن'}</span>
+                      </button>
+                    </div>
+                  </form>
+                )}
+              </div>
+              {/* 3. بيانات التواصل الرسمية وأزرار خدمات الزوار عبر الواتساب */}
               <div className="space-y-3 pt-1">
                 <div className="flex items-center justify-between">
                   <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
@@ -681,137 +760,57 @@ export const ContactCreditsModal: React.FC<ContactCreditsModalProps> = ({
                 </div>
               </div>
 
-              {/* 4. Bottom Section: Push Notifications Card */}
-              <div className="space-y-4 pt-3 border-t border-slate-200">
-                {/* Visitor Notification Activation Card */}
-                <div className="bg-gradient-to-br from-amber-950 via-slate-900 to-emerald-950 text-white rounded-2xl p-4 sm:p-5 border border-amber-400/40 shadow-md space-y-3.5">
-                  <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
-                    <div className="flex items-center gap-3.5 w-full sm:w-auto">
-                      <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-400 to-amber-600 p-0.5 shadow-md flex-shrink-0">
-                        <div className="w-full h-full rounded-[14px] bg-slate-900 flex items-center justify-center text-amber-300">
-                          <Bell className="w-6 h-6" />
-                        </div>
-                      </div>
-                      <div className="space-y-0.5 min-w-0">
-                        <div className="flex items-center gap-2">
-                          <h4 className="text-xs sm:text-sm font-bold font-['Alexandria'] text-white">
-                            🔔 إشعارات الشجرة التنبيهية الفورية
-                          </h4>
-                        </div>
-                        <p className="text-xs text-amber-100/90 leading-relaxed">
-                          تصلك أخبار العائلة وتهانيها على هذا الجهاز حتى والموقع مغلق (في الآيفون: بعد إضافة الموقع إلى الشاشة الرئيسية)
-                        </p>
+              {/* 4. القائمون على العمل وإعداد وتوثيق الشجرة (في النهاية) */}
+              <div className="space-y-3 pt-3 border-t border-slate-200">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
+                    <Users className="w-4 h-4 text-amber-700" />
+                    <span>القائمون على العمل وإعداد وتوثيق الشجرة</span>
+                  </h3>
+                  <span className="text-[11px] text-slate-500">
+                    فريق الإعداد والمتابعة الميدانية
+                  </span>
+                </div>
+
+                <div className="bg-slate-50/90 border border-slate-200 rounded-2xl p-4 sm:p-5 space-y-3 shadow-xs">
+                  {/* Line 1 */}
+                  <div className="flex items-center gap-3 p-3 rounded-xl bg-white border border-slate-200/80 shadow-2xs">
+                    <div className="w-7 h-7 rounded-full bg-amber-100 text-amber-900 font-bold text-xs flex items-center justify-center flex-shrink-0">
+                      ١
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="text-xs sm:text-sm font-bold text-slate-900">
+                        {lines[0] || DEFAULT_CONTACT_INFO.creditsLines![0]}
                       </div>
                     </div>
+                  </div>
 
-                    <div className="w-full sm:w-auto flex-shrink-0">
-                      {isNotificationsGranted ? (
-                        <div className="flex items-center justify-center gap-1.5 py-2 px-4 rounded-xl bg-emerald-800/80 border border-emerald-400/40 text-emerald-200 text-xs font-bold">
-                          <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-                          <span>✓ الإشعارات مفعلة</span>
-                        </div>
-                      ) : (
-                        <button
-                          type="button"
-                          onClick={onEnableNotifications}
-                          className="w-full sm:w-auto flex items-center justify-center gap-2 py-2.5 px-5 bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 active:scale-95 text-slate-950 font-bold text-xs rounded-xl shadow-md shadow-amber-900/20 transition-all cursor-pointer whitespace-nowrap"
-                        >
-                          <Bell className="w-4 h-4 text-slate-950" />
-                          <span>🔔 تفعيل الإشعارات الآن</span>
-                        </button>
-                      )}
+                  {/* Line 2 */}
+                  <div className="flex items-center gap-3 p-3 rounded-xl bg-white border border-slate-200/80 shadow-2xs">
+                    <div className="w-7 h-7 rounded-full bg-amber-100 text-amber-900 font-bold text-xs flex items-center justify-center flex-shrink-0">
+                      ٢
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="text-xs sm:text-sm font-bold text-slate-900">
+                        {lines[1] || DEFAULT_CONTACT_INFO.creditsLines![1]}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Line 3 */}
+                  <div className="flex items-center gap-3 p-3 rounded-xl bg-white border border-slate-200/80 shadow-2xs">
+                    <div className="w-7 h-7 rounded-full bg-amber-100 text-amber-900 font-bold text-xs flex items-center justify-center flex-shrink-0">
+                      ٣
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="text-xs sm:text-sm font-bold text-slate-900">
+                        {lines[2] || DEFAULT_CONTACT_INFO.creditsLines![2]}
+                      </div>
                     </div>
                   </div>
                 </div>
-
-                {/* Admin Push Notification Panel (Authorized Admin Only) */}
-                {isAuthorized && onSendNotification && (
-                  <form
-                    onSubmit={handleSendNotifSubmit}
-                    className="bg-gradient-to-br from-emerald-950 via-slate-900 to-emerald-900 text-white rounded-2xl p-4 sm:p-5 border-2 border-emerald-500/50 shadow-lg space-y-3.5"
-                  >
-                    <div className="flex items-center justify-between pb-2 border-b border-emerald-500/30">
-                      <div className="flex items-center gap-2">
-                        <Megaphone className="w-5 h-5 text-amber-400" />
-                        <h4 className="text-xs sm:text-sm font-bold font-['Alexandria'] text-white">
-                          📢 إرسال إشعار للعائلة
-                        </h4>
-                      </div>
-                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-400/20 text-amber-300 border border-amber-400/30">
-                        خاص بالمشرف
-                      </span>
-                    </div>
-
-                    <p className="text-xs text-emerald-200/90 leading-relaxed">
-                      يصل الإشعار إلى هواتف كل من فعّل الإشعارات خلال دقيقة تقريباً حتى والموقع مغلق، ويظهر أيضاً لكل من يفتح الموقع. من لم يفعّلها لن يصله، فالواتساب يبقى للأخبار المهمة.
-                    </p>
-
-                    <div className="space-y-2.5">
-                      <div>
-                        <label className="block text-xs font-bold text-emerald-200 mb-1">
-                          عنوان الإشعار (مثلاً: تهنئة بمولود، مناسبة عائلية، تحديث في الشجرة):
-                        </label>
-                        <input
-                          type="text"
-                          value={notifTitle}
-                          onChange={(e) => setNotifTitle(e.target.value)}
-                          placeholder="اكتب عنوان الإشعار هنا..."
-                          className="w-full px-3.5 py-2 rounded-xl bg-slate-800/90 border border-emerald-500/40 text-white placeholder:text-slate-400 text-xs sm:text-sm focus:ring-2 focus:ring-amber-400 focus:outline-hidden"
-                          required
-                        />
-                      </div>
-
-                      <div>
-                        <label className="block text-xs font-bold text-emerald-200 mb-1">
-                          نص الرسالة أو التنبيه:
-                        </label>
-                        <textarea
-                          rows={2}
-                          value={notifBody}
-                          onChange={(e) => setNotifBody(e.target.value)}
-                          placeholder="اكتب نص الإشعار والتفاصيل هنا..."
-                          className="w-full px-3.5 py-2 rounded-xl bg-slate-800/90 border border-emerald-500/40 text-white placeholder:text-slate-400 text-xs sm:text-sm focus:ring-2 focus:ring-amber-400 focus:outline-hidden resize-none"
-                          required
-                        />
-                      </div>
-                    </div>
-
-                    {notifSentStatus && (
-                      <div className="p-2.5 rounded-xl bg-emerald-500/20 border border-emerald-400/50 text-emerald-200 text-xs font-bold flex items-center gap-2">
-                        <CheckCircle2 className="w-4 h-4 text-emerald-400 flex-shrink-0" />
-                        <span>{notifSentStatus}</span>
-                      </div>
-                    )}
-
-                    <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-end gap-2 pt-1">
-                      {onTestPush && isNotificationsGranted && (
-                        <button
-                          type="button"
-                          disabled={isSendingNotif}
-                          onClick={async () => {
-                            setIsSendingNotif(true);
-                            const r = await onTestPush();
-                            setNotifSentStatus(r.message);
-                            setIsSendingNotif(false);
-                          }}
-                          className="w-full sm:w-auto min-h-[44px] flex items-center justify-center gap-2 py-2.5 px-5 rounded-xl border border-emerald-400/50 text-emerald-100 font-bold text-xs sm:text-sm hover:bg-emerald-800/60 active:scale-95 transition-all cursor-pointer disabled:opacity-50"
-                        >
-                          <Bell className="w-4 h-4" />
-                          <span>تجربة على جهازي</span>
-                        </button>
-                      )}
-                      <button
-                        type="submit"
-                        disabled={isSendingNotif || !notifTitle.trim() || !notifBody.trim()}
-                        className="w-full sm:w-auto flex items-center justify-center gap-2 py-2.5 px-6 bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 active:scale-95 text-slate-950 font-bold text-xs sm:text-sm rounded-xl shadow-md transition-all cursor-pointer disabled:opacity-50"
-                      >
-                        <Send className="w-4 h-4" />
-                        <span>{isSendingNotif ? 'جارِ الإرسال...' : '🚀 إرسال الإشعار الآن'}</span>
-                      </button>
-                    </div>
-                  </form>
-                )}
               </div>
+
             </>
           )}
 
