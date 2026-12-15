@@ -257,6 +257,29 @@ html.dark .branch-card.is-female {
   background-color: color-mix(in srgb, #ec4899 14%, #10231c) !important;
 }
 
+/* بطاقات فروع العائلة في الرئيسية: لمعة ضوء تمر ببطء على طوق لون الذرية (بقرار المالك 15 ديسمبر 2026) */
+.branch-ring-shine {
+  position: absolute;
+  inset: -5px;
+  border-radius: inherit;
+  padding: 5px;
+  pointer-events: none;
+  background: linear-gradient(110deg, transparent 38%, rgba(255, 255, 255, 0.9) 50%, transparent 62%);
+  background-size: 260% 100%;
+  background-repeat: no-repeat;
+  -webkit-mask: linear-gradient(black 0 0) content-box, linear-gradient(black 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  animation: branchRingShine 5s ease-in-out infinite;
+}
+@keyframes branchRingShine {
+  0% { background-position: 160% 0; }
+  55%, 100% { background-position: -60% 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .branch-ring-shine { animation: none; opacity: 0; }
+}
+
 /* شريط اختفاء رسالة ترحيب المشرف (بلا مهام) */
 @keyframes modWelcomeTimer { from { width: 100%; } to { width: 0%; } }
 .mod-welcome-timer { width: 100%; animation-name: modWelcomeTimer; animation-timing-function: linear; animation-fill-mode: forwards; }

@@ -79,12 +79,11 @@ interface FamilyExplorerViewProps {
 
 const PROTECTED_TRUNK_KEYS = new Set(['ot0', 'ot1', 'ot2', 'am_mvzm8u6pyafp', 'ot3', 'oF']);
 
-// بطاقات فروع العائلة الرئيسية: تدرج بلون الفرع في الشجرة
-const BRANCH_CARD_GRADIENTS: Record<string, { bg: string; shadow: string; ring: string }> = {
-  b1: { bg: 'from-emerald-600 via-emerald-800 to-slate-900', shadow: 'shadow-emerald-900/25', ring: 'ring-emerald-300/60' },
-  b2: { bg: 'from-blue-600 via-blue-800 to-slate-900', shadow: 'shadow-blue-900/25', ring: 'ring-blue-300/60' },
-  b3: { bg: 'from-violet-600 via-purple-800 to-slate-900', shadow: 'shadow-purple-900/25', ring: 'ring-violet-300/60' }
-};
+// بطاقات فروع العائلة الرئيسية: بشكل بطاقات الهوية الرسمية، وطوق بلون الذرية الرمزي حول البطاقة وصورتها
+// (بقرار المالك 15 ديسمبر 2026). اللون من BRANCH_COLORS، المصدر نفسه الذي تستعمله الشجرة.
+function branchAccent(branch: string): string {
+  return (BRANCH_COLORS[branch] || BRANCH_COLORS.b1).accent;
+}
 
 // ألوان الذرية في صفحة الاستعراض: كل من بعد الجد (محمد/أيوب/حسين) بلون فرعه في الشجرة،
 // والنساء بالوردي مع إطار بلون الفرع. الأجداد قبل الفروع (b0) بلا لون.
@@ -805,24 +804,27 @@ export const FamilyExplorerView: React.FC<FamilyExplorerViewProps> = ({
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-              {registry.heads.map(head => {
+              {registry.heads.map((head, headIdx) => {
                 const branchInfo = BRANCH_COLORS[head.branch] || BRANCH_COLORS.b0;
                 const branchStat = registry.stats.branchesStats.find(b => b.key === head.key);
                 const count = branchStat ? branchStat.count : 0;
                 const headLineageText = formatLineageString(head.key, registry.people);
 
-                // كل فرع بلونه في الشجرة: محمد أخضر، أيوب أزرق، حسين بنفسجي — بطاقة متدرجة فخمة
-                const branchGradient = BRANCH_CARD_GRADIENTS[head.branch] || BRANCH_CARD_GRADIENTS.b1;
+                // كل ذرية بلونها الرمزي في الشجرة (محمد زمردي، أيوب أزرق ملكي، حسين بنفسجي داكن) بدرجات الهوية
 
                 return (
                   <button
                     key={`head-card-${head.key}`}
                     onClick={() => handleOpenPerson(head.key)}
-                    className={`sm:[&:last-child:nth-child(odd)]:col-span-2 sm:[&:last-child:nth-child(odd)]:justify-self-center sm:[&:last-child:nth-child(odd)]:w-[calc(50%-0.4375rem)] relative overflow-hidden flex items-center justify-between p-4 min-h-[88px] bg-gradient-to-l ${branchGradient.bg} rounded-2xl border-2 border-amber-400/90 ring-1 ring-amber-200/40 ring-offset-0 hover:border-amber-300 shadow-lg ${branchGradient.shadow} hover:shadow-xl hover:-translate-y-0.5 active:scale-[0.98] transition-all text-right group cursor-pointer`}
+                    style={{ borderColor: branchAccent(head.branch), boxShadow: `0 0 0 1px ${branchAccent(head.branch)}33, 0 0 22px -2px ${branchAccent(head.branch)}99` }}
+                    className={`sm:[&:last-child:nth-child(odd)]:col-span-2 sm:[&:last-child:nth-child(odd)]:justify-self-center sm:[&:last-child:nth-child(odd)]:w-[calc(50%-0.4375rem)] relative flex items-center justify-between p-4 min-h-[88px] rounded-2xl border-[5px] bg-white hover:-translate-y-0.5 active:scale-[0.98] transition-all text-right group cursor-pointer`}
                   >
-                    <div aria-hidden className="absolute inset-0 opacity-[0.07] bg-[radial-gradient(circle_at_1px_1px,white_1px,transparent_0)] bg-[length:14px_14px]" />
+                    <span aria-hidden className="branch-ring-shine" style={{ animationDelay: `${headIdx * 1.6}s` }} />
                     <div className="relative flex items-center gap-3.5 min-w-0">
-                      <div className={`w-12 h-12 rounded-2xl flex items-center justify-center flex-shrink-0 overflow-hidden ring-2 ${branchGradient.ring} shadow-md group-hover:scale-105 transition-transform bg-white/10`}>
+                      <div
+                        className="w-12 h-12 rounded-2xl flex items-center justify-center flex-shrink-0 overflow-hidden shadow-sm group-hover:scale-105 transition-transform bg-white"
+                        style={{ boxShadow: `0 0 0 3px ${branchAccent(head.branch)}` }}
+                      >
                         <MemberAvatar
                           src={head.photo}
                           personKey={head.key}
@@ -833,24 +835,24 @@ export const FamilyExplorerView: React.FC<FamilyExplorerViewProps> = ({
                       </div>
 
                       <div className="min-w-0">
-                        <h4 className="font-bold text-white text-base font-['Alexandria']">
+                        <h4 className="font-bold text-slate-900 text-base font-['Alexandria']">
                           ذرية {head.name}
                         </h4>
-                        <p className="text-[11px] text-amber-200 font-semibold truncate mt-0.5">
+                        <p className="text-[11px] text-amber-700 font-semibold truncate mt-0.5">
                           {headLineageText}
                         </p>
                         {hasHistoricalRootsSubtitle(head.key, registry.people) && (
-                          <span className="text-[11px] text-white/60 font-normal mt-0.5 block">
+                          <span className="text-[11px] text-slate-500 font-normal mt-0.5 block">
                             {HISTORICAL_ROOTS_LINE}
                           </span>
                         )}
-                        <p className="text-xs text-white/80 mt-0.5">
+                        <p className="text-xs text-slate-600 mt-0.5">
                           {head.childrenKeys.length} أبناء مباشرين · {count} من الذرية
                         </p>
                       </div>
                     </div>
 
-                    <div className="relative p-2 text-amber-300 group-hover:-translate-x-0.5 transition-transform">
+                    <div className="relative p-2 text-amber-600 group-hover:-translate-x-0.5 transition-transform">
                       <ChevronLeft className="w-5 h-5" />
                     </div>
                   </button>
