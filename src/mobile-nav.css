@@ -1,0 +1,17 @@
+/* الهاتف: أيقونات شريط التنقّل العلوي داخل دوائر بنية بإطار ذهبي، وتصير خضراء بإطار ذهبي عند اختيارها
+   (الخضراء من heritage-v3.css كما هي). الإطار ظلّ داخلي فلا يتغير مقاس الأيقونة. بطلب المالك 16 ديسمبر 2026. */
+@media (max-width: 639px) {
+  .mobile-bottom-nav button > div:not(.bg-emerald-800) {
+    border-radius: 9999px !important;
+    background: linear-gradient(180deg, rgb(126 88 44) 0%, rgb(92 62 28) 100%) !important;
+    color: rgb(240 214 150) !important;
+    box-shadow: 0 0 0 1.5px rgb(197 160 89), 0 3px 8px rgb(60 40 15 / 0.25) !important;
+    transition: background 0.2s ease, box-shadow 0.2s ease;
+  }
+  .mobile-bottom-nav button > div:not(.bg-emerald-800) svg { color: rgb(240 214 150) !important; }
+  .mobile-bottom-nav button > div.bg-emerald-800 { border-radius: 9999px !important; }
+  html.dark .mobile-bottom-nav button > div:not(.bg-emerald-800) {
+    background: linear-gradient(180deg, rgb(110 76 38) 0%, rgb(74 50 22) 100%) !important;
+    box-shadow: 0 0 0 1.5px rgb(212 175 55 / 0.85), 0 3px 8px rgb(0 0 0 / 0.35) !important;
+  }
+}
