@@ -1156,8 +1156,9 @@ function getSpouseOrdinal(index: number, isFemaleUser: boolean): string {
             )}
           </div>
 
-          {/* Spouses / Wives Section (الزوجات أو الأزواج) - Hidden in Visitor Privacy Mode */}
-          {!isPrivacyRestricted && (
+          {/* Spouses / Wives Section (الزوجات أو الأزواج) - Hidden in Visitor Privacy Mode.
+              عند وجود زوجات تُعرض كل زوجة مرة واحدة مع أبنائها في قسم «الزوجات والأبناء» أدناه (دون تكرار) */}
+          {!isPrivacyRestricted && spouses.length === 0 && (
           <div className="space-y-3 pt-4 border-t border-slate-100">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-1.5 text-[13px] font-bold font-['Alexandria'] text-emerald-800">
@@ -1364,10 +1365,12 @@ function getSpouseOrdinal(index: number, isFemaleUser: boolean): string {
 
           {/* Children & Descendants - Beautifully Grouped by Spouse (or Flat Male List + Daughters Count in Visitor Mode) */}
           <div className="space-y-3.5 pt-4 border-t border-slate-100">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <h3 className="text-[13px] font-bold font-['Alexandria'] text-emerald-800">
-                  الأبناء والذرية ({children.length})
+                  {!isPrivacyRestricted && spouses.length > 0
+                    ? `${person.gender === 'f' ? (spouses.length > 1 ? 'الأزواج' : 'الزوج') : 'الزوجات'} (${spouses.length}) والأبناء (${children.length})`
+                    : `الأبناء والذرية (${children.length})`}
                 </h3>
                 {children.length > 0 && (
                   <span className="text-[11px] font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200/70 px-2 py-0.5 rounded-full">
@@ -1378,6 +1381,20 @@ function getSpouseOrdinal(index: number, isFemaleUser: boolean): string {
                 )}
               </div>
               {isAuthorized && (
+                <div className="flex flex-wrap items-center gap-1.5">
+                {!isPrivacyRestricted && spouses.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSpouseToEdit(null);
+                      setIsSpouseModalOpen(true);
+                    }}
+                    className="inline-flex items-center gap-1 text-[11px] font-bold text-rose-800 hover:text-rose-900 bg-rose-50 hover:bg-rose-100 border border-rose-200 px-2.5 py-1 rounded-xl transition-all cursor-pointer"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>{person.gender === 'f' ? 'إضافة زوج' : 'إضافة زوجة'}</span>
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={() => onAddChild(person.key)}
@@ -1387,6 +1404,7 @@ function getSpouseOrdinal(index: number, isFemaleUser: boolean): string {
                   <Plus className="w-3.5 h-3.5" />
                   <span>إضافة ابن/ابنة</span>
                 </button>
+                </div>
               )}
             </div>
 
@@ -1436,21 +1454,32 @@ function getSpouseOrdinal(index: number, isFemaleUser: boolean): string {
                               <span className="text-xs font-bold text-slate-900 truncate">
                                 {sp.name}
                               </span>
-                              {sp.isFromFamily && (
+                              {sp.isFromFamily ? (
                                 <span className="text-[9px] font-bold text-emerald-800 bg-emerald-100/70 px-1.5 py-0.2 rounded-md">
                                   من العائلة
                                 </span>
+                              ) : (
+                                <span className="text-[9px] font-bold text-amber-900 bg-amber-50 border border-amber-200 px-1.5 py-0.2 rounded-md">
+                                  {sp.familyOrigin || 'من خارج العائلة'}
+                                </span>
+                              )}
+                              {!sp.isFromFamily && sp.isDeceased && (
+                                <span className="text-[9px] font-bold text-slate-800 bg-slate-200 border border-slate-300 px-1.5 py-0.2 rounded-md">
+                                  {person.gender === 'f' ? 'رحمه الله' : 'رحمها الله'}
+                                  {sp.deathYear ? ` · ${sp.deathYear}` : ''}
+                                </span>
                               )}
                             </div>
-                            {group.spouseQuad ? (
+                            {group.spouseQuad && (
                               <p className="text-[10px] text-slate-500 truncate mt-0.5" title={group.spouseQuad}>
                                 {group.spouseQuad}
                               </p>
-                            ) : sp.familyOrigin ? (
-                              <p className="text-[10px] text-slate-500 truncate mt-0.5">
-                                {sp.familyOrigin}
+                            )}
+                            {sp.notes && (
+                              <p className="text-[10px] text-slate-600 italic mt-0.5">
+                                {sp.notes}
                               </p>
-                            ) : null}
+                            )}
                           </div>
                         </div>
 
@@ -1480,6 +1509,62 @@ function getSpouseOrdinal(index: number, isFemaleUser: boolean): string {
                           )}
                         </div>
                       </div>
+
+                      {/* أدوات المشرف للزوجة (كانت في قسم الزوجات المنفصل) */}
+                      {isAuthorized && (
+                        <div className="px-3 py-1.5 bg-slate-50/60 border-b border-slate-200/80 flex items-center justify-end gap-1">
+                          {spouseToDeleteConfirm === sp.id ? (
+                            <div className="flex items-center gap-1 p-1 bg-rose-50 border border-rose-300 rounded-xl animate-in fade-in">
+                              <span className="text-[10px] font-bold text-rose-900 whitespace-nowrap">
+                                حذف؟
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  if (onDeleteSpouse) {
+                                    onDeleteSpouse(person.key, sp.id);
+                                  }
+                                  setSpouseToDeleteConfirm(null);
+                                }}
+                                className="px-2 py-0.5 bg-rose-600 hover:bg-rose-700 text-white text-[10px] font-bold rounded-lg transition-colors cursor-pointer"
+                              >
+                                نعم
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setSpouseToDeleteConfirm(null)}
+                                className="px-1.5 py-0.5 bg-slate-200 hover:bg-slate-300 text-slate-700 text-[10px] font-bold rounded-lg transition-colors cursor-pointer"
+                              >
+                                إلغاء
+                              </button>
+                            </div>
+                          ) : (
+                            <>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setSpouseToEdit(sp);
+                                  setIsSpouseModalOpen(true);
+                                }}
+                                className="inline-flex items-center gap-1 px-2 py-1 text-[10px] font-bold text-slate-500 hover:text-emerald-700 hover:bg-emerald-50 rounded-lg transition-colors cursor-pointer"
+                                title="تعديل"
+                              >
+                                <Edit3 className="w-3.5 h-3.5" />
+                                <span>تعديل</span>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setSpouseToDeleteConfirm(sp.id)}
+                                className="inline-flex items-center gap-1 px-2 py-1 text-[10px] font-bold text-slate-500 hover:text-rose-700 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
+                                title={`حذف بيانات ${person.gender === 'f' ? 'الزوج' : 'الزوجة'}`}
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                                <span>حذف</span>
+                              </button>
+                            </>
+                          )}
+                        </div>
+                      )}
 
                       {/* Children under this spouse */}
                       <div className="p-3 space-y-3">
