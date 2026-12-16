@@ -1,0 +1,15 @@
+/* خلفية الشجرة التفاعلية: عاجي الصفحة الرئيسية ونقش نجمة ثمانية ذهبي خافت جداً (بطلب المالك 16 ديسمبر 2026).
+   النقش ثابت خلف الشجرة ولا يلتقط اللمس؛ في الليلي نسخة داكنة من نفس الخلفية. */
+.tc-bg { background-color: var(--hds-canvas); }
+.tc-pattern {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cg fill='none' stroke='rgb(176,138,62)' stroke-width='1' stroke-linejoin='round'%3E%3Crect x='18.3' y='18.3' width='27.39' height='27.39'/%3E%3Crect x='18.3' y='18.3' width='27.39' height='27.39' transform='rotate(45 32 32)'/%3E%3Cpolygon points='32,7.04 36.9,20.17 49.65,14.35 43.83,27.1 56.96,32 43.83,36.9 49.65,49.65 36.9,43.83 32,56.96 27.1,43.83 14.35,49.65 20.17,36.9 7.04,32 20.17,27.1 14.35,14.35 27.1,20.17'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: 64px 64px;
+  opacity: 0.11;
+}
+html.dark .tc-pattern {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cg fill='none' stroke='rgb(230,204,140)' stroke-width='1' stroke-linejoin='round'%3E%3Crect x='18.3' y='18.3' width='27.39' height='27.39'/%3E%3Crect x='18.3' y='18.3' width='27.39' height='27.39' transform='rotate(45 32 32)'/%3E%3Cpolygon points='32,7.04 36.9,20.17 49.65,14.35 43.83,27.1 56.96,32 43.83,36.9 49.65,49.65 36.9,43.83 32,56.96 27.1,43.83 14.35,49.65 20.17,36.9 7.04,32 20.17,27.1 14.35,14.35 27.1,20.17'/%3E%3C/g%3E%3C/svg%3E");
+  opacity: 0.07;
+}
