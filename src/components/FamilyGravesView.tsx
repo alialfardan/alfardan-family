@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect, useRef, Suspense } from 'react';
+import { displayTitle } from '../utils/personTitle';
 import { createPortal } from 'react-dom';
 import PhotoWatermark from './PhotoWatermark';
 import { HeritageBanner, BackButton } from '../design-system';
@@ -1202,7 +1203,7 @@ export const FamilyGravesView: React.FC<FamilyGravesViewProps> = ({
                 {/* ب) الاسم والنسب */}
                 <div className="space-y-1">
                   <h3 className="font-['Alexandria'] font-bold text-slate-900 text-base sm:text-lg leading-snug break-words">
-                    {honorific} {person.title ? `${person.title} ` : ''}
+                    {honorific} {displayTitle(person) ? `${displayTitle(person)} ` : ''}
                     {person.name}
                   </h3>
                   {person.spouseOwnerKey && (

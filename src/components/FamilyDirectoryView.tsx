@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useRef, useEffect } from 'react';
+import { displayTitle } from '../utils/personTitle';
 import { FamilyTreeProcessed, ProcessedPerson } from '../types/family';
 import { normalizeArabic, BRANCH_COLORS, getArabicInitial, searchFamilyMembers, getQuadLineageName, formatLineageString, HISTORICAL_ROOTS_LINE, hasHistoricalRootsSubtitle } from '../data/treeManager';
 import { Search, Filter, ArrowUpDown, ChevronRight, User, Eye, Camera, FileText, X, Edit3, Trash2, Plus, BookOpen } from 'lucide-react';
@@ -447,9 +448,9 @@ export const FamilyDirectoryView: React.FC<FamilyDirectoryViewProps> = ({
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-1.5 flex-wrap">
                       <h4 className="font-bold text-slate-900 text-sm font-['Alexandria'] truncate">
-                        {person.title && (
+                        {displayTitle(person) && (
                           <span className="text-emerald-700 font-semibold ml-1">
-                            {person.title}
+                            {displayTitle(person)}
                           </span>
                         )}
                         {person.name}

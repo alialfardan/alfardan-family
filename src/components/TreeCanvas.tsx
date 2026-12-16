@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState, useMemo, useCallback } from 'react';
+import { displayTitle } from '../utils/personTitle';
 import './tree-canvas-bg.css';
 import * as d3 from 'd3';
 import { ProcessedPerson, FamilyTreeProcessed } from '../types/family';
@@ -49,7 +50,6 @@ export interface D3GroupNodeData {
 }
 
 function getPersonSubtitle(person: ProcessedPerson, registry: FamilyTreeProcessed): string {
-  if (person.title) return person.title;
   if (person.year) return `${person.gender === 'f' ? 'ولدت' : 'ولد'} ${person.year}م`;
 
   // Calculate offspring accurately for both males and females across all branches & generations

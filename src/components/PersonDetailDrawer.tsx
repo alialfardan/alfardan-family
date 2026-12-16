@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import { displayTitle } from '../utils/personTitle';
 import './person-card-hero.css';
 import { formatHijriAr, formatGregorianAr, hijriYearRangeAr } from '../utils/hijri';
 import { buildPersonUrl, sharePersonLink } from '../utils/personLink';
@@ -481,8 +482,8 @@ function getSpouseOrdinal(index: number, isFemaleUser: boolean): string {
 
             <div className="min-w-0 flex-1">
               <h2 className="text-3xl font-extrabold font-['Alexandria'] text-white leading-tight tracking-tight">
-                {person.title && (
-                  <span className="text-amber-300 text-lg font-semibold ml-1.5">{person.title}</span>
+                {displayTitle(person) && (
+                  <span className="text-amber-300 text-lg font-semibold ml-1.5">{displayTitle(person)}</span>
                 )}
                 {person.name}
               </h2>
