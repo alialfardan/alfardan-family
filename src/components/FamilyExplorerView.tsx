@@ -80,6 +80,7 @@ interface FamilyExplorerViewProps {
   onDeleteMother?: (personKey: string) => void;
   onUpdateDeathStatus?: (personKey: string, isDeceased: boolean, deathYear: number | null) => void;
   onUpdateBirthDate?: (personKey: string, birthDate: string | null, year: number | null) => void;
+  onSaveBirthOrder?: (parentKey: string, orders: Record<string, number | null>) => void;
   archivalPhotos?: ArchivalPhoto[];
   onOpenGraves?: (personKey: string) => void;
   onOpenMemories?: () => void;
@@ -138,6 +139,7 @@ export const FamilyExplorerView: React.FC<FamilyExplorerViewProps> = ({
   onDeleteMother,
   onUpdateDeathStatus,
   onUpdateBirthDate,
+  onSaveBirthOrder,
   archivalPhotos = [],
   onOpenGraves,
   onOpenMemories,
@@ -1597,6 +1599,7 @@ export const FamilyExplorerView: React.FC<FamilyExplorerViewProps> = ({
               onDeleteMother={onDeleteMother}
               onUpdateDeathStatus={onUpdateDeathStatus}
               onUpdateBirthDate={onUpdateBirthDate}
+              onSaveBirthOrder={onSaveBirthOrder}
               archivalPhotos={archivalPhotos}
               onOpenGraves={(key) => {
                 setFullCardPersonKey(null);

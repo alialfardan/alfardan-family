@@ -1,4 +1,6 @@
 import React, { useState, useMemo } from 'react';
+import { sortByBirthOrder, birthOrderStatus } from '../utils/birthOrder';
+import { BirthOrderModal } from './BirthOrderModal';
 import { displayTitle } from '../utils/personTitle';
 import './person-card-hero.css';
 import { formatHijriAr, formatGregorianAr, hijriYearRangeAr } from '../utils/hijri';
@@ -26,6 +28,7 @@ import {
   Check,
   Plus,
   Edit3,
+  ListOrdered,
   Trash2,
   Calendar,
   Award,
@@ -61,6 +64,8 @@ interface PersonDetailDrawerProps {
   onDeleteMother?: (personKey: string) => void;
   onUpdateDeathStatus?: (personKey: string, isDeceased: boolean, deathYear: number | null, deathDate?: string | null) => void;
   onUpdateBirthDate?: (personKey: string, birthDate: string | null, year: number | null) => void;
+  /** حفظ ترتيب الأبناء حسب العمر (للمشرف) */
+  onSaveBirthOrder?: (parentKey: string, orders: Record<string, number | null>) => void;
   isPrivacyRestricted?: boolean;
   /** زر «مشاركة» لأفراد العائلة والمشرفين فقط، لا للزوار */
   canShare?: boolean;
@@ -88,6 +93,7 @@ export const PersonDetailDrawer: React.FC<PersonDetailDrawerProps> = ({
   onDeleteMother,
   onUpdateDeathStatus,
   onUpdateBirthDate,
+  onSaveBirthOrder,
   isPrivacyRestricted = false,
   canShare = false,
   archivalPhotos = [],
@@ -97,6 +103,7 @@ export const PersonDetailDrawer: React.FC<PersonDetailDrawerProps> = ({
 }) => {
   const person = registry.people.get(personKey);
   const [copied, setCopied] = useState(false);
+  const [isBirthOrderOpen, setIsBirthOrderOpen] = useState(false);
   const [linkCopied, setLinkCopied] = useState(false);
   const [isEditingNote, setIsEditingNote] = useState(false);
   const [noteDraft, setNoteDraft] = useState('');
@@ -245,7 +252,7 @@ function getSpouseOrdinal(index: number, isFemaleUser: boolean): string {
       });
     }
 
-    return list;
+    return sortByBirthOrder(list);
   }, [person, registry.people]);
 
   const children = allResolvedChildren;
@@ -601,7 +608,28 @@ function getSpouseOrdinal(index: number, isFemaleUser: boolean): string {
                 <div />
               )}
             </div>
+            {onSaveBirthOrder && (person.childrenKeys || []).filter((k) => registry.people.get(k) && !registry.people.get(k)!.deleted).length >= 2 && (
+              <button
+                type="button"
+                onClick={() => setIsBirthOrderOpen(true)}
+                className="mt-1.5 w-full min-h-[48px] flex items-center justify-center gap-2 px-3 bg-white hover:bg-emerald-100 border border-amber-300 text-emerald-900 rounded-2xl text-xs font-bold transition-colors cursor-pointer"
+              >
+                <ListOrdered className="w-4 h-4 text-amber-700" />
+                <span>ترتيب الأبناء حسب العمر</span>
+                {(() => {
+                  const st = birthOrderStatus(person.childrenKeys.map((k) => registry.people.get(k)).filter((c): c is ProcessedPerson => !!c && !c.deleted));
+                  return (
+                    <span className={`px-2 py-0.5 rounded-full text-[10px] border ${st === 'complete' ? 'bg-emerald-100 border-emerald-300 text-emerald-800' : st === 'partial' ? 'bg-amber-50 border-amber-300 text-amber-800' : 'bg-slate-50 border-slate-200 text-slate-500'}`}>
+                      {st === 'complete' ? 'مكتمل' : st === 'partial' ? 'جزئي' : 'غير مرتب'}
+                    </span>
+                  );
+                })()}
+              </button>
+            )}
           </div>
+        )}
+        {isBirthOrderOpen && onSaveBirthOrder && (
+          <BirthOrderModal open onClose={() => setIsBirthOrderOpen(false)} parent={person} registry={registry} onSave={onSaveBirthOrder} />
         )}
 
         {/* 2) الحقائق: الميلاد، الوفاة، الذرية في سطور مرتبة */}

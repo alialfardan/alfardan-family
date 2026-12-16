@@ -1,4 +1,5 @@
 import initialData from './initialTreeData.json';
+import { sortByBirthOrder } from '../utils/birthOrder';
 import { isModeratorMode } from '../firebase/role';
 import { RawTreeNode, AddedMember, MemberOverrides, FamilyState, ProcessedPerson, ArchivalPhoto, MotherInfo, SpouseInfo, ContactInfo, NotableFigure } from '../types/family';
 import { getAuthHeaders, isStaticProductionHost } from '../utils/apiClient';
@@ -1214,6 +1215,7 @@ export function buildFamilyRegistry(state: FamilyState): FamilyTreeProcessed {
       gender: ov.gender || 'm',
       year: computedYear,
       birthDate: computedBirthDate,
+      birthOrder: typeof ov.birthOrder === 'number' ? ov.birthOrder : null,
       note: ov.note !== undefined ? ov.note : orig.note,
       isDeceased: ov.isDeceased ?? (orig.note?.includes('متوف') || orig.note?.includes('المرحوم') || orig.title?.includes('المرحوم') || false),
       deathYear: computedDeathYear,
@@ -1266,6 +1268,7 @@ export function buildFamilyRegistry(state: FamilyState): FamilyTreeProcessed {
       gender: m.gender || 'm',
       year: computedYear,
       birthDate: computedBirthDate,
+      birthOrder: typeof m.birthOrder === 'number' ? m.birthOrder : null,
       note: m.note || '',
       isDeceased: isAlFardanFounder ? true : (m.isDeceased ?? (m.note?.includes('متوف') || m.note?.includes('المرحوم') || false)),
       deathYear: computedDeathYear,
@@ -1366,6 +1369,15 @@ export function buildFamilyRegistry(state: FamilyState): FamilyTreeProcessed {
         }
       }
     }
+  });
+
+  // 3.1 ترتيب الأبناء حسب ترتيب الولادة المعتمد يدوياً (الدالة المركزية الوحيدة)؛
+  // غير المرتَّبين يبقون بترتيب العرض السابق نفسه. ترتيب عرض فقط، لا يغيّر أي علاقة.
+  people.forEach(p => {
+    if (p.childrenKeys.length < 2) return;
+    p.childrenKeys = sortByBirthOrder(
+      p.childrenKeys.map(k => ({ key: k, birthOrder: people.get(k)?.birthOrder ?? null }))
+    ).map(x => x.key);
   });
 
   // 3.5 Infer mother from father's spouses ONLY if father has exactly one spouse and mother is not explicitly set or cleared

@@ -8,8 +8,6 @@ html.dark input, html.dark textarea, html.dark select { color: #e6efe9; }
 @layer utilities {
 :where(html.dark) .active\:bg-red-100:active{background-color:var(--dk-bg-red-100, #3b1a1a)}
 :where(html.dark) .active\:bg-slate-200:active{background-color:var(--dk-bg-slate-200, #1f3a30)}
-:where(html.dark) .active\:bg-white\/25:active{background-color:rgba(15,31,25,0.25)}
-:where(html.dark) :where(.hds-skin, .hds-overlay) .active\:bg-white\/25:active{background-color:color-mix(in srgb, var(--dk-bg-white, #0f1f19) 25%, transparent)}
 :where(html.dark) .bg-\[\#e5e7eb\]{background-color:var(--dk-bg-e5e7eb, #1f3a30)}
 :where(html.dark) .bg-\[\#f4f6f1\]{background-color:var(--dk-bg-f4f6f1, #0b1813)}
 :where(html.dark) .bg-\[\#f8f9f6\]{background-color:var(--dk-bg-f8f9f6, #0b1813)}
@@ -52,8 +50,6 @@ html.dark input, html.dark textarea, html.dark select { color: #e6efe9; }
 :where(html.dark) :where(.hds-skin, .hds-overlay) .bg-emerald-100\/70{background-color:color-mix(in srgb, var(--dk-bg-emerald-100, #134034) 70%, transparent)}
 :where(html.dark) .bg-emerald-100\/90{background-color:rgba(19,64,52,0.90)}
 :where(html.dark) :where(.hds-skin, .hds-overlay) .bg-emerald-100\/90{background-color:color-mix(in srgb, var(--dk-bg-emerald-100, #134034) 90%, transparent)}
-:where(html.dark) .bg-emerald-100\/95{background-color:rgba(19,64,52,0.95)}
-:where(html.dark) :where(.hds-skin, .hds-overlay) .bg-emerald-100\/95{background-color:color-mix(in srgb, var(--dk-bg-emerald-100, #134034) 95%, transparent)}
 :where(html.dark) .bg-emerald-50{background-color:var(--dk-bg-emerald-50, #0f2e22)}
 :where(html.dark) .bg-emerald-50\/40{background-color:rgba(15,46,34,0.40)}
 :where(html.dark) :where(.hds-skin, .hds-overlay) .bg-emerald-50\/40{background-color:color-mix(in srgb, var(--dk-bg-emerald-50, #0f2e22) 40%, transparent)}
@@ -123,6 +119,10 @@ html.dark input, html.dark textarea, html.dark select { color: #e6efe9; }
 :where(html.dark) :where(.hds-skin, .hds-overlay) .bg-white\/20{background-color:color-mix(in srgb, var(--dk-bg-white, #0f1f19) 20%, transparent)}
 :where(html.dark) .bg-white\/5{background-color:rgba(15,31,25,0.05)}
 :where(html.dark) :where(.hds-skin, .hds-overlay) .bg-white\/5{background-color:color-mix(in srgb, var(--dk-bg-white, #0f1f19) 5%, transparent)}
+:where(html.dark) .bg-white\/60{background-color:rgba(15,31,25,0.60)}
+:where(html.dark) :where(.hds-skin, .hds-overlay) .bg-white\/60{background-color:color-mix(in srgb, var(--dk-bg-white, #0f1f19) 60%, transparent)}
+:where(html.dark) .bg-white\/80{background-color:rgba(15,31,25,0.80)}
+:where(html.dark) :where(.hds-skin, .hds-overlay) .bg-white\/80{background-color:color-mix(in srgb, var(--dk-bg-white, #0f1f19) 80%, transparent)}
 :where(html.dark) .bg-white\/85{background-color:rgba(15,31,25,0.85)}
 :where(html.dark) :where(.hds-skin, .hds-overlay) .bg-white\/85{background-color:color-mix(in srgb, var(--dk-bg-white, #0f1f19) 85%, transparent)}
 :where(html.dark) .bg-white\/90{background-color:rgba(15,31,25,0.90)}
@@ -317,8 +317,6 @@ html.dark input, html.dark textarea, html.dark select { color: #e6efe9; }
 :where(html.dark) .hover\:to-amber-100:hover{--tw-gradient-to:var(--dk-bg-amber-100, #3a2e12)}
 :where(html.dark) .hover\:to-emerald-100:hover{--tw-gradient-to:var(--dk-bg-emerald-100, #134034)}
 :where(html.dark) .ring-amber-200{--tw-ring-color:var(--dk-border-amber-200, #6b5317)}
-:where(html.dark) .ring-amber-200\/40{--tw-ring-color:rgba(107,83,23,0.40)}
-:where(html.dark) :where(.hds-skin, .hds-overlay) .ring-amber-200\/40{--tw-ring-color:color-mix(in srgb, var(--dk-border-amber-200, #6b5317) 40%, transparent)}
 :where(html.dark) .ring-amber-200\/60{--tw-ring-color:rgba(107,83,23,0.60)}
 :where(html.dark) :where(.hds-skin, .hds-overlay) .ring-amber-200\/60{--tw-ring-color:color-mix(in srgb, var(--dk-border-amber-200, #6b5317) 60%, transparent)}
 :where(html.dark) .ring-emerald-100{--tw-ring-color:var(--dk-border-emerald-100, #14533f)}
