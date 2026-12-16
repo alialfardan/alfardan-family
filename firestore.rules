@@ -58,8 +58,9 @@ service cloud.firestore {
     }
     // سجل الراحلين: المشرف يعدّل بيانات الوفاة والقبر فقط لشخص موجود، مباشرة بلا موافقة
     // (قرار المالك 9 ديسمبر 2026). القائمة تطابق GRAVE_FIELDS في src/firebase/moderatorMetaSplit.ts
+    // + ترتيب الولادة birthOrder: يحفظه المشرف مباشرة (قرار المالك 17 ديسمبر 2026) — رقم عرض فقط لا يغيّر أي علاقة
     function graveFields() {
-      return ['isDeceased', 'deathDate', 'deathYear', 'deathPlace', 'burialPlace', 'ageAtDeath', 'graveMapUrl', 'graveImageUrl', 'at'];
+      return ['isDeceased', 'deathDate', 'deathYear', 'deathPlace', 'burialPlace', 'ageAtDeath', 'graveMapUrl', 'graveImageUrl', 'birthOrder', 'at'];
     }
     function onlyGraveChanged(nextMap, prevMap) {
       return nextMap == prevMap

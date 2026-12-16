@@ -74,7 +74,10 @@ export function splitModeratorMeta(before: MetaRecord | null, after: MetaRecord)
 
 /** حقول سجل الراحلين التي يعدّلها المشرف مباشرة (يجب أن تطابق القائمة في firestore.rules). */
 export const GRAVE_FIELDS = ['isDeceased', 'deathDate', 'deathYear', 'deathPlace', 'burialPlace', 'ageAtDeath', 'graveMapUrl', 'graveImageUrl'] as const;
-const GRAVE_SET = new Set<string>([...GRAVE_FIELDS, 'at']);
+// ترتيب الولادة (birthOrder) يحفظه المشرفون مباشرة أيضاً دون موافقة (قرار المالك 17 ديسمبر 2026):
+// رقم عرض فقط، لا يغيّر أي علاقة. يطابق directFields() في firestore.rules
+export const DIRECT_EXTRA_FIELDS = ['birthOrder'] as const;
+const GRAVE_SET = new Set<string>([...GRAVE_FIELDS, ...DIRECT_EXTRA_FIELDS, 'at']);
 
 function changedKeys(a: Record<string, unknown> | null | undefined, b: Record<string, unknown> | null | undefined): string[] {
   const x = a || {};
