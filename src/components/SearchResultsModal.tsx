@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import { displayTitle } from '../utils/personTitle';
 import { FamilyTreeProcessed, ProcessedPerson } from '../types/family';
 import { searchFamilyMembers, BRANCH_COLORS, getArabicInitial, formatLineageString, getQuadLineageName, HISTORICAL_ROOTS_LINE, hasHistoricalRootsSubtitle } from '../data/treeManager';
 import { MemberAvatar } from './MemberAvatar';
@@ -276,7 +277,7 @@ export const SearchResultsModal: React.FC<SearchResultsModalProps> = ({
                       <div className="min-w-0">
                         <div className="flex items-center gap-2 flex-wrap">
                           <h4 className="text-base sm:text-lg font-bold text-slate-900 group-hover:text-emerald-900 transition-colors">
-                            {person.title ? `${person.title} ` : ''}
+                            {displayTitle(person) ? `${displayTitle(person)} ` : ''}
                             {person.name}
                           </h4>
                           {person.photo && (

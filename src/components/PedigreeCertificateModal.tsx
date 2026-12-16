@@ -1,4 +1,5 @@
 import React, { useState, useRef } from 'react';
+import { displayTitle } from '../utils/personTitle';
 import { FamilyTreeProcessed, ProcessedPerson } from '../types/family';
 import { getLineageChain, getQuadLineageName, searchFamilyMembers, HISTORICAL_ROOTS_LINE, hasHistoricalRootsSubtitle, isHistoricalRootPerson, formatLineageString } from '../data/treeManager';
 import { Printer, Award, X, Search, Shield, Type, Check, Space, Sparkles, Loader2 } from 'lucide-react';
@@ -212,7 +213,7 @@ export const PedigreeCertificateModal: React.FC<PedigreeCertificateModalProps> =
     xwide: 'gap-x-5',
   }[wordSpacingLevel];
 
-  const fullNameText = `${person.title ? `${person.title} ` : ''}${person.name}`.trim();
+  const fullNameText = `${displayTitle(person) ? `${displayTitle(person)} ` : ''}${person.name}`.trim();
   const nameWords = fullNameText.split(/\s+/).filter(Boolean);
 
   // Generate certificate reference code based on person key and generation
