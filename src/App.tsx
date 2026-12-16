@@ -1714,6 +1714,48 @@ export default function App() {
     showToast(birthDate || year ? 'تم توثيق تاريخ الميلاد بنجاح 📅' : 'تم مسح تاريخ الميلاد');
   };
 
+  // ترتيب الولادة بين أبناء الأب (عرض فقط): يغيّر رقم الترتيب وحده، لا الأب ولا الأم ولا الزوجات.
+  // كل الأبناء في حفظ واحد، بآلية الحفظ الحالية (المالك مباشرة، والمشرف إلى المراجعة كسائر تعديلاته).
+  const handleSaveBirthOrder = (parentKey: string, orders: Record<string, number | null>) => {
+    if (!isAuthorized) {
+      showToast('ترتيب الأبناء مخصص للمشرفين والمصرح لهم فقط', 'info');
+      setIsAuthModalOpen(true);
+      return;
+    }
+    const used = new Set<number>();
+    for (const v of Object.values(orders)) {
+      if (v == null) continue;
+      if (!Number.isInteger(v) || v < 1 || used.has(v)) {
+        showToast('أرقام الترتيب غير صالحة أو مكررة — لم يُحفظ شيء', 'warning');
+        return;
+      }
+      used.add(v);
+    }
+    const parent = registry.people.get(parentKey);
+    const keys = Object.keys(orders).filter((k) => parent?.childrenKeys.includes(k));
+    if (keys.length === 0) return;
+    setFamilyState(prev => {
+      const nextTs = getMonotonicTimestamp(prev);
+      const members = prev.members.map(m => {
+        const k = 'a' + m.id;
+        if (!keys.includes(k)) return m;
+        const order = orders[k] ?? null;
+        return (m.birthOrder ?? null) === order ? m : { ...m, birthOrder: order, at: nextTs };
+      });
+      const over = { ...prev.over };
+      for (const k of keys) {
+        if (k.startsWith('a')) continue;
+        const order = orders[k] ?? null;
+        if ((over[k]?.birthOrder ?? null) === order) continue;
+        over[k] = { ...(over[k] || {}), birthOrder: order, at: nextTs };
+      }
+      const nextState: FamilyState = { ...prev, members, over, updatedAt: nextTs };
+      persistAndSyncImmediately(nextState);
+      return nextState;
+    });
+    showToast('تم حفظ ترتيب الأبناء حسب العمر ✓');
+  };
+
   // Update Note
   const handleUpdateNote = (key: string, noteText: string) => {
     if (!isAuthorized) {
@@ -2896,6 +2938,7 @@ export default function App() {
               onDeleteMother={handleDeleteMother}
               onUpdateDeathStatus={handleUpdateDeathStatus}
               onUpdateBirthDate={handleUpdateBirthDate}
+              onSaveBirthOrder={handleSaveBirthOrder}
               archivalPhotos={familyState.archivalPhotos || []}
               onOpenGraves={(key) => {
                 setGravesFocusKey(key);
@@ -2962,6 +3005,7 @@ export default function App() {
                   onDeleteMother={handleDeleteMother}
                   onUpdateDeathStatus={handleUpdateDeathStatus}
                   onUpdateBirthDate={handleUpdateBirthDate}
+                  onSaveBirthOrder={handleSaveBirthOrder}
                   archivalPhotos={familyState.archivalPhotos || []}
                   onOpenGraves={(key) => {
                     setGravesFocusKey(key);
@@ -3385,6 +3429,7 @@ export default function App() {
               setCurrentTab('tree');
               handleSelectPerson(key, { reveal: true, center: true, openDrawer: true });
             }}
+            onSaveBirthOrder={handleSaveBirthOrder}
             onShowToast={showToast}
           />
         </React.Suspense>

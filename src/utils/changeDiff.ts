@@ -27,6 +27,7 @@ const FIELD_LABELS: Record<string, string> = {
   parent: 'الأب',
   year: 'سنة الميلاد',
   birthDate: 'تاريخ الميلاد',
+  birthOrder: 'ترتيب الولادة',
   note: 'الملاحظات',
   isDeceased: 'الوفاة',
   deathYear: 'سنة الوفاة',

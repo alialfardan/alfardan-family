@@ -53,6 +53,8 @@ export interface AddedMember {
   del?: boolean;
   spouses?: SpouseInfo[];
   motherInfo?: MotherInfo;
+  /** ترتيب الولادة بين أبناء الأب (1 = الأكبر). اختياري، يضعه المشرف يدوياً — عرض فقط */
+  birthOrder?: number | null;
 }
 
 export interface MemberOverrides {
@@ -72,6 +74,8 @@ export interface MemberOverrides {
   graveMapUrl?: string | null;
   spouses?: SpouseInfo[];
   motherInfo?: MotherInfo;
+  /** ترتيب الولادة بين أبناء الأب (1 = الأكبر). اختياري — عرض فقط */
+  birthOrder?: number | null;
   del?: boolean;
   at?: number;
 }
@@ -151,6 +155,8 @@ export interface ProcessedPerson {
   gender: 'm' | 'f';
   year: number | null;
   birthDate?: string | null;
+  /** ترتيب الولادة المعتمد يدوياً (1 = الأكبر) أو null */
+  birthOrder?: number | null;
   note: string;
   isDeceased?: boolean;
   deathYear?: number | null;

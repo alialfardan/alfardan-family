@@ -20,7 +20,8 @@ import {
   Trash2,
   ChevronDown,
   NotebookPen,
-  CheckCircle2
+  CheckCircle2,
+  ListOrdered
 } from 'lucide-react';
 import type { FamilyTreeProcessed } from '../types/family';
 import type { PendingChange, ModeratorRole } from '../firebase/moderation';
@@ -40,10 +41,11 @@ function stableSig(r: any): string {
 import { describeChange } from '../utils/changeDiff';
 import { MemberAvatar } from './MemberAvatar';
 import ModeratorTaskList from './ModeratorTaskList';
+import { BirthOrderCenter } from './BirthOrderCenter';
 import { subscribeModeratorNotes, addModeratorNote, deleteModeratorNote, setModeratorNoteDone, noteStatus, EMPTY_NOTES, type ModeratorNotesDoc, type ModeratorNote } from '../firebase/moderatorNotes';
 import { formatGregorianAr, formatHijriAr } from '../utils/hijri';
 
-type Tab = 'pending' | 'mine' | 'reports' | 'moderators';
+type Tab = 'pending' | 'mine' | 'reports' | 'moderators' | 'birthOrder';
 
 interface Props {
   isOpen: boolean;
@@ -56,6 +58,8 @@ interface Props {
   registry: FamilyTreeProcessed;
   onSelectPerson: (key: string) => void;
   onShowToast: (msg: string, type?: 'success' | 'info' | 'warning') => void;
+  /** حفظ ترتيب الأبناء حسب العمر (قسم «ترتيب أبناء العائلات») */
+  onSaveBirthOrder?: (parentKey: string, orders: Record<string, number | null>) => void;
 }
 
 const STATUS: Record<PendingChange['status'], { label: string; cls: string }> = {
@@ -648,7 +652,7 @@ const ModeratorsAdmin: React.FC<{ onShowToast: Props['onShowToast']; mods: Moder
   );
 };
 
-export const ModerationCenter: React.FC<Props> = ({ isOpen, onClose, role, myName, changes: livePending, myUid, registry, onSelectPerson, onShowToast }) => {
+export const ModerationCenter: React.FC<Props> = ({ isOpen, onClose, role, myName, changes: livePending, myUid, registry, onSelectPerson, onShowToast, onSaveBirthOrder }) => {
   // السجل (المقبول والمرفوض والمسحوب) يُقرأ مرة عند فتح النافذة، ويُحدَّث بعد كل مراجعة
   const [history, setHistory] = useState<PendingChange[]>([]);
   const [historyTick, setHistoryTick] = useState(0);
@@ -715,11 +719,13 @@ export const ModerationCenter: React.FC<Props> = ({ isOpen, onClose, role, myNam
       ? [
           { id: 'pending', label: 'المراجعة', icon: <ClipboardList className="w-4 h-4" />, badge: pending.length },
           { id: 'reports', label: 'التقارير', icon: <BarChart3 className="w-4 h-4" /> },
-          { id: 'moderators', label: 'المشرفون', icon: <Users className="w-4 h-4" /> }
+          { id: 'moderators', label: 'المشرفون', icon: <Users className="w-4 h-4" /> },
+          ...(onSaveBirthOrder ? [{ id: 'birthOrder' as Tab, label: 'ترتيب الأبناء', icon: <ListOrdered className="w-4 h-4" /> }] : [])
         ]
       : [
           { id: 'mine', label: 'تعديلاتي', icon: <ClipboardList className="w-4 h-4" />, badge: pending.length },
-          { id: 'reports', label: 'تقريري', icon: <BarChart3 className="w-4 h-4" /> }
+          { id: 'reports', label: 'تقريري', icon: <BarChart3 className="w-4 h-4" /> },
+          ...(onSaveBirthOrder ? [{ id: 'birthOrder' as Tab, label: 'ترتيب الأبناء', icon: <ListOrdered className="w-4 h-4" /> }] : [])
         ];
 
   const mineShown = showAll ? changes : changes.slice(0, 30);
@@ -878,6 +884,12 @@ export const ModerationCenter: React.FC<Props> = ({ isOpen, onClose, role, myNam
               </>
             ))}
 
+          {tab === 'birthOrder' && onSaveBirthOrder && (
+            <>
+              <h3 className="text-sm font-bold text-emerald-900">ترتيب أبناء العائلات</h3>
+              <BirthOrderCenter registry={registry} onSave={onSaveBirthOrder} />
+            </>
+          )}
           {tab === 'moderators' && <ModeratorsAdmin onShowToast={onShowToast} mods={mods} registry={registry} />}
         </div>
       </div>
