@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState, useMemo, useCallback } from 'react';
+import './tree-canvas-bg.css';
 import * as d3 from 'd3';
 import { ProcessedPerson, FamilyTreeProcessed } from '../types/family';
 import {
@@ -587,15 +588,9 @@ export const TreeCanvas: React.FC<TreeCanvasProps> = ({
   };
 
   return (
-    <div className="relative w-full h-full overflow-hidden bg-[#f4f6f1] select-none">
-      {/* Background Dot Grid */}
-      <div 
-        className="absolute inset-0 pointer-events-none opacity-40"
-        style={{
-          backgroundImage: 'radial-gradient(#b2bec3 1.2px, transparent 1.2px)',
-          backgroundSize: '24px 24px',
-        }}
-      />
+    <div className="tc-bg relative w-full h-full overflow-hidden select-none">
+      {/* خلفية عاجية بنقش إسلامي خافت (tree-canvas-bg.css) */}
+      <div className="tc-pattern" aria-hidden="true" />
 
       {/* SVG Canvas */}
       <svg
