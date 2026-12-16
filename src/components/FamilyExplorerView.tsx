@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect, useRef } from 'react';
+import { displayTitle } from '../utils/personTitle';
 import { createPortal } from 'react-dom';
 import { FamilyTreeProcessed, ProcessedPerson, SpouseInfo, MotherInfo, ArchivalPhoto } from '../types/family';
 import { BRANCH_COLORS, getArabicInitial, getLineageChain, formatLineageString, normalizeArabic, getQuadLineageName, searchFamilyMembers, HISTORICAL_ROOTS_LINE, hasHistoricalRootsSubtitle, getFatherName } from '../data/treeManager';
@@ -1270,7 +1271,7 @@ export const FamilyExplorerView: React.FC<FamilyExplorerViewProps> = ({
                         <div className="min-w-0">
                           <div className="flex items-center gap-1.5">
                             <h5 className="font-bold text-slate-900 text-sm font-['Alexandria'] group-hover:text-emerald-800 transition-colors truncate">
-                              {son.title ? `${son.title} ` : ''}
+                              {displayTitle(son) ? `${displayTitle(son)} ` : ''}
                               {son.name}
                             </h5>
                             {son.isNew && (
