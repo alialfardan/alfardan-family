@@ -68,3 +68,15 @@ export function validateBirthOrders(orders: readonly (number | null)[]): string 
   }
   return null;
 }
+
+/** ترتيب الزوجات حسب أسبقية الزواج المعتمدة (spouseOrder)؛ غير المرتَّبات بترتيب العرض السابق نفسه. */
+export function sortBySpouseOrder<T extends { spouseOrder?: number | null }>(list: readonly T[]): T[] {
+  return sortByBirthOrder(list.map((x) => ({ x, birthOrder: x.spouseOrder ?? null }))).map((y) => y.x);
+}
+
+export const hasSpouseOrder = (s: { spouseOrder?: number | null } | null | undefined): boolean => hasBirthOrder(s ? { birthOrder: s.spouseOrder } : null);
+
+/** حالة ترتيب الزوجات (اثنتان فأكثر): مكتمل / جزئي / غير مرتب. */
+export function spouseOrderStatus(spouses: readonly { spouseOrder?: number | null }[]): BirthOrderStatus {
+  return birthOrderStatus(spouses.map((s) => ({ birthOrder: s.spouseOrder ?? null })));
+}

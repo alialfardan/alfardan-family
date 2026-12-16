@@ -1756,6 +1756,46 @@ export default function App() {
     showToast('تم حفظ ترتيب الأبناء حسب العمر ✓');
   };
 
+  // ترتيب الزوجات حسب أسبقية الزواج (عرض فقط): يغيّر spouseOrder داخل علاقة الزواج المسجلة نفسها،
+  // دون إضافة أو حذف أو تعديل أي زوجة، ودون المساس بترتيب الأبناء. يمر بآلية الحفظ والمراجعة الحالية.
+  const handleSaveSpouseOrder = (personKey: string, orders: Record<string, number | null>) => {
+    if (!isAuthorized) {
+      showToast('ترتيب الزوجات مخصص للمشرفين والمصرح لهم فقط', 'info');
+      setIsAuthModalOpen(true);
+      return;
+    }
+    const used = new Set<number>();
+    for (const v of Object.values(orders)) {
+      if (v == null) continue;
+      if (!Number.isInteger(v) || v < 1 || used.has(v)) {
+        showToast('أرقام الترتيب غير صالحة أو مكررة — لم يُحفظ شيء', 'warning');
+        return;
+      }
+      used.add(v);
+    }
+    let skipped = 0;
+    setFamilyState(prev => {
+      const member = personKey.startsWith('a') ? prev.members.find(m => 'a' + m.id === personKey) : undefined;
+      const base: SpouseInfo[] = prev.spouses?.[personKey] ?? prev.over[personKey]?.spouses ?? member?.spouses ?? [];
+      const ids = new Set(base.map(s => s.id));
+      skipped = Object.keys(orders).filter(id => !ids.has(id)).length;
+      let changed = false;
+      const updated = base.map(s => {
+        if (!(s.id in orders)) return s;
+        const order = orders[s.id] ?? null;
+        if ((s.spouseOrder ?? null) === order) return s;
+        changed = true;
+        return order == null ? (({ spouseOrder, ...rest }) => rest)(s) : { ...s, spouseOrder: order };
+      });
+      if (!changed) return prev;
+      const nextTs = getMonotonicTimestamp(prev);
+      const nextState: FamilyState = { ...prev, spouses: { ...(prev.spouses || {}), [personKey]: updated }, updatedAt: nextTs };
+      persistAndSyncImmediately(nextState);
+      return nextState;
+    });
+    showToast(skipped ? `تم حفظ الترتيب ✓ (${skipped} مرتبطة تلقائياً من بطاقة الطرف الآخر لم تُحفظ هنا)` : 'تم حفظ ترتيب الزوجات ✓');
+  };
+
   // Update Note
   const handleUpdateNote = (key: string, noteText: string) => {
     if (!isAuthorized) {
@@ -2939,6 +2979,7 @@ export default function App() {
               onUpdateDeathStatus={handleUpdateDeathStatus}
               onUpdateBirthDate={handleUpdateBirthDate}
               onSaveBirthOrder={handleSaveBirthOrder}
+              onSaveSpouseOrder={handleSaveSpouseOrder}
               archivalPhotos={familyState.archivalPhotos || []}
               onOpenGraves={(key) => {
                 setGravesFocusKey(key);
@@ -3006,6 +3047,7 @@ export default function App() {
                   onUpdateDeathStatus={handleUpdateDeathStatus}
                   onUpdateBirthDate={handleUpdateBirthDate}
                   onSaveBirthOrder={handleSaveBirthOrder}
+                  onSaveSpouseOrder={handleSaveSpouseOrder}
                   archivalPhotos={familyState.archivalPhotos || []}
                   onOpenGraves={(key) => {
                     setGravesFocusKey(key);
@@ -3430,6 +3472,7 @@ export default function App() {
               handleSelectPerson(key, { reveal: true, center: true, openDrawer: true });
             }}
             onSaveBirthOrder={handleSaveBirthOrder}
+            onSaveSpouseOrder={handleSaveSpouseOrder}
             onShowToast={showToast}
           />
         </React.Suspense>

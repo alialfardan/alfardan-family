@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { sortByBirthOrder, birthOrderStatus } from '../utils/birthOrder';
+import { sortByBirthOrder, birthOrderStatus, hasSpouseOrder, spouseOrderStatus } from '../utils/birthOrder';
 import { BirthOrderModal } from './BirthOrderModal';
 import { displayTitle } from '../utils/personTitle';
 import './person-card-hero.css';
@@ -66,6 +66,7 @@ interface PersonDetailDrawerProps {
   onUpdateBirthDate?: (personKey: string, birthDate: string | null, year: number | null) => void;
   /** حفظ ترتيب الأبناء حسب العمر (للمشرف) */
   onSaveBirthOrder?: (parentKey: string, orders: Record<string, number | null>) => void;
+  onSaveSpouseOrder?: (personKey: string, orders: Record<string, number | null>) => void;
   isPrivacyRestricted?: boolean;
   /** زر «مشاركة» لأفراد العائلة والمشرفين فقط، لا للزوار */
   canShare?: boolean;
@@ -94,6 +95,7 @@ export const PersonDetailDrawer: React.FC<PersonDetailDrawerProps> = ({
   onUpdateDeathStatus,
   onUpdateBirthDate,
   onSaveBirthOrder,
+  onSaveSpouseOrder,
   isPrivacyRestricted = false,
   canShare = false,
   archivalPhotos = [],
@@ -608,20 +610,26 @@ function getSpouseOrdinal(index: number, isFemaleUser: boolean): string {
                 <div />
               )}
             </div>
-            {onSaveBirthOrder && (person.childrenKeys || []).filter((k) => registry.people.get(k) && !registry.people.get(k)!.deleted).length >= 2 && (
+            {onSaveBirthOrder && ((person.childrenKeys || []).filter((k) => registry.people.get(k) && !registry.people.get(k)!.deleted).length >= 2 || (!!onSaveSpouseOrder && (person.spouses || []).length >= 2)) && (
               <button
                 type="button"
                 onClick={() => setIsBirthOrderOpen(true)}
-                className="mt-1.5 w-full min-h-[48px] flex items-center justify-center gap-2 px-3 bg-white hover:bg-emerald-100 border border-amber-300 text-emerald-900 rounded-2xl text-xs font-bold transition-colors cursor-pointer"
+                className="mt-1.5 w-full min-h-[48px] flex flex-wrap items-center justify-center gap-2 px-3 py-1.5 bg-white hover:bg-emerald-100 border border-amber-300 text-emerald-900 rounded-2xl text-xs font-bold transition-colors cursor-pointer"
               >
                 <ListOrdered className="w-4 h-4 text-amber-700" />
-                <span>ترتيب الأبناء حسب العمر</span>
+                <span>{onSaveSpouseOrder && (person.spouses || []).length >= 2 ? `ترتيب ${person.gender === 'f' ? 'الأزواج' : 'الزوجات'} والأبناء` : 'ترتيب الأبناء حسب العمر'}</span>
                 {(() => {
-                  const st = birthOrderStatus(person.childrenKeys.map((k) => registry.people.get(k)).filter((c): c is ProcessedPerson => !!c && !c.deleted));
-                  return (
-                    <span className={`px-2 py-0.5 rounded-full text-[10px] border ${st === 'complete' ? 'bg-emerald-100 border-emerald-300 text-emerald-800' : st === 'partial' ? 'bg-amber-50 border-amber-300 text-amber-800' : 'bg-slate-50 border-slate-200 text-slate-500'}`}>
-                      {st === 'complete' ? 'مكتمل' : st === 'partial' ? 'جزئي' : 'غير مرتب'}
+                  const kidsList = person.childrenKeys.map((k) => registry.people.get(k)).filter((c): c is ProcessedPerson => !!c && !c.deleted);
+                  const chip = (label: string, st: 'complete' | 'partial' | 'none') => (
+                    <span key={label} className={`px-2 py-0.5 rounded-full text-[10px] border ${st === 'complete' ? 'bg-emerald-100 border-emerald-300 text-emerald-800' : st === 'partial' ? 'bg-amber-50 border-amber-300 text-amber-800' : 'bg-slate-50 border-slate-200 text-slate-500'}`}>
+                      {label}{st === 'complete' ? 'مكتمل' : st === 'partial' ? 'جزئي' : 'غير مرتب'}
                     </span>
+                  );
+                  return (
+                    <>
+                      {onSaveSpouseOrder && (person.spouses || []).length >= 2 && chip(person.gender === 'f' ? 'الأزواج: ' : 'الزوجات: ', spouseOrderStatus(person.spouses))}
+                      {kidsList.length >= 2 && chip('الأبناء: ', birthOrderStatus(kidsList))}
+                    </>
                   );
                 })()}
               </button>
@@ -629,7 +637,7 @@ function getSpouseOrdinal(index: number, isFemaleUser: boolean): string {
           </div>
         )}
         {isBirthOrderOpen && onSaveBirthOrder && (
-          <BirthOrderModal open onClose={() => setIsBirthOrderOpen(false)} parent={person} registry={registry} onSave={onSaveBirthOrder} />
+          <BirthOrderModal open onClose={() => setIsBirthOrderOpen(false)} parent={person} registry={registry} onSave={onSaveBirthOrder} onSaveSpouses={onSaveSpouseOrder} />
         )}
 
         {/* 2) الحقائق: الميلاد، الوفاة، الذرية في سطور مرتبة */}
@@ -1445,7 +1453,13 @@ function getSpouseOrdinal(index: number, isFemaleUser: boolean): string {
                   const spTotal = group.all.length;
                   const spSons = group.sons.length;
                   const spDaughters = group.daughters.length;
-                  const ordinalLabel = getSpouseOrdinal(group.index, person.gender === 'f');
+                  // الترقيم حسب أسبقية الزواج المعتمدة؛ وإن رُتّب بعضهن فقط لا تُعطى غير المرتَّبة رقماً مضللاً
+                  const anySpouseOrdered = spouses.some(hasSpouseOrder);
+                  const ordinalLabel = hasSpouseOrder(sp)
+                    ? getSpouseOrdinal(sp.spouseOrder as number, person.gender === 'f')
+                    : anySpouseOrdered
+                      ? (person.gender === 'f' ? 'الزوج' : 'الزوجة')
+                      : getSpouseOrdinal(group.index, person.gender === 'f');
                   const spousePerson = group.spousePerson;
                   const spouseBranch = spousePerson ? (BRANCH_COLORS[spousePerson.branch] || BRANCH_COLORS.b0) : null;
 
