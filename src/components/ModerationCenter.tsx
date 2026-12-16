@@ -60,6 +60,7 @@ interface Props {
   onShowToast: (msg: string, type?: 'success' | 'info' | 'warning') => void;
   /** حفظ ترتيب الأبناء حسب العمر (قسم «ترتيب أبناء العائلات») */
   onSaveBirthOrder?: (parentKey: string, orders: Record<string, number | null>) => void;
+  onSaveSpouseOrder?: (personKey: string, orders: Record<string, number | null>) => void;
 }
 
 const STATUS: Record<PendingChange['status'], { label: string; cls: string }> = {
@@ -652,7 +653,7 @@ const ModeratorsAdmin: React.FC<{ onShowToast: Props['onShowToast']; mods: Moder
   );
 };
 
-export const ModerationCenter: React.FC<Props> = ({ isOpen, onClose, role, myName, changes: livePending, myUid, registry, onSelectPerson, onShowToast, onSaveBirthOrder }) => {
+export const ModerationCenter: React.FC<Props> = ({ isOpen, onClose, role, myName, changes: livePending, myUid, registry, onSelectPerson, onShowToast, onSaveBirthOrder, onSaveSpouseOrder }) => {
   // السجل (المقبول والمرفوض والمسحوب) يُقرأ مرة عند فتح النافذة، ويُحدَّث بعد كل مراجعة
   const [history, setHistory] = useState<PendingChange[]>([]);
   const [historyTick, setHistoryTick] = useState(0);
@@ -720,12 +721,12 @@ export const ModerationCenter: React.FC<Props> = ({ isOpen, onClose, role, myNam
           { id: 'pending', label: 'المراجعة', icon: <ClipboardList className="w-4 h-4" />, badge: pending.length },
           { id: 'reports', label: 'التقارير', icon: <BarChart3 className="w-4 h-4" /> },
           { id: 'moderators', label: 'المشرفون', icon: <Users className="w-4 h-4" /> },
-          ...(onSaveBirthOrder ? [{ id: 'birthOrder' as Tab, label: 'ترتيب الأبناء', icon: <ListOrdered className="w-4 h-4" /> }] : [])
+          ...(onSaveBirthOrder ? [{ id: 'birthOrder' as Tab, label: 'الترتيب', icon: <ListOrdered className="w-4 h-4" /> }] : [])
         ]
       : [
           { id: 'mine', label: 'تعديلاتي', icon: <ClipboardList className="w-4 h-4" />, badge: pending.length },
           { id: 'reports', label: 'تقريري', icon: <BarChart3 className="w-4 h-4" /> },
-          ...(onSaveBirthOrder ? [{ id: 'birthOrder' as Tab, label: 'ترتيب الأبناء', icon: <ListOrdered className="w-4 h-4" /> }] : [])
+          ...(onSaveBirthOrder ? [{ id: 'birthOrder' as Tab, label: 'الترتيب', icon: <ListOrdered className="w-4 h-4" /> }] : [])
         ];
 
   const mineShown = showAll ? changes : changes.slice(0, 30);
@@ -886,8 +887,8 @@ export const ModerationCenter: React.FC<Props> = ({ isOpen, onClose, role, myNam
 
           {tab === 'birthOrder' && onSaveBirthOrder && (
             <>
-              <h3 className="text-sm font-bold text-emerald-900">ترتيب أبناء العائلات</h3>
-              <BirthOrderCenter registry={registry} onSave={onSaveBirthOrder} />
+              <h3 className="text-sm font-bold text-emerald-900">ترتيب الزوجات والأبناء</h3>
+              <BirthOrderCenter registry={registry} onSave={onSaveBirthOrder} onSaveSpouses={onSaveSpouseOrder} />
             </>
           )}
           {tab === 'moderators' && <ModeratorsAdmin onShowToast={onShowToast} mods={mods} registry={registry} />}

@@ -10,6 +10,8 @@ export interface SpouseInfo {
   id: string;
   name: string;
   isFromFamily: boolean;
+  /** ترتيب الزواج (1 = الزوجة الأولى) ضمن هذه العلاقة، يضعه المشرف يدوياً — عرض فقط */
+  spouseOrder?: number | null;
   personKey?: string;
   familyOrigin?: string;
   notes?: string;

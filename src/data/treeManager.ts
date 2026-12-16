@@ -1,5 +1,5 @@
 import initialData from './initialTreeData.json';
-import { sortByBirthOrder } from '../utils/birthOrder';
+import { sortByBirthOrder, sortBySpouseOrder } from '../utils/birthOrder';
 import { isModeratorMode } from '../firebase/role';
 import { RawTreeNode, AddedMember, MemberOverrides, FamilyState, ProcessedPerson, ArchivalPhoto, MotherInfo, SpouseInfo, ContactInfo, NotableFigure } from '../types/family';
 import { getAuthHeaders, isStaticProductionHost } from '../utils/apiClient';
@@ -1355,7 +1355,8 @@ export function buildFamilyRegistry(state: FamilyState): FamilyTreeProcessed {
         uniqueSpouses.push(s);
       }
     }
-    p.spouses = uniqueSpouses;
+    // ترتيب عرض الزوجات حسب أسبقية الزواج المعتمدة (spouseOrder)؛ لا يغيّر أي علاقة
+    p.spouses = sortBySpouseOrder(uniqueSpouses);
   });
 
   // 3. Populate children
