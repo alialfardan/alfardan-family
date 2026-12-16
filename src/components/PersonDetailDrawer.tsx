@@ -1576,7 +1576,7 @@ function getSpouseOrdinal(index: number, isFemaleUser: boolean): string {
                                 <div className="flex items-center gap-1 text-[11px] font-bold text-emerald-800 mb-1.5">
                                   <span>👨 قسم الأبناء (الذكور) ({spSons}):</span>
                                 </div>
-                                <div className="flex flex-wrap gap-2">
+                                <div className="pc-kids-grid">
                                   {group.sons.map(child => {
                                     const childBranch = BRANCH_COLORS[child.branch] || BRANCH_COLORS.b0;
                                     return (
@@ -1625,7 +1625,7 @@ function getSpouseOrdinal(index: number, isFemaleUser: boolean): string {
                                 <div className="flex items-center gap-1 text-[11px] font-bold text-rose-800 mb-1.5">
                                   <span>🧕 قسم البنات (الكريمات) ({spDaughters}):</span>
                                 </div>
-                                <div className="flex flex-wrap gap-2">
+                                <div className="pc-kids-grid">
                                   {group.daughters.map(child => (
                                     <button
                                       key={`sp-dau-${child.key}`}
@@ -1676,7 +1676,7 @@ function getSpouseOrdinal(index: number, isFemaleUser: boolean): string {
                         أبناء مسجلون (غير محدد {person.gender === 'f' ? 'الزوج' : 'الزوجة'} بدقة) ({childrenBySpouse.unassigned.all.length}):
                       </span>
                     </div>
-                    <div className="flex flex-wrap gap-2">
+                    <div className="pc-kids-grid pc-kids-grid--plain">
                       {childrenBySpouse.unassigned.all.map(child => (
                         <button
                           key={`unassigned-${child.key}`}
@@ -1702,7 +1702,7 @@ function getSpouseOrdinal(index: number, isFemaleUser: boolean): string {
                         <span>👨 قسم الأبناء (الذكور) ({sonsCount}):</span>
                       </div>
                     )}
-                    <div className="flex flex-wrap gap-2">
+                    <div className="pc-kids-grid">
                       {children.filter(c => c.gender !== 'f').map((child: ProcessedPerson) => {
                         const childBranch = BRANCH_COLORS[child.branch] || BRANCH_COLORS.b0;
                         return (
@@ -1759,7 +1759,7 @@ function getSpouseOrdinal(index: number, isFemaleUser: boolean): string {
                       <div className="flex items-center gap-1.5 text-[11px] font-bold text-rose-800 mb-1.5">
                         <span>🧕 قسم البنات (الكريمات) ({daughtersCount}):</span>
                       </div>
-                      <div className="flex flex-wrap gap-2">
+                      <div className="pc-kids-grid">
                         {children.filter(c => c.gender === 'f').map((child: ProcessedPerson) => (
                           <button
                             key={`child-${child.key}`}
