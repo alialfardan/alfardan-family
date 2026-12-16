@@ -1427,7 +1427,7 @@ function getSpouseOrdinal(index: number, isFemaleUser: boolean): string {
                     >
                       {/* Spouse Group Header Banner */}
                       <div className="p-3 bg-gradient-to-r from-slate-50 to-slate-100/70 border-b border-slate-200/80 flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-2.5 min-w-0">
+                        <div className="flex items-center gap-2.5 min-w-0 flex-1">
                           {/* Spouse Avatar */}
                           <div
                             className="w-8 h-8 rounded-xl flex items-center justify-center font-bold text-xs flex-shrink-0 shadow-2xs overflow-hidden border"
@@ -1451,9 +1451,13 @@ function getSpouseOrdinal(index: number, isFemaleUser: boolean): string {
                               <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-white border border-slate-200 text-slate-700">
                                 {ordinalLabel}
                               </span>
-                              <span className="text-xs font-bold text-slate-900 truncate">
-                                {sp.name}
-                              </span>
+                            </div>
+                            {/* الاسم كاملاً في سطر مستقل */}
+                            <div className="text-xs font-bold text-slate-900 leading-snug mt-1 break-words">
+                              {sp.name}
+                            </div>
+                            {/* العائلة وعدد الأبناء في سطر واحد تحت الاسم */}
+                            <div className="flex items-center gap-1.5 flex-wrap mt-1">
                               {sp.isFromFamily ? (
                                 <span className="text-[9px] font-bold text-emerald-800 bg-emerald-100/70 px-1.5 py-0.2 rounded-md">
                                   من العائلة
@@ -1469,6 +1473,17 @@ function getSpouseOrdinal(index: number, isFemaleUser: boolean): string {
                                   {sp.deathYear ? ` · ${sp.deathYear}` : ''}
                                 </span>
                               )}
+                              <span
+                                className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${
+                                  spTotal > 0
+                                    ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                                    : 'bg-slate-100 text-slate-500 border-slate-200'
+                                }`}
+                              >
+                                {spTotal > 0
+                                  ? `${spTotal} أبناء (${spSons} ذكور · ${spDaughters} إناث)`
+                                  : 'لا توجد ذرية'}
+                              </span>
                             </div>
                             {group.spouseQuad && (
                               <p className="text-[10px] text-slate-500 truncate mt-0.5" title={group.spouseQuad}>
@@ -1485,17 +1500,6 @@ function getSpouseOrdinal(index: number, isFemaleUser: boolean): string {
 
                         {/* Right side: Count Badge & Open Spouse Button */}
                         <div className="flex items-center gap-1.5 flex-shrink-0">
-                          <span
-                            className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${
-                              spTotal > 0
-                                ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
-                                : 'bg-slate-100 text-slate-500 border-slate-200'
-                            }`}
-                          >
-                            {spTotal > 0
-                              ? `${spTotal} أبناء (${spSons} ذكور · ${spDaughters} إناث)`
-                              : 'لا توجد ذرية'}
-                          </span>
 
                           {sp.isFromFamily && sp.personKey && (
                             <button
