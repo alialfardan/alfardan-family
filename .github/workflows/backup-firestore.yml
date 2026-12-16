@@ -43,8 +43,15 @@ jobs:
           # حتى لا تُستهلك بقية حصة الأمس (~1,900 قراءة) ثم تُتخطّى النسخة الصحيحة بعد التجديد
           if [ "$EVENT" = "schedule" ] && [ "$(date -u +%-H)" -lt 8 ]; then echo "قبل تجديد الحصة — يتولاها مُجدول Cloudflare 08:20"; echo "skip=true" >> "$GITHUB_OUTPUT"; exit 0; fi
           TODAY=$(date -u +%Y-%m-%d)
-          N=$(gh api "repos/${GITHUB_REPOSITORY}/actions/workflows/backup-firestore.yml/runs?status=success&created=>=${TODAY}&per_page=20" --jq "[.workflow_runs[] | select(.id != ${GITHUB_RUN_ID})] | length")
-          if [ "$N" -gt 0 ]; then echo "نسخة اليوم موجودة — لا تكرار"; echo "skip=true" >> "$GITHUB_OUTPUT"; else echo "skip=false" >> "$GITHUB_OUTPUT"; fi
+          # لا يُحسب «نجاحاً» إلا تشغيل قرأ البيانات وبنى الملف فعلاً (خطوة البناء نجحت)،
+          # لا تشغيل تنحّى مبكراً أو تخطّى (كان التنحّي المبكر يُحسب نجاحاً فتتخطى النسخة الحقيقية).
+          IDS=$(gh api "repos/${GITHUB_REPOSITORY}/actions/workflows/backup-firestore.yml/runs?status=success&created=>=${TODAY}&per_page=20" --jq "[.workflow_runs[] | select(.id != ${GITHUB_RUN_ID}) | .id] | .[]")
+          N=0
+          for id in $IDS; do
+            C=$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${id}/jobs" --jq '[.jobs[].steps[] | select(.name == "Build tree-snapshot.json from tree_people" and .conclusion == "success")] | length')
+            N=$((N + C))
+          done
+          if [ "$N" -gt 0 ]; then echo "نسخة اليوم موجودة (قُرئت البيانات فعلاً) — لا تكرار"; echo "skip=true" >> "$GITHUB_OUTPUT"; else echo "skip=false" >> "$GITHUB_OUTPUT"; fi
 
       - name: Checkout
         if: steps.guard.outputs.skip != 'true'

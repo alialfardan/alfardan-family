@@ -116,6 +116,40 @@ async function lastRun(file: string): Promise<{ conclusion: string; status: stri
   }
 }
 
+// آخر نسخة احتياطية قرأت البيانات فعلاً (خطوة بناء ملف الشجرة نجحت)، لا آخر تشغيل فقط:
+// التشغيل الذي تنحّى أو تخطّى ينتهي «ناجحاً» في GitHub دون أن يقرأ شيئاً.
+async function lastRealBackup(): Promise<{ at: string; url: string; skippedSince: number } | null> {
+  const H = { Accept: 'application/vnd.github+json', ...(GH_TOKEN ? { Authorization: `Bearer ${GH_TOKEN}` } : {}) };
+  try {
+    const r = await fetch(`https://api.github.com/repos/${REPO}/actions/workflows/backup-firestore.yml/runs?per_page=10&branch=main&status=success`, { headers: H });
+    if (!r.ok) return null;
+    const runs: any[] = (await r.json()).workflow_runs || [];
+    let skipped = 0;
+    for (const run of runs) {
+      const j = await fetch(`https://api.github.com/repos/${REPO}/actions/runs/${run.id}/jobs`, { headers: H });
+      if (!j.ok) return null;
+      const steps: any[] = ((await j.json()).jobs || []).flatMap((x: any) => x.steps || []);
+      if (steps.some((st) => st.name === 'Build tree-snapshot.json from tree_people' && st.conclusion === 'success')) {
+        return { at: run.updated_at, url: run.html_url, skippedSince: skipped };
+      }
+      skipped++;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+const backupLine = (b: Awaited<ReturnType<typeof lastRealBackup>>) => {
+  if (!b) return '⚠️ النسخة الاحتياطية: لم أجد نسخة قرأت البيانات فعلاً في آخر 10 تشغيلات';
+  const hours = (Date.now() - Date.parse(b.at)) / 3_600_000;
+  const when = new Date(b.at).toLocaleString('ar-BH-u-nu-latn', { timeZone: 'Asia/Bahrain', dateStyle: 'medium', timeStyle: 'short' });
+  // تُؤخذ يومياً 11:20 البحرين، والتقرير 6:45 صباحاً: أكثر من 30 ساعة = يوم فائت
+  return hours > 30
+    ? `⚠️ النسخة الاحتياطية: آخر نسخة فعلية قبل ${Math.round(hours)} ساعة — ${esc(when)}\n   <a href="${b.url}">التفاصيل</a>`
+    : `✅ النسخة الاحتياطية: آخر نسخة فعلية — ${esc(when)}`;
+};
+
 const runLine = (label: string, r: Awaited<ReturnType<typeof lastRun>>) => {
   if (!r) return `▫️ ${label}: لا توجد معلومات`;
   const icon = r.status !== 'completed' ? '⏳' : r.conclusion === 'success' ? '✅' : '❌';
@@ -159,7 +193,7 @@ const ymdIso = (d: { y: number; m: number; d: number }) => `${d.y}-${String(d.m)
 
 // ===== الأوضاع =====
 async function report() {
-  const [health, deploy, backup] = await Promise.all([siteHealth(), lastRun('deploy.yml'), lastRun('backup-firestore.yml')]);
+  const [health, deploy, backup] = await Promise.all([siteHealth(), lastRun('deploy.yml'), lastRealBackup()]);
   const { reg, generatedAt, state } = loadRegistry();
   const s = reg.stats;
   const today = todayYMD();
@@ -178,7 +212,7 @@ async function report() {
   lines.push(`${photosSvc.ok ? '✅' : '❌'} خدمة الصور (R2): ${photosSvc.ok ? `تعمل (${photosSvc.ms} ملّي ثانية)` : esc(photosSvc.status)}`);
   lines.push(`${voiceSvc.ok ? '✅' : '❌'} المستشار الصوتي: ${voiceSvc.ok ? `يعمل (${voiceSvc.ms} ملّي ثانية)` : esc(voiceSvc.status)}`);
   lines.push(runLine('آخر نشر', deploy));
-  lines.push(runLine('النسخة الاحتياطية الليلية', backup));
+  lines.push(backupLine(backup));
 
   const [fb, mod, changed, cf, gh, vis] = await Promise.allSettled([firebaseUsage(), moderation(), changedPeople(), cloudflare(), github(), visitors()]);
   const na = (r: PromiseSettledResult<unknown>) => `▫️ غير متاح الآن${r.status === 'rejected' ? ` (${esc(String((r.reason as any)?.message || r.reason).slice(0, 80))})` : ''}`;

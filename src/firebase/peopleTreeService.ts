@@ -110,7 +110,8 @@ function waitForBaseline(ms: number): Promise<boolean> {
 
 async function fetchSnapshotFile(): Promise<TreeSnapshotFile | null> {
   try {
-    const res = await fetch(`${SNAPSHOT_URL}?t=${Date.now()}`, { cache: 'no-store' });
+    // no-cache: يتحقق من الموقع في كل زيارة (لا نسخة قديمة)، لكن إن لم يتغيّر الملف يرد الموقع «لم يتغيّر» (304) بدل تنزيله كاملاً
+    const res = await fetch(SNAPSHOT_URL, { cache: 'no-cache' });
     if (!res.ok) return null;
     const data = await res.json();
     if (data?.version !== 1 || !Array.isArray(data.people)) return null;

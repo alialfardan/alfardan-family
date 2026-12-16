@@ -35,6 +35,9 @@ function fail(msg) {
 
 async function main() {
   const cfg = loadConfig();
+  // وقت بدء القراءة: يُقرأ على دفعات، فقد يُعدَّل شخص في دفعة سابقة بعد قراءتها.
+  // لذلك لا يتجاوز وقت الملف (maxServerTime) بداية القراءة ناقص دقيقتين، فيطلب الزائر ما بعده ولا يفوته شيء.
+  const readStartMs = Date.now() - 2 * 60 * 1000;
   let rows;
   try {
     rows = await listCollection(cfg, 'tree_people');
@@ -47,6 +50,8 @@ async function main() {
     throw err;
   }
   if (rows.length === 0) {
+    // بعد الترحيل لا يصح أن تكون فارغة: قراءة صفرية مع وجود ملف سابق = عطل، فيفشل التشغيل وينبّه المالك
+    if (fs.existsSync(OUT_PATH)) fail('قراءة tree_people رجعت فارغة مع وجود ملف سابق — يبقى الملف السابق كما هو، ويلزم الفحص');
     console.log('✓ مجموعة tree_people فارغة (قبل الترحيل)، لا شيء لبنائه.');
     return;
   }
@@ -84,7 +89,8 @@ async function main() {
     if (us > maxSvMicros) maxSvMicros = us;
   }
   if (people.length && maxSvMicros === 0n) fail('لا يوجد وقت خادم (sv) في المستندات، لن يُكتب الملف');
-  const maxServerTime = maxSvMicros ? new Date(Number(maxSvMicros / 1000n)).toISOString() : null;
+  const svMs = maxSvMicros ? Number(maxSvMicros / 1000n) : 0;
+  const maxServerTime = svMs ? new Date(Math.min(svMs, readStartMs)).toISOString() : null;
 
   const summary = { people: people.length, members, maxUpdatedAt, maxServerTime };
   if (previous && JSON.stringify(previous.people) === JSON.stringify(people) && JSON.stringify(previous.meta) === JSON.stringify(meta)) {

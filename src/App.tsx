@@ -61,7 +61,6 @@ import {
   saveFamilyVideo,
   deleteFamilyVideo
 } from './firebase/videosService';
-import { PedigreeCertificateModal } from './components/PedigreeCertificateModal';
 import { BackupModal, GITHUB_PAT_STORAGE_KEY } from './components/BackupModal';
 import { FamilyExplorerView } from './components/FamilyExplorerView';
 import { AdminAuthModal } from './components/AdminAuthModal';
@@ -107,6 +106,10 @@ import {
 import { setModeratorPending, clearModeratorOverlay } from './firebase/peopleTreeService';
 const ModerationCenter = React.lazy(() => import('./components/ModerationCenter'));
 const MemoriesView = React.lazy(() => import('./components/MemoriesView'));
+// شهادة النسب ومكتباتها الثقيلة (صنع الصورة وPDF) تُحمَّل فقط عند فتح الشهادة، لا مع كل زيارة
+const PedigreeCertificateModal = React.lazy(() =>
+  import('./components/PedigreeCertificateModal').then((m) => ({ default: m.PedigreeCertificateModal }))
+);
 const KhatmaView = React.lazy(() => import('./khatma/KhatmaView'));
 import { isKhatmaListPath, parseKhatmaPath } from './khatma/nav';
 const COLLECTIVE_ID = 'collective';
@@ -3222,6 +3225,7 @@ export default function App() {
 
       {/* Standalone Certificate Modal (Rendered at Root Level to prevent margin clipping) */}
       {(certificateModal.isOpen || currentTab === 'certificate') && (isFamilyMember || isAuthorized) && (
+        <React.Suspense fallback={null}>
         <PedigreeCertificateModal
           isOpen={true}
           onClose={() => {
@@ -3236,6 +3240,7 @@ export default function App() {
           onSelectPerson={(key) => setSelectedKey(key)}
           isPrivacyRestricted={isPrivacyRestricted}
         />
+        </React.Suspense>
       )}
 
       {/* Contact & Credits Modal - Rendered at Root Level to guarantee full viewport centering and zero collision with side rail */}
