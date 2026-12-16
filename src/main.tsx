@@ -2,6 +2,7 @@ import {createRoot} from 'react-dom/client';
 import App from './App.tsx';
 import './index.css';
 import './page-pattern.css';
+import './mobile-nav.css';
 import { unregisterServiceWorkersAndClearCaches, registerServiceWorker } from './pwa/registerServiceWorker';
 
 unregisterServiceWorkersAndClearCaches();
