@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect, useRef } from 'react';
+import './home-pattern.css';
 import { displayTitle } from '../utils/personTitle';
 import { createPortal } from 'react-dom';
 import { FamilyTreeProcessed, ProcessedPerson, SpouseInfo, MotherInfo, ArchivalPhoto } from '../types/family';
