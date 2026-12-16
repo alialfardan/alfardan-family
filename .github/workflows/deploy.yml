@@ -35,6 +35,9 @@ jobs:
       - name: Install and Build
         run: |
           bun install || npm install --legacy-peer-deps
+          # لا نشر إن فشل فحص الأكواد أو حارس الهوية على هذه النسخة نفسها
+          npx tsc --noEmit
+          npm run check:design
           npx vite build --base=/
           node scripts/build-person-pages.mjs
 

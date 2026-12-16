@@ -306,7 +306,7 @@ export const FamilyDirectoryView: React.FC<FamilyDirectoryViewProps> = ({
             <select
               value={selectedBranch}
               onChange={e => setSelectedBranch(e.target.value)}
-              className="w-full p-2 bg-slate-50 border border-slate-200 rounded-xl font-medium focus:ring-2 focus:ring-emerald-600 focus:outline-none"
+              className="w-full min-h-[44px] p-2 bg-slate-50 border border-slate-200 rounded-xl font-medium focus:ring-2 focus:ring-emerald-600 focus:outline-none"
             >
               <option value="all">جميع الفروع</option>
               {registry.heads.map((h: ProcessedPerson) => (
@@ -323,7 +323,7 @@ export const FamilyDirectoryView: React.FC<FamilyDirectoryViewProps> = ({
             <select
               value={isPrivacyRestricted && selectedGender === 'f' ? 'all' : selectedGender}
               onChange={e => setSelectedGender(e.target.value as any)}
-              className="w-full p-2 bg-slate-50 border border-slate-200 rounded-xl font-medium focus:ring-2 focus:ring-emerald-600 focus:outline-none"
+              className="w-full min-h-[44px] p-2 bg-slate-50 border border-slate-200 rounded-xl font-medium focus:ring-2 focus:ring-emerald-600 focus:outline-none"
             >
               <option value="all">الكل ({isPrivacyRestricted ? registry.stats.maleCount : registry.stats.totalCount})</option>
               <option value="m">الذكور ({registry.stats.maleCount})</option>
@@ -339,7 +339,7 @@ export const FamilyDirectoryView: React.FC<FamilyDirectoryViewProps> = ({
             <select
               value={selectedGen}
               onChange={e => setSelectedGen(e.target.value)}
-              className="w-full p-2 bg-slate-50 border border-slate-200 rounded-xl font-medium focus:ring-2 focus:ring-emerald-600 focus:outline-none"
+              className="w-full min-h-[44px] p-2 bg-slate-50 border border-slate-200 rounded-xl font-medium focus:ring-2 focus:ring-emerald-600 focus:outline-none"
             >
               <option value="all">جميع الأجيال</option>
               {generations.map(g => (
@@ -356,7 +356,7 @@ export const FamilyDirectoryView: React.FC<FamilyDirectoryViewProps> = ({
             <select
               value={sortField}
               onChange={e => setSortField(e.target.value as any)}
-              className="w-full p-2 bg-slate-50 border border-slate-200 rounded-xl font-medium focus:ring-2 focus:ring-emerald-600 focus:outline-none"
+              className="w-full min-h-[44px] p-2 bg-slate-50 border border-slate-200 rounded-xl font-medium focus:ring-2 focus:ring-emerald-600 focus:outline-none"
             >
               <option value="gen">الجيل</option>
               <option value="name">الاسم أبجدياً</option>
@@ -367,12 +367,12 @@ export const FamilyDirectoryView: React.FC<FamilyDirectoryViewProps> = ({
 
           {/* Photos toggle */}
           <div className="flex items-end">
-            <label className="flex items-center gap-2 p-2 bg-slate-50 border border-slate-200 rounded-xl w-full cursor-pointer hover:bg-slate-100">
+            <label className="flex items-center gap-2 min-h-[44px] p-2 bg-slate-50 border border-slate-200 rounded-xl w-full cursor-pointer hover:bg-slate-100">
               <input
                 type="checkbox"
                 checked={onlyWithPhotos}
                 onChange={e => setOnlyWithPhotos(e.target.checked)}
-                className="rounded text-emerald-600 focus:ring-emerald-500"
+                className="w-5 h-5 rounded text-emerald-600 focus:ring-emerald-500"
               />
               <span className="text-[11px] font-semibold text-slate-700">مع صور فقط</span>
             </label>
@@ -380,12 +380,12 @@ export const FamilyDirectoryView: React.FC<FamilyDirectoryViewProps> = ({
 
           {/* Newly added toggle */}
           <div className="flex items-end">
-            <label className="flex items-center gap-2 p-2 bg-slate-50 border border-slate-200 rounded-xl w-full cursor-pointer hover:bg-slate-100">
+            <label className="flex items-center gap-2 min-h-[44px] p-2 bg-slate-50 border border-slate-200 rounded-xl w-full cursor-pointer hover:bg-slate-100">
               <input
                 type="checkbox"
                 checked={onlyNew}
                 onChange={e => setOnlyNew(e.target.checked)}
-                className="rounded text-emerald-600 focus:ring-emerald-500"
+                className="w-5 h-5 rounded text-emerald-600 focus:ring-emerald-500"
               />
               <span className="text-[11px] font-semibold text-slate-700">مضافون حديثاً</span>
             </label>
