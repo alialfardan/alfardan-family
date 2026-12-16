@@ -1,0 +1,10 @@
+/* الصفحة الرئيسية: نفس خلفية الشجرة التفاعلية (عاجي ونقش نجمة ثمانية ذهبي خافت) على الصفحة كلها،
+   مع بقاء زخرفة الأغصان الأصلية في أعلى الصفحة كما هي (heritage-v3.css). بطلب المالك 16 ديسمبر 2026. */
+#home-scroll-view .hv3-home {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cg fill='none' stroke='rgb(176,138,62)' stroke-opacity='0.11' stroke-width='1' stroke-linejoin='round'%3E%3Crect x='18.3' y='18.3' width='27.39' height='27.39'/%3E%3Crect x='18.3' y='18.3' width='27.39' height='27.39' transform='rotate(45 32 32)'/%3E%3Cpolygon points='32,7.04 36.9,20.17 49.65,14.35 43.83,27.1 56.96,32 43.83,36.9 49.65,49.65 36.9,43.83 32,56.96 27.1,43.83 14.35,49.65 20.17,36.9 7.04,32 20.17,27.1 14.35,14.35 27.1,20.17'/%3E%3C/g%3E%3C/svg%3E") !important;
+  background-size: 64px 64px !important;
+  background-repeat: repeat !important;
+}
+html.dark #home-scroll-view .hv3-home {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cg fill='none' stroke='rgb(230,204,140)' stroke-opacity='0.07' stroke-width='1' stroke-linejoin='round'%3E%3Crect x='18.3' y='18.3' width='27.39' height='27.39'/%3E%3Crect x='18.3' y='18.3' width='27.39' height='27.39' transform='rotate(45 32 32)'/%3E%3Cpolygon points='32,7.04 36.9,20.17 49.65,14.35 43.83,27.1 56.96,32 43.83,36.9 49.65,49.65 36.9,43.83 32,56.96 27.1,43.83 14.35,49.65 20.17,36.9 7.04,32 20.17,27.1 14.35,14.35 27.1,20.17'/%3E%3C/g%3E%3C/svg%3E") !important;
+}
