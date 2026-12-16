@@ -428,9 +428,9 @@ function getSpouseOrdinal(index: number, isFemaleUser: boolean): string {
                 onClick={onClose}
                 aria-label="إغلاق البطاقة"
                 title="إغلاق البطاقة"
-                className="pc-close w-11 h-11 flex-shrink-0 rounded-2xl"
+                className="pc-close w-11 h-11 flex-shrink-0 rounded-full"
               >
-                <X className="w-5 h-5" strokeWidth={2.75} />
+                <X className="w-[18px] h-[18px]" strokeWidth={2.75} />
               </button>
             )}
             </div>
