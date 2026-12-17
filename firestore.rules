@@ -70,13 +70,23 @@ service cloud.firestore {
                   : (prevMap is map && nextMap.diff(prevMap).affectedKeys().hasOnly(graveFields()))));
     }
 
+    // ترتيب الولادة إن وُجد: عدد صحيح موجب (أو فارغ) — يُطبَّق على الجميع، المالك والمشرف
+    function validOrderMap(mp) {
+      return mp == null || !(mp is map) || !('birthOrder' in mp) || mp.birthOrder == null
+        || (mp.birthOrder is int && mp.birthOrder > 0 && mp.birthOrder <= 500);
+    }
+    function validOrders() {
+      return request.resource == null
+        || (validOrderMap(request.resource.data.get('ov', null)) && validOrderMap(request.resource.data.get('m', null)));
+    }
+
     match /tree_people/{docId} {
       allow read: if true;
-      allow write: if isAdmin()
+      allow write: if validOrders() && (isAdmin()
         || (isModerator() && resource != null
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ov', 'm', 'updatedAt', 'sv'])
             && onlyGraveChanged(request.resource.data.get('ov', null), resource.data.get('ov', null))
-            && onlyGraveChanged(request.resource.data.get('m', null), resource.data.get('m', null)));
+            && onlyGraveChanged(request.resource.data.get('m', null), resource.data.get('m', null))));
     }
 
     // المشرفون: دورهم في admin_roles/{uid}، يضيفه المالك فقط
@@ -216,7 +226,9 @@ service cloud.firestore {
     }
 
     match /{other=**} {
-      allow read, write: if isAdmin();
+      allow read: if isAdmin();
+      // مستندات الأشخاص تحكمها قاعدتها الخاصة أعلاه (ومنها صحة رقم الترتيب) حتى للمالك
+      allow write: if isAdmin() && other[0] != 'tree_people';
     }
   }
 }

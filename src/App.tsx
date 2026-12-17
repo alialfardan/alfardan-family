@@ -1773,12 +1773,14 @@ export default function App() {
       }
       used.add(v);
     }
-    let skipped = 0;
+    // عدد الزوجات المرتبطات تلقائياً (غير مسجّلات في بطاقة هذا الشخص) يُحسب قبل الحفظ لا داخل دالة التحديث
+    const storedIds = new Set(
+      (familyState.spouses?.[personKey] ?? familyState.over[personKey]?.spouses ?? familyState.members.find(m => 'a' + m.id === personKey)?.spouses ?? []).map(s => s.id)
+    );
+    const skipped = Object.keys(orders).filter(id => !storedIds.has(id)).length;
     setFamilyState(prev => {
       const member = personKey.startsWith('a') ? prev.members.find(m => 'a' + m.id === personKey) : undefined;
       const base: SpouseInfo[] = prev.spouses?.[personKey] ?? prev.over[personKey]?.spouses ?? member?.spouses ?? [];
-      const ids = new Set(base.map(s => s.id));
-      skipped = Object.keys(orders).filter(id => !ids.has(id)).length;
       let changed = false;
       const updated = base.map(s => {
         if (!(s.id in orders)) return s;
