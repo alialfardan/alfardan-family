@@ -9,7 +9,7 @@ const tok = async (email) => {
   const d = await r.json(); if (!d.idToken) throw new Error('signIn ' + email + ' ' + JSON.stringify(d)); return d.idToken;
 };
 const T = { visitor: null, stranger: await tok('stranger@test.invalid'), mod: await tok('mod@test.invalid'), owner: await tok('owner@test.invalid') };
-const enc = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, typeof v === 'boolean' ? { booleanValue: v } : typeof v === 'number' ? { integerValue: String(v) } : typeof v === 'object' ? { mapValue: { fields: enc(v) } } : { stringValue: String(v) }]));
+const enc = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, typeof v === 'boolean' ? { booleanValue: v } : typeof v === 'number' ? (Number.isInteger(v) ? { integerValue: String(v) } : { doubleValue: v }) : typeof v === 'object' ? { mapValue: { fields: enc(v) } } : { stringValue: String(v) }]));
 const req = async (who, method, path, fields, mask) => {
   const h = { 'content-type': 'application/json' }; if (T[who]) h.Authorization = `Bearer ${T[who]}`;
   const q = mask ? '?' + mask.map((m) => `updateMask.fieldPaths=${encodeURIComponent(m)}`).join('&') : '';
@@ -41,6 +41,9 @@ const cases = [
   ['المشرف يعدّل ترتيب الولادة مباشرة (مسموح بقرار المالك)', 'mod', 'PATCH', 'tree_people/zz-test-person', { ov: { deathYear: '1991', birthOrder: 1 } }, ['ov'], 'allow'],
   ['المشرف يعدّل الترتيب مع الاسم معاً', 'mod', 'PATCH', 'tree_people/zz-test-person', { ov: { deathYear: '1991', birthOrder: 3, name: 'x' } }, ['ov'], 'deny'],
   ['المشرف يغيّر أب الشخص', 'mod', 'PATCH', 'tree_people/zz-test-person', { ov: { deathYear: '1991', birthOrder: 1, parent: 'o1' } }, ['ov'], 'deny'],
+  ['المشرف يكتب ترتيباً كسرياً', 'mod', 'PATCH', 'tree_people/zz-test-person', { ov: { deathYear: '1991', birthOrder: 1.5 } }, ['ov'], 'deny'],
+  ['المالك يكتب ترتيباً سالباً', 'owner', 'PATCH', 'tree_people/zz-test-person', { ov: { deathYear: '1991', birthOrder: -2 } }, ['ov'], 'deny'],
+  ['المالك يكتب ترتيباً نصياً', 'owner', 'PATCH', 'tree_people/zz-test-person', { ov: { deathYear: '1991', birthOrder: 'ثلاثة' } }, ['ov'], 'deny'],
   ['المالك يعدّل ترتيب الولادة', 'owner', 'PATCH', 'tree_people/zz-test-person', { ov: { deathYear: '1991', birthOrder: 2 } }, ['ov'], 'allow'],
   ['المالك يعدّل اسم شخص', 'owner', 'PATCH', 'tree_people/zz-test-person', { n: 'شخص اختبار معدّل' }, ['n'], 'allow'],
   ['المالك يضيف شخصاً', 'owner', 'PATCH', 'tree_people/zz-test-o', { n: 'x' }, null, 'allow'],

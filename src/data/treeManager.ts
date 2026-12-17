@@ -2202,14 +2202,20 @@ export function getChildrenOfSpouse(
  * a) Their mother is a female from the family/trunk, or
  * b) They are descendants of a sabt (parent along ancestry chain is female).
  */
-export function isSabt(personKey: string, people: Map<string, ProcessedPerson>): boolean {
+export function isSabt(personKey: string, people: Map<string, ProcessedPerson>, seen: Set<string> = new Set()): boolean {
+  // حارس من الدورات: لو وُجدت علاقة دائرية خاطئة في البيانات لا يتجمّد الموقع (لا يغيّر أي رابط)
+  if (seen.has(personKey)) return false;
+  seen.add(personKey);
   const person = people.get(personKey);
   if (!person) return false;
   if (person.mother && person.mother.personKey) {
-    if (isSabt(person.mother.personKey, people)) return true;
+    if (isSabt(person.mother.personKey, people, seen)) return true;
   }
   let cur: ProcessedPerson | undefined = person;
+  const walked = new Set<string>([personKey]);
   while (cur && cur.parentKey) {
+    if (walked.has(cur.parentKey)) break;
+    walked.add(cur.parentKey);
     const parent = people.get(cur.parentKey);
     if (!parent) break;
     if (parent.gender === 'f') return true;

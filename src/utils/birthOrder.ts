@@ -10,7 +10,7 @@ export interface HasBirthOrder {
 }
 
 export const hasBirthOrder = (p: { birthOrder?: number | null } | null | undefined): boolean =>
-  !!p && typeof p.birthOrder === 'number' && Number.isFinite(p.birthOrder) && p.birthOrder > 0;
+  !!p && typeof p.birthOrder === 'number' && Number.isInteger(p.birthOrder) && p.birthOrder > 0;
 
 /** الدالة المركزية الوحيدة لترتيب الأبناء: تعيد نسخة مرتبة دون تغيير الأصل. */
 export function sortByBirthOrder<T extends { birthOrder?: number | null }>(list: readonly T[]): T[] {
@@ -29,21 +29,36 @@ export type BirthOrderStatus = 'complete' | 'partial' | 'none';
 
 /** حالة ترتيب عائلة: مكتمل إذا رُتّب كل الأبناء (اثنان فأكثر)، وجزئي إذا رُتّب بعضهم. */
 export function birthOrderStatus(children: readonly { birthOrder?: number | null }[]): BirthOrderStatus {
-  const n = children.filter(hasBirthOrder).length;
-  if (n === 0) return 'none';
-  return n === children.length ? 'complete' : 'partial';
+  const nums = children.filter(hasBirthOrder).map((c) => c.birthOrder as number);
+  if (nums.length === 0) return 'none';
+  // الأرقام المكررة لا تُعدّ ترتيباً مكتملاً
+  if (new Set(nums).size !== nums.length) return 'partial';
+  return nums.length === children.length ? 'complete' : 'partial';
 }
 
-/** سنة الميلاد الموثقة إن وُجدت (من التاريخ أو السنة)، وإلا null. */
-function birthYear(p: { year?: number | null; birthDate?: string | null }): number | null {
+/** تاريخ الميلاد الموثق بأدق ما يتوفر: [سنة، شهر، يوم] (الشهر واليوم null إن لم يُوثَّقا)، وإلا null. */
+function birthParts(p: { year?: number | null; birthDate?: string | null }): [number, number | null, number | null] | null {
   if (typeof p.birthDate === 'string') {
+    const full = p.birthDate.match(/(\d{4})-(\d{1,2})-(\d{1,2})/);
+    if (full) return [Number(full[1]), Number(full[2]), Number(full[3])];
     const m = p.birthDate.match(/(\d{4})/);
-    if (m) return Number(m[1]);
+    if (m) return [Number(m[1]), null, null];
   }
-  return typeof p.year === 'number' && p.year > 0 ? p.year : null;
+  return typeof p.year === 'number' && p.year > 0 ? [p.year, null, null] : null;
+}
+const birthYear = (p: { year?: number | null; birthDate?: string | null }): number | null => birthParts(p)?.[0] ?? null;
+/** هل a أصغر من b بالتأكيد؟ يقارن التاريخ الكامل عند توثيقه لكليهما، وإلا السنة فقط. */
+function isYounger(a: { year?: number | null; birthDate?: string | null }, b: { year?: number | null; birthDate?: string | null }): boolean {
+  const x = birthParts(a), y = birthParts(b);
+  if (!x || !y) return false;
+  if (x[0] !== y[0]) return x[0] > y[0];
+  if (x[1] == null || y[1] == null) return false;
+  if (x[1] !== y[1]) return x[1] > y[1];
+  if (x[2] == null || y[2] == null) return false;
+  return x[2] > y[2];
 }
 
-/** أزواج متعارضة: رقم ترتيبه أصغر (أكبر سناً) لكن سنة ميلاده الموثقة أحدث. */
+/** أزواج متعارضة: رقم ترتيبه أصغر (أكبر سناً) لكن تاريخ ميلاده الموثق أحدث. */
 export function birthDateConflicts<T extends { key: string; name: string; year?: number | null; birthDate?: string | null }>(
   ordered: readonly (T & { order: number | null })[]
 ): Array<[T, T]> {
@@ -52,7 +67,7 @@ export function birthDateConflicts<T extends { key: string; name: string; year?:
   for (let i = 0; i < withYear.length; i++)
     for (let j = 0; j < withYear.length; j++) {
       const a = withYear[i], b = withYear[j];
-      if ((a.order as number) < (b.order as number) && (birthYear(a) as number) > (birthYear(b) as number)) out.push([a, b]);
+      if ((a.order as number) < (b.order as number) && isYounger(a, b)) out.push([a, b]);
     }
   return out;
 }

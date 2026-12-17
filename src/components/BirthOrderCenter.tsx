@@ -3,6 +3,7 @@ import { ListOrdered, Search } from 'lucide-react';
 import type { FamilyTreeProcessed, ProcessedPerson } from '../types/family';
 import { birthOrderStatus, spouseOrderStatus, type BirthOrderStatus } from '../utils/birthOrder';
 import { BirthOrderModal } from './BirthOrderModal';
+import { normalizeForGenealogySearch } from '../data/treeManager';
 
 /**
  * «ترتيب الزوجات والأبناء» في لوحة المشرف: إحصائيات مستخرجة من الشجرة مباشرة (لا بيانات مكررة)،
@@ -55,7 +56,7 @@ export const BirthOrderCenter: React.FC<Props> = ({ registry, onSave, onSaveSpou
   const branches = useMemo(() => Array.from(new Set(families.map((f) => f.p.branchName || 'سلسلة الأجداد'))), [families]);
   const gens = useMemo(() => Array.from(new Set(families.map((f) => f.p.generation))).sort((a, b) => a - b), [families]);
 
-  const norm = (t: string) => t.replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/\s+/g, ' ').trim();
+  const norm = (t: string) => normalizeForGenealogySearch(t);
   const list = useMemo(() => {
     const nq = norm(q);
     return families.filter(
