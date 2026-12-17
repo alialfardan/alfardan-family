@@ -772,6 +772,155 @@ export default function App() {
     setCurrentTab('graves');
   }, []);
 
+  // ─────────────── زر الرجوع والتقدم الأصلي (الهاتف والمتصفح وPWA) ───────────────
+  // «لقطة تنقل» صغيرة: القسم، وبطاقة الفرد المفتوحة، وفرد الرئيسية، والنوافذ الرئيسية.
+  // تُسجَّل في سجل المتصفح فقط عند تغيّرها بفعل المستخدم، وتُستعاد عند الرجوع/التقدم.
+  // لا تغيّر الروابط (pushState بلا عنوان)، ولا تحمل بيانات شخصية أو رموزاً، ولا تمنع الخروج الطبيعي.
+  // تتعايش مع سجل الختمة (khatma/khatmaList) وأدوات الرئيسية (alfardanHomeTool): لا تمسّ مدخلاتها.
+  type NavSnap = { t: ActiveTab; p: string | null; x: string; c?: 1; m?: 1; s?: string; ce?: string; e?: 1; o?: 1 };
+  const navSnap: NavSnap = useMemo(() => {
+    const snap: NavSnap = { t: currentTab, p: isDrawerOpen && selectedKey ? selectedKey : null, x: currentTab === 'home' ? explorerPersonKey : 'home' };
+    if (isContactModalOpen) snap.c = 1;
+    if (isModerationOpen) snap.m = 1;
+    if (searchResultsModal.isOpen) snap.s = searchResultsModal.query.slice(0, 80);
+    if (certificateModal.isOpen) snap.ce = certificateModal.personKey;
+    if (addEditModal.isOpen || archivalPhotoModal.isOpen) snap.e = 1; // نوافذ إدخال بيانات
+    if (faceCropModal.isOpen || avatarGalleryModal.isOpen || isAuthModalOpen || isBackupModalOpen) snap.o = 1;
+    return snap;
+  }, [currentTab, isDrawerOpen, selectedKey, explorerPersonKey, isContactModalOpen, isModerationOpen, searchResultsModal.isOpen, searchResultsModal.query, certificateModal.isOpen, certificateModal.personKey, addEditModal.isOpen, archivalPhotoModal.isOpen, faceCropModal.isOpen, avatarGalleryModal.isOpen, isAuthModalOpen, isBackupModalOpen]);
+  const navSnapJson = JSON.stringify(navSnap);
+  const navSnapJsonRef = useRef(navSnapJson);
+  const navRestoringRef = useRef<string | null>(null);
+  const adminRoleRef = useRef(adminRole);
+  adminRoleRef.current = adminRole;
+  const navApplyRef = useRef<(raw: string) => void>(() => {});
+  // ذاكرة مدخلات هذه الجلسة: لقطة كل مدخل وموضعه، ليصبح الإغلاق الداخلي (زر ×) رجوعاً حقيقياً
+  const navStackRef = useRef<string[]>([]);
+  const navIndexRef = useRef(-1);
+  const navFirstRef = useRef(true);
+
+  // تسجيل الانتقال الفعلي فقط (لا تكرار، ولا تسجيل أثناء استعادة حالة سابقة)
+  useEffect(() => {
+    navSnapJsonRef.current = navSnapJson;
+    if (navFirstRef.current) {
+      navFirstRef.current = false;
+      // تحديث الصفحة: المتصفح يحتفظ بلقطة هذا المدخل، فنستعيدها بدل إضافة مدخل جديد
+      const saved = window.history.state && window.history.state.__nav;
+      if (typeof saved === 'string' && typeof window.history.state.__i === 'number') {
+        navIndexRef.current = window.history.state.__i;
+        navStackRef.current[window.history.state.__i] = saved;
+      }
+      if (typeof saved === 'string' && saved !== navSnapJson) {
+        setTimeout(() => navApplyRef.current(saved), 0);
+        return;
+      }
+    }
+    if (navRestoringRef.current !== null) {
+      if (navRestoringRef.current === navSnapJson) navRestoringRef.current = null;
+      return;
+    }
+    try {
+      const st = window.history.state;
+      if (st && st.__nav === navSnapJson) return;
+      const i = navIndexRef.current;
+      // الإغلاق الداخلي الذي يعيد الحالة السابقة تماماً = رجوع حقيقي (لا مدخل جديد ولا تعارض مع زر الرجوع)
+      if (st && typeof st.__nav === 'string' && i > 0 && navStackRef.current[i - 1] === navSnapJson && st.__i === i) {
+        navRestoringRef.current = navSnapJson;
+        window.history.back();
+        return;
+      }
+      // أول مدخل (أو مدخل نظّفه رابط مباشر): يُوسم دون إضافة مدخل جديد
+      if (!st || i < 0) {
+        const at = Math.max(i, 0);
+        navStackRef.current[at] = navSnapJson;
+        navIndexRef.current = at;
+        window.history.replaceState({ ...(st && typeof st === 'object' && !st.__nav ? st : {}), __nav: navSnapJson, __i: at }, '');
+      } else {
+        const at = i + 1;
+        navStackRef.current = navStackRef.current.slice(0, at).concat(navSnapJson);
+        navIndexRef.current = at;
+        window.history.pushState({ __nav: navSnapJson, __i: at }, '');
+      }
+    } catch {
+      /* تجاهل: المتصفح يرفض أحياناً عند كثرة النداءات */
+    }
+  }, [navSnapJson]);
+
+  useEffect(() => {
+    const apply = (raw: string) => {
+      let s: NavSnap;
+      try {
+        s = JSON.parse(raw);
+      } catch {
+        return;
+      }
+      if (raw === navSnapJsonRef.current) return;
+      const cur: NavSnap = JSON.parse(navSnapJsonRef.current);
+      // حماية التعديلات غير المحفوظة: الرجوع وفوقه نافذة إدخال يسأل أولاً
+      if (cur.e && !s.e && !window.confirm('توجد نافذة تعديل مفتوحة. هل تريد إغلاقها دون حفظ؟')) {
+        try {
+          window.history.pushState({ __nav: navSnapJsonRef.current }, '');
+        } catch {
+          /* تجاهل */
+        }
+        return;
+      }
+      navRestoringRef.current = raw;
+      setCurrentTab(s.t);
+      if (s.p) setSelectedKey(s.p);
+      setIsDrawerOpen(!!s.p);
+      setExplorerPersonKey(s.x || 'home');
+      setIsContactModalOpen(!!s.c);
+      // لوحة المشرف لا تُستعاد إلا لمن ما زال مشرفاً
+      setIsModerationOpen(!!s.m && !!adminRoleRef.current);
+      setSearchResultsModal(s.s !== undefined ? { isOpen: true, query: s.s } : (prev) => ({ ...prev, isOpen: false }));
+      setCertificateModal(s.ce ? { isOpen: true, personKey: s.ce } : (prev) => ({ ...prev, isOpen: false }));
+      // نوافذ الإدخال والمساعدة تُغلق بالرجوع ولا تُعاد فتحها بالتقدم (لا تحمل محتواها)
+      if (!s.e) {
+        setAddEditModal((prev) => ({ ...prev, isOpen: false }));
+        setArchivalPhotoModal((prev) => ({ ...prev, isOpen: false }));
+      }
+      if (!s.o) {
+        setFaceCropModal((prev) => ({ ...prev, isOpen: false }));
+        setAvatarGalleryModal((prev) => ({ ...prev, isOpen: false }));
+        setIsAuthModalOpen(false);
+        setIsBackupModalOpen(false);
+      }
+      // إن لم تتغير اللقطة فعلياً (مثل نافذة لا تُعاد فتحها) لا ننتظر تسجيلاً لن يأتي
+      setTimeout(() => {
+        if (navRestoringRef.current === raw) navRestoringRef.current = null;
+      }, 400);
+    };
+    navApplyRef.current = apply;
+    const onPop = (e: PopStateEvent) => {
+      const raw = e.state && typeof e.state.__nav === 'string' ? e.state.__nav : null;
+      if (!raw) return;
+      if (typeof e.state.__i === 'number') {
+        navIndexRef.current = e.state.__i;
+        navStackRef.current[e.state.__i] = raw;
+      }
+      // رجوع أطلقه الإغلاق الداخلي: الحالة مطابقة أصلاً، فقط نُنهي وضع الاستعادة
+      if (raw === navSnapJsonRef.current) {
+        navRestoringRef.current = null;
+        return;
+      }
+      apply(raw);
+    };
+    // Safari: العودة من ذاكرة الرجوع/التقدم (bfcache) تعيد الصفحة كما هي؛ نطابق الحالة مع السجل
+    const onShow = (e: PageTransitionEvent) => {
+      if (!e.persisted) return;
+      const raw = window.history.state && window.history.state.__nav;
+      if (typeof raw === 'string') apply(raw);
+    };
+    window.addEventListener('popstate', onPop);
+    window.addEventListener('pageshow', onShow);
+    return () => {
+      window.removeEventListener('popstate', onPop);
+      window.removeEventListener('pageshow', onShow);
+    };
+  }, []);
+
+
   const handleAuthorize = useCallback(() => {
     if (pendingArchivalModalCategoryRef.current) {
       const cat = pendingArchivalModalCategoryRef.current;
