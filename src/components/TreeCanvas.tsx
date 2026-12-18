@@ -1384,7 +1384,7 @@ export const TreeCanvas: React.FC<TreeCanvasProps> = ({
       </div>
 
       {/* Floating Canvas Controls (Bottom Left in RTL) */}
-      <div className="absolute bottom-4 left-3 sm:bottom-5 sm:left-5 z-20 flex items-center gap-1 sm:gap-1.5 bg-white/95 backdrop-blur-md px-2 sm:px-3 py-1.5 sm:py-2 rounded-2xl shadow-xl border border-slate-200 text-slate-700">
+      <div className="sa-lift absolute bottom-4 left-3 sm:bottom-5 sm:left-5 z-20 flex items-center gap-1 sm:gap-1.5 bg-white/95 backdrop-blur-md px-2 sm:px-3 py-1.5 sm:py-2 rounded-2xl shadow-xl border border-slate-200 text-slate-700">
         <button
           onClick={handleZoomIn}
           title="تكبير"
@@ -1473,7 +1473,7 @@ export const TreeCanvas: React.FC<TreeCanvasProps> = ({
       {/* Quick Add floating action button for mobile - placed above canvas toolbar */}
       <button
         onClick={() => onAddChild(selectedKey || defaultFardanKey)}
-        className="md:hidden absolute bottom-18 left-3 z-20 flex items-center justify-center w-11 h-11 bg-emerald-800 text-white rounded-full shadow-2xl active:scale-95 transition-transform"
+        className="sa-lift md:hidden absolute bottom-18 left-3 z-20 flex items-center justify-center w-11 h-11 bg-emerald-800 text-white rounded-full shadow-2xl active:scale-95 transition-transform"
         title="إضافة ابن أو ابنة"
       >
         <Plus className="w-5 h-5" />

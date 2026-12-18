@@ -140,10 +140,10 @@ export const MemoriesView: React.FC<Props> = ({
       )}
 
       {open && createPortal(
-        <div className="hds-overlay fixed inset-0 z-[100000] bg-slate-950 flex flex-col" dir="rtl" onClick={() => setOpenIndex(null)}>
+        <div className="hds-overlay fixed inset-0 sa-x z-[100000] bg-slate-950 flex flex-col" dir="rtl" onClick={() => setOpenIndex(null)}>
           <div
             className="flex items-center justify-between gap-2 p-3"
-            style={{ paddingTop: 'calc(env(safe-area-inset-top, 0px) + 12px)' }}
+            style={{ paddingTop: 'calc(var(--sat) + 12px)' }}
             onClick={(e) => e.stopPropagation()}
           >
             <button
@@ -233,7 +233,7 @@ export const MemoriesView: React.FC<Props> = ({
 
           <div
             className="bg-white rounded-t-3xl p-4 space-y-2 max-h-[40vh] overflow-y-auto"
-            style={{ paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 16px)' }}
+            style={{ paddingBottom: 'calc(var(--sab) + 16px)' }}
             onClick={(e) => e.stopPropagation()}
           >
             <h3 className="font-bold font-['Alexandria'] text-slate-900">{open.title}</h3>

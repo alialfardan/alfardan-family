@@ -490,13 +490,13 @@ export const FamilyVideosView: React.FC<FamilyVideosViewProps> = ({
       {activeVideo && validActiveYoutubeId && createPortal(
         <div
           onClick={() => setActiveVideo(null)}
-          className="hds-overlay fixed inset-0 z-[100000] bg-black/80 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6 overflow-y-auto"
-          style={{ paddingBottom: 'calc(12px + env(safe-area-inset-bottom))' }}
+          className="hds-overlay fixed inset-0 sa-x z-[100000] bg-black/80 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6 overflow-y-auto"
+          style={{ paddingBottom: 'calc(12px + var(--sab))' }}
         >
           <div
             onClick={(e) => e.stopPropagation()}
             className="w-full max-w-4xl bg-slate-900 border border-emerald-800/60 rounded-3xl overflow-hidden shadow-2xl my-auto max-h-[90vh] overflow-y-auto"
-            style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
+            style={{ paddingBottom: 'var(--sab)' }}
           >
             {/* شريط علوي مع زر الإغلاق */}
             <div className="flex items-center justify-between px-4 sm:px-6 py-3 bg-gradient-to-r from-emerald-950 via-emerald-900 to-slate-900 border-b border-emerald-800/50">
@@ -612,13 +612,13 @@ export const FamilyVideosView: React.FC<FamilyVideosViewProps> = ({
       {isFormModalOpen && isAuthorized && createPortal(
         <div
           onClick={() => !isSaving && setIsFormModalOpen(false)}
-          className="hds-overlay fixed inset-0 z-[100000] bg-black/70 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6 overflow-y-auto"
-          style={{ paddingBottom: 'calc(12px + env(safe-area-inset-bottom))' }}
+          className="hds-overlay fixed inset-0 sa-x z-[100000] bg-black/70 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6 overflow-y-auto"
+          style={{ paddingBottom: 'calc(12px + var(--sab))' }}
         >
           <div
             onClick={(e) => e.stopPropagation()}
             className="w-full max-w-lg bg-white rounded-3xl shadow-2xl border border-slate-200 max-h-[90vh] overflow-y-auto my-auto"
-            style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
+            style={{ paddingBottom: 'var(--sab)' }}
           >
             {/* رأس النافذة */}
             <div className="sticky top-0 z-10 bg-gradient-to-r from-emerald-900 via-emerald-800 to-slate-900 px-5 py-4 flex items-center justify-between rounded-t-3xl">

@@ -239,7 +239,7 @@ export const Navbar: React.FC<NavbarProps> = ({
         ref={headerRef}
         // في الآيفون (التطبيق المثبّت وملء الشاشة) تمتد الصفحة تحت شريط الساعة والبطارية:
         // نترك مسافة بقدره حتى لا يختفي الرأس تحته (تساوي صفراً في بقية الأجهزة)
-        style={{ paddingTop: 'env(safe-area-inset-top, 0px)' }}
+        style={{ paddingTop: 'var(--sat)' }}
         className={`hv3-header sticky top-0 w-full right-0 left-0 z-40 backdrop-blur-md border-b font-['Readex_Pro',sans-serif] transition-colors ${
           isAuthorized
             ? isModerator

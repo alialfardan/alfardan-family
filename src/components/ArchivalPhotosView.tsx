@@ -657,7 +657,7 @@ export const ArchivalPhotosView: React.FC<ArchivalPhotosViewProps> = ({
         createPortal(
           <div
             dir="rtl"
-            className="hds-overlay doc-viewer-backdrop fixed inset-0 z-[999999] flex items-center justify-center p-2 sm:p-4 bg-slate-950/85 backdrop-blur-md animate-in fade-in font-['Readex_Pro',sans-serif]"
+            className="hds-overlay doc-viewer-backdrop fixed inset-0 sa-overlay z-[999999] flex items-center justify-center p-2 sm:p-4 bg-slate-950/85 backdrop-blur-md animate-in fade-in font-['Readex_Pro',sans-serif]"
             onClick={() => {
               setSelectedPhotoIndex(null);
               resetLightboxTransform();

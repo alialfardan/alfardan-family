@@ -90,8 +90,8 @@ export const Reader: React.FC<{
   const dist = (t: React.TouchList) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
 
   return (
-    <div className={`${OVERLAY_CLASS} fixed inset-0 z-[95] flex flex-col bg-slate-100 khatma-reader`} dir="rtl" role="dialog" aria-modal="true" aria-label={`المصحف: ${title}`}>
-      <div className="flex items-center gap-1.5 px-2 py-2 bg-emerald-900 text-white shadow-md">
+    <div className={`${OVERLAY_CLASS} fixed inset-0 z-[95] flex flex-col bg-slate-100 khatma-reader sa-x`} dir="rtl" role="dialog" aria-modal="true" aria-label={`المصحف: ${title}`}>
+      <div className="flex items-center gap-1.5 px-2 py-2 bg-emerald-900 text-white shadow-md sa-head">
         <button type="button" onClick={onClose} className="w-11 h-11 shrink-0 rounded-xl flex items-center justify-center hover:bg-white/10 cursor-pointer" aria-label="إغلاق المصحف (يُحفظ مكانك)">
           <X className="w-5 h-5" />
         </button>
@@ -178,7 +178,7 @@ export const Reader: React.FC<{
         </div>
       </div>
 
-      <div className="flex items-center gap-2 px-3 py-2.5 bg-white border-t border-slate-200" style={{ paddingBottom: 'max(0.625rem, env(safe-area-inset-bottom))' }}>
+      <div className="flex items-center gap-2 px-3 py-2.5 bg-white border-t border-slate-200" style={{ paddingBottom: 'max(0.625rem, var(--sab))' }}>
         <HeritageButton variant="secondary" size="lg" onClick={() => go(-1)} disabled={i === 0} className="disabled:opacity-40">
           <ChevronRight className="w-4 h-4" />
           السابقة

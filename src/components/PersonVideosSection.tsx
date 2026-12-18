@@ -106,8 +106,8 @@ export const PersonVideosSection: React.FC<{ personKey: string; isAuthorized?: b
             role="dialog"
             aria-modal="true"
             aria-label={active.title}
-            className="hds-overlay fixed inset-0 z-[96] bg-black/80 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6"
-            style={{ paddingBottom: 'calc(12px + env(safe-area-inset-bottom))' }}
+            className="hds-overlay fixed inset-0 sa-x z-[96] bg-black/80 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6"
+            style={{ paddingBottom: 'calc(12px + var(--sab))' }}
           >
             <div
               onClick={(e) => e.stopPropagation()}

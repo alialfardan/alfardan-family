@@ -732,14 +732,14 @@ export const ModerationCenter: React.FC<Props> = ({ isOpen, onClose, role, myNam
   const mineShown = showAll ? changes : changes.slice(0, 30);
 
   return (
-    <div className="hds-overlay fixed inset-0 z-[60] bg-slate-900/50 backdrop-blur-sm flex items-stretch sm:items-center justify-center" dir="rtl" onClick={onClose}>
+    <div className="hds-overlay fixed inset-0 sa-x z-[60] bg-slate-900/50 backdrop-blur-sm flex items-stretch sm:items-center justify-center" dir="rtl" onClick={onClose}>
       <div
         role="dialog"
         aria-modal="true"
         aria-label="مركز المراجعة"
         onClick={(e) => e.stopPropagation()}
         className="w-full sm:max-w-2xl h-full sm:h-[90vh] bg-slate-50 sm:rounded-3xl overflow-hidden flex flex-col font-['Readex_Pro',sans-serif]"
-        style={{ paddingTop: 'env(safe-area-inset-top, 0px)' }}
+        style={{ paddingTop: 'var(--sat)' }}
       >
         <div className="relative bg-gradient-to-l from-emerald-900 via-emerald-800 to-slate-900 text-white p-4 sm:rounded-t-3xl">
           <div
@@ -786,7 +786,7 @@ export const ModerationCenter: React.FC<Props> = ({ isOpen, onClose, role, myNam
           </div>
         </div>
 
-        <div className="flex-1 overflow-y-auto overscroll-contain p-3 sm:p-4 space-y-3" style={{ paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 12px)' }}>
+        <div className="flex-1 overflow-y-auto overscroll-contain p-3 sm:p-4 space-y-3" style={{ paddingBottom: 'calc(var(--sab) + 12px)' }}>
           {tab === 'pending' &&
             (pending.length === 0 ? (
               <Empty text="لا توجد تعديلات بانتظار المراجعة" />

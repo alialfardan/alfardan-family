@@ -27,7 +27,7 @@ export default function NewTaskAlert({ uid, notes, items, photoOf, onLocalChange
   }, []);
 
   return createPortal(
-    <div className="hds-overlay fixed inset-0 z-[200001] bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div className="hds-overlay fixed inset-0 sa-overlay z-[200001] bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
       <div role="alertdialog" aria-modal="true" aria-label="مهمة جديدة" className="w-full max-w-md max-h-[90dvh] overflow-y-auto bg-white rounded-3xl shadow-2xl">
         <div className="relative bg-gradient-to-br from-emerald-900 via-emerald-800 to-slate-900 text-white p-5 rounded-t-3xl overflow-hidden">
           <div aria-hidden className="absolute inset-0 opacity-[0.08] bg-[radial-gradient(circle_at_1px_1px,white_1px,transparent_0)] bg-[length:14px_14px]" />

@@ -769,14 +769,14 @@ export const DocumentArchiveView: React.FC<DocumentArchiveViewProps> = ({
             createPortal(
               <div
                 dir="rtl"
-                className="hds-overlay doc-viewer-backdrop fixed inset-0 z-[999999] flex items-end sm:items-center justify-center pt-[max(env(safe-area-inset-top,44px),48px)] sm:pt-4 p-0 sm:p-4 bg-slate-950/90 backdrop-blur-md animate-in fade-in font-['Readex_Pro',sans-serif]"
+                className="hds-overlay doc-viewer-backdrop fixed inset-0 sa-x z-[999999] flex items-end sm:items-center justify-center pt-[max(var(--sat),48px)] sm:pt-4 p-0 sm:p-4 bg-slate-950/90 backdrop-blur-md animate-in fade-in font-['Readex_Pro',sans-serif]"
                 onClick={() => {
                   setIsFullscreen(false);
                   resetDocTransform();
                 }}
               >
                 <div
-                  className="doc-viewer-modal bg-white rounded-t-3xl sm:rounded-3xl max-w-6xl w-full h-[calc(100dvh-max(env(safe-area-inset-top,44px),48px))] sm:h-[94dvh] max-h-[calc(100dvh-max(env(safe-area-inset-top,44px),48px))] sm:max-h-[94dvh] shadow-2xl border border-slate-200 overflow-hidden flex flex-col mt-12 sm:mt-0"
+                  className="doc-viewer-modal bg-white rounded-t-3xl sm:rounded-3xl max-w-6xl w-full h-[calc(100dvh-max(var(--sat),48px))] sm:h-[94dvh] max-h-[calc(100dvh-max(var(--sat),48px))] sm:max-h-[94dvh] shadow-2xl border border-slate-200 overflow-hidden flex flex-col mt-12 sm:mt-0"
                   onClick={e => e.stopPropagation()}
                 >
                   {/* Sticky Top Header: Right = Counter, Center = Document Title, Left = Large Clear Close Button (✕) */}
@@ -1329,14 +1329,14 @@ export const DocumentArchiveView: React.FC<DocumentArchiveViewProps> = ({
         createPortal(
           <div
             dir="rtl"
-            className="hds-overlay doc-viewer-backdrop fixed inset-0 z-[999999] flex items-end sm:items-center justify-center pt-[max(env(safe-area-inset-top,44px),48px)] sm:pt-4 p-0 sm:p-4 bg-slate-950/85 backdrop-blur-md animate-in fade-in font-['Readex_Pro',sans-serif]"
+            className="hds-overlay doc-viewer-backdrop fixed inset-0 sa-x z-[999999] flex items-end sm:items-center justify-center pt-[max(var(--sat),48px)] sm:pt-4 p-0 sm:p-4 bg-slate-950/85 backdrop-blur-md animate-in fade-in font-['Readex_Pro',sans-serif]"
             onClick={() => {
               setSelectedPhotoIndex(null);
               resetLightboxTransform();
             }}
           >
             <div
-              className="doc-viewer-modal bg-white rounded-t-3xl sm:rounded-3xl max-w-5xl w-full max-h-[calc(100dvh-max(env(safe-area-inset-top,44px),48px))] sm:max-h-[94dvh] shadow-2xl border border-slate-200 overflow-hidden flex flex-col font-['Readex_Pro',sans-serif] mt-12 sm:mt-0"
+              className="doc-viewer-modal bg-white rounded-t-3xl sm:rounded-3xl max-w-5xl w-full max-h-[calc(100dvh-max(var(--sat),48px))] sm:max-h-[94dvh] shadow-2xl border border-slate-200 overflow-hidden flex flex-col font-['Readex_Pro',sans-serif] mt-12 sm:mt-0"
               onClick={e => e.stopPropagation()}
             >
               {/* Sticky Modal Header: Right = Counter, Center = Document Title, Left = Large Clear Close Button (✕) */}
