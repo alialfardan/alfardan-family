@@ -109,11 +109,11 @@ const Sheet: React.FC<{ title: string; onClose: () => void; children: React.Reac
   }, [onClose]);
 
   return createPortal(
-    <div className="hds-overlay fixed inset-0 z-[95] flex items-end sm:items-center justify-center" dir="rtl" role="dialog" aria-modal="true" aria-label={title}>
+    <div className="hds-overlay fixed inset-0 sa-x z-[95] flex items-end sm:items-center justify-center" dir="rtl" role="dialog" aria-modal="true" aria-label={title}>
       <div className="absolute inset-0 bg-emerald-950/60 backdrop-blur-sm" onClick={onClose} />
       <div
         className="relative w-full sm:max-w-xl max-h-[92vh] flex flex-col bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden"
-        style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
+        style={{ paddingBottom: 'var(--sab)' }}
       >
         <div className="flex items-center gap-2 px-4 py-3 bg-gradient-to-l from-emerald-900 to-emerald-800 text-white flex-shrink-0">
           <Newspaper className="w-5 h-5 text-amber-300 flex-shrink-0" />

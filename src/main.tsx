@@ -3,6 +3,7 @@ import App from './App.tsx';
 import './index.css';
 import './page-pattern.css';
 import './mobile-nav.css';
+import './safe-area.css';
 import { unregisterServiceWorkersAndClearCaches, registerServiceWorker } from './pwa/registerServiceWorker';
 
 unregisterServiceWorkersAndClearCaches();

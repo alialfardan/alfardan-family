@@ -329,8 +329,8 @@ const KhatmaView: React.FC<Props> = ({ id, dedicationFrom, registry, canManage, 
 
   // ===== الغلاف =====
   const shell = (body: React.ReactNode) => (
-    <div className={`${OVERLAY_CLASS} ${PAGE_CLASS} fixed inset-0 z-[90] overflow-y-auto overscroll-contain khatma-page`} dir="rtl">
-      <div className="sticky top-0 z-20 bg-white/95 backdrop-blur border-b border-slate-200">
+    <div className={`${OVERLAY_CLASS} ${PAGE_CLASS} fixed inset-0 z-[90] overflow-y-auto overscroll-contain khatma-page sa-x sa-pb`} dir="rtl">
+      <div className="sticky top-0 z-20 bg-white/95 backdrop-blur border-b border-slate-200 sa-head">
         <div className="max-w-3xl mx-auto flex items-center gap-2 px-3 py-2">
           <BackButton label="موقع العائلة" onClick={onClose} />
           <div className="flex-1" />

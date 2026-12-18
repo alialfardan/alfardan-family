@@ -96,7 +96,7 @@ export default function MemorialShareModal({ info, canEdit = false, onClose, car
   };
 
   return createPortal(
-    <div className="hds-overlay fixed inset-0 z-[200002] bg-slate-950/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4" onClick={onClose}>
+    <div className="hds-overlay fixed inset-0 sa-overlay z-[200002] bg-slate-950/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4" onClick={onClose}>
       <div
         role="dialog"
         aria-modal="true"

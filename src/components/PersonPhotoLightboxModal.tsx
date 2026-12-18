@@ -269,11 +269,11 @@ export const PersonPhotoLightboxModal: React.FC<PersonPhotoLightboxModalProps> =
 
   return createPortal(
     <div
-      className="hds-overlay fixed inset-0 z-[999999] flex items-end sm:items-center justify-center pt-[max(env(safe-area-inset-top,44px),48px)] sm:pt-6 p-0 sm:p-6 bg-slate-950/90 backdrop-blur-md animate-in fade-in select-none"
+      className="hds-overlay fixed inset-0 sa-x z-[999999] flex items-end sm:items-center justify-center pt-[max(var(--sat),48px)] sm:pt-6 p-0 sm:p-6 bg-slate-950/90 backdrop-blur-md animate-in fade-in select-none"
       onClick={onClose}
     >
       <div
-        className="bg-white rounded-t-3xl sm:rounded-3xl max-w-3xl w-full mt-12 sm:my-auto shadow-2xl border border-slate-200 text-slate-800 font-['Readex_Pro',sans-serif] overflow-hidden flex flex-col max-h-[calc(100dvh-max(env(safe-area-inset-top,44px),48px))] sm:max-h-[94dvh] animate-in zoom-in-95 duration-200"
+        className="bg-white rounded-t-3xl sm:rounded-3xl max-w-3xl w-full mt-12 sm:my-auto shadow-2xl border border-slate-200 text-slate-800 font-['Readex_Pro',sans-serif] overflow-hidden flex flex-col max-h-[calc(100dvh-max(var(--sat),48px))] sm:max-h-[94dvh] animate-in zoom-in-95 duration-200"
         onClick={e => e.stopPropagation()}
       >
         {/* Header Bar */}

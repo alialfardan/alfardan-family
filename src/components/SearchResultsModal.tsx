@@ -89,8 +89,8 @@ export const SearchResultsModal: React.FC<SearchResultsModalProps> = ({
   if (!isOpen) return null;
 
   return (
-    <div className="hds-overlay fixed inset-0 z-50 flex items-end sm:items-center justify-center pt-[max(env(safe-area-inset-top,44px),48px)] sm:pt-6 p-0 sm:p-6 bg-slate-950/70 backdrop-blur-md overflow-y-auto animate-in fade-in select-none">
-      <div className="bg-white rounded-t-3xl sm:rounded-3xl max-w-4xl w-full mt-12 sm:my-auto shadow-2xl border border-slate-200 text-slate-800 font-['Readex_Pro',sans-serif] overflow-hidden flex flex-col max-h-[calc(100dvh-max(env(safe-area-inset-top,44px),48px))] sm:max-h-[90vh]">
+    <div className="hds-overlay fixed inset-0 sa-x z-50 flex items-end sm:items-center justify-center pt-[max(var(--sat),48px)] sm:pt-6 p-0 sm:p-6 bg-slate-950/70 backdrop-blur-md overflow-y-auto animate-in fade-in select-none">
+      <div className="bg-white rounded-t-3xl sm:rounded-3xl max-w-4xl w-full mt-12 sm:my-auto shadow-2xl border border-slate-200 text-slate-800 font-['Readex_Pro',sans-serif] overflow-hidden flex flex-col max-h-[calc(100dvh-max(var(--sat),48px))] sm:max-h-[90vh]">
         {/* Header */}
         <div className="px-4 sm:px-7 py-3.5 border-b border-slate-200/90 bg-gradient-to-r from-slate-50 via-white to-amber-50/50 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">

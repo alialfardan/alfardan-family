@@ -324,7 +324,7 @@ export const FamilyExplorerView: React.FC<FamilyExplorerViewProps> = ({
     if (!isFamilyPassModalOpen || !privacyModeEnabled) return null;
     return (
       <div
-        className="hds-overlay fixed inset-0 z-[100] overflow-y-auto bg-slate-950/65 backdrop-blur-xs flex items-center justify-center p-4 pb-24 sm:pb-4 animate-in fade-in font-['Readex_Pro',sans-serif]"
+        className="hds-overlay fixed inset-0 sa-x z-[100] overflow-y-auto bg-slate-950/65 backdrop-blur-xs flex items-center justify-center p-4 pb-24 sm:pb-4 animate-in fade-in font-['Readex_Pro',sans-serif]"
         onClick={() => setIsFamilyPassModalOpen(false)}
       >
         <div
@@ -751,13 +751,13 @@ export const FamilyExplorerView: React.FC<FamilyExplorerViewProps> = ({
                 role="dialog"
                 aria-modal="true"
                 aria-label={homeTool === 'advisor' ? 'اسأل المستشار' : 'كاشف صلة القرابة'}
-                className="hds-skin hds-page fixed inset-0 z-[90] flex flex-col font-['Readex_Pro',sans-serif]"
+                className="hds-skin hds-page fixed inset-0 sa-x z-[90] flex flex-col font-['Readex_Pro',sans-serif]"
                 dir="rtl"
               >
                 {/* Top bar */}
                 <div
                   className="flex items-center justify-between gap-3 px-3 sm:px-6 py-2.5 bg-white border-b border-slate-200 shadow-sm flex-shrink-0"
-                  style={{ paddingTop: 'max(10px, env(safe-area-inset-top))' }}
+                  style={{ paddingTop: 'max(10px, var(--sat))' }}
                 >
                   <button
                     type="button"
@@ -784,7 +784,7 @@ export const FamilyExplorerView: React.FC<FamilyExplorerViewProps> = ({
                 {/* Page content */}
                 <div
                   className="flex-1 overflow-y-auto overflow-x-hidden"
-                  style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
+                  style={{ paddingBottom: 'var(--sab)' }}
                 >
                   <div className="max-w-3xl mx-auto px-3 sm:px-4 py-4 sm:py-6">
                     {homeTool === 'advisor' ? (
@@ -955,7 +955,7 @@ export const FamilyExplorerView: React.FC<FamilyExplorerViewProps> = ({
         {showScrollTop && (
           <button
             onClick={scrollToTop}
-            className="mobile-fab-lift fixed bottom-6 left-4 sm:left-8 z-40 w-12 h-12 flex items-center justify-center bg-emerald-900/90 hover:bg-emerald-950 text-white rounded-full shadow-xl backdrop-blur-md border border-emerald-600/60 active:scale-95 transition-all animate-in fade-in cursor-pointer"
+            className="sa-lift fixed bottom-6 left-4 sm:left-8 z-40 w-12 h-12 flex items-center justify-center bg-emerald-900/90 hover:bg-emerald-950 text-white rounded-full shadow-xl backdrop-blur-md border border-emerald-600/60 active:scale-95 transition-all animate-in fade-in cursor-pointer"
             aria-label="العودة إلى أعلى الصفحة"
             title="العودة السريعة إلى أعلى الصفحة"
           >
@@ -971,7 +971,7 @@ export const FamilyExplorerView: React.FC<FamilyExplorerViewProps> = ({
     <div
       className="min-h-full bg-[#f8f9f6] text-slate-800 font-['Readex_Pro',sans-serif] pb-28 touch-pan-y"
       style={{
-        paddingBottom: 'calc(120px + env(safe-area-inset-bottom, 0px))',
+        paddingBottom: 'calc(120px + var(--sab))',
         touchAction: 'pan-y'
       }}
     >
@@ -1514,7 +1514,7 @@ export const FamilyExplorerView: React.FC<FamilyExplorerViewProps> = ({
       {showScrollTop && (
         <button
           onClick={scrollToTop}
-          className="mobile-fab-lift fixed bottom-6 left-4 sm:left-8 z-40 w-12 h-12 flex items-center justify-center bg-emerald-900/90 hover:bg-emerald-950 text-white rounded-full shadow-xl backdrop-blur-md border border-emerald-600/60 active:scale-95 transition-all animate-in fade-in cursor-pointer"
+          className="sa-lift fixed bottom-6 left-4 sm:left-8 z-40 w-12 h-12 flex items-center justify-center bg-emerald-900/90 hover:bg-emerald-950 text-white rounded-full shadow-xl backdrop-blur-md border border-emerald-600/60 active:scale-95 transition-all animate-in fade-in cursor-pointer"
             aria-label="العودة إلى أعلى الصفحة"
           title="العودة السريعة إلى أعلى الصفحة"
         >
@@ -1525,11 +1525,11 @@ export const FamilyExplorerView: React.FC<FamilyExplorerViewProps> = ({
       {/* Full Member Comprehensive Card Modal («🪪 البطاقة الشاملة») via React Portal */}
       {fullCardPersonKey && typeof document !== 'undefined' && createPortal(
         <div
-          className="hds-overlay fixed inset-0 z-[99999] bg-slate-950/75 backdrop-blur-sm flex items-end sm:items-center justify-center pt-[max(env(safe-area-inset-top,44px),48px)] sm:pt-4 p-0 sm:p-4 md:p-6 animate-in fade-in font-['Readex_Pro',sans-serif]"
+          className="hds-overlay fixed inset-0 sa-x z-[99999] bg-slate-950/75 backdrop-blur-sm flex items-end sm:items-center justify-center pt-[max(var(--sat),48px)] sm:pt-4 p-0 sm:p-4 md:p-6 animate-in fade-in font-['Readex_Pro',sans-serif]"
           onClick={() => setFullCardPersonKey(null)}
         >
           <div
-            className="w-full h-[calc(100dvh-max(env(safe-area-inset-top,44px),48px))] sm:h-auto sm:max-h-[92vh] sm:max-w-2xl bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl border-t sm:border border-slate-200 overflow-hidden flex flex-col relative mt-12 sm:mt-0"
+            className="w-full h-[calc(100dvh-max(var(--sat),48px))] sm:h-auto sm:max-h-[92vh] sm:max-w-2xl bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl border-t sm:border border-slate-200 overflow-hidden flex flex-col relative mt-12 sm:mt-0"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Fixed Top Header Bar with Prominent Close Button (✕ إغلاق) */}

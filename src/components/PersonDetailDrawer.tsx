@@ -555,7 +555,7 @@ function getSpouseOrdinal(index: number, isFemaleUser: boolean): string {
       <div
         className="member-modal-body flex-shrink-0 p-4 sm:p-5 pb-28 space-y-4 touch-pan-y bg-slate-50"
         style={{
-          paddingBottom: 'calc(120px + env(safe-area-inset-bottom, 0px))',
+          paddingBottom: 'calc(120px + var(--sab))',
           touchAction: 'pan-y'
         }}
       >

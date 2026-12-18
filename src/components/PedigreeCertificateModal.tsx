@@ -220,7 +220,7 @@ export const PedigreeCertificateModal: React.FC<PedigreeCertificateModalProps> =
   const certCode = `FRD-${person.key.toUpperCase()}-G${person.generation}`;
 
   return (
-    <div className="hds-overlay fixed inset-0 z-50 flex items-start sm:items-center justify-center pt-[max(env(safe-area-inset-top,44px),48px)] sm:pt-4 p-2 sm:p-4 bg-slate-900/80 backdrop-blur-md overflow-y-auto animate-in fade-in">
+    <div className="hds-overlay fixed inset-0 sa-x z-50 flex items-start sm:items-center justify-center pt-[max(var(--sat),48px)] sm:pt-4 p-2 sm:p-4 bg-slate-900/80 backdrop-blur-md overflow-y-auto animate-in fade-in">
       <div className="bg-white rounded-3xl max-w-3xl w-full mt-2 sm:my-auto shadow-2xl border border-slate-200 text-slate-800 font-['Readex_Pro',sans-serif] overflow-hidden">
         {/* Modal Top Bar (hidden on print) */}
         <div className="print:hidden sticky top-0 z-30 flex items-center justify-between px-4 sm:px-6 py-3.5 border-b border-slate-100 bg-white/95 backdrop-blur-md">

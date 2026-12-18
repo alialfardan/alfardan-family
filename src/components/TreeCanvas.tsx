@@ -1049,7 +1049,7 @@ export const TreeCanvas: React.FC<TreeCanvasProps> = ({
                                 ? '#334155'
                                 : '#64748b'
                             }
-                            fontSize="10.5"
+                            fontSize="9.5"
                             fontWeight={isAncestorOnPath || isSibtLineage ? '600' : '400'}
                             className="font-['Readex_Pro']"
                             direction="rtl"
@@ -1268,7 +1268,7 @@ export const TreeCanvas: React.FC<TreeCanvasProps> = ({
                     }
                   }}
                   placeholder="بحث سريع في الشجرة..."
-                  className="w-full min-h-[40px] pr-9 pl-8 py-2 bg-slate-50 hover:bg-slate-100/70 focus:bg-white text-xs text-slate-800 placeholder-slate-400 font-medium rounded-xl border border-transparent focus:border-emerald-500 focus:outline-none transition-all"
+                  className="w-full pr-9 pl-8 py-2 bg-slate-50 hover:bg-slate-100/70 focus:bg-white text-xs text-slate-800 placeholder-slate-400 font-medium rounded-xl border border-transparent focus:border-emerald-500 focus:outline-none transition-all"
                 />
                 {quickSearchQuery && (
                   <button
@@ -1384,26 +1384,24 @@ export const TreeCanvas: React.FC<TreeCanvasProps> = ({
       </div>
 
       {/* Floating Canvas Controls (Bottom Left in RTL) */}
-      <div className="absolute bottom-3 left-1/2 -translate-x-1/2 sm:translate-x-0 sm:left-5 sm:bottom-5 z-20 flex items-center gap-0 sm:gap-1 bg-white/95 backdrop-blur-md px-1 sm:px-2 py-1 rounded-2xl shadow-xl border border-slate-200 text-slate-700 max-w-[calc(100%-16px)]">
+      <div className="sa-lift absolute bottom-4 left-3 sm:bottom-5 sm:left-5 z-20 flex items-center gap-1 sm:gap-1.5 bg-white/95 backdrop-blur-md px-2 sm:px-3 py-1.5 sm:py-2 rounded-2xl shadow-xl border border-slate-200 text-slate-700">
         <button
           onClick={handleZoomIn}
           title="تكبير"
-          className="flex flex-col items-center justify-center gap-0.5 min-w-[44px] min-h-[44px] px-1 hover:bg-slate-100 active:bg-slate-200 rounded-xl text-[10px] leading-none font-semibold transition-colors cursor-pointer"
+          className="p-1.5 sm:p-2 hover:bg-slate-100 active:bg-slate-200 rounded-xl transition-colors"
         >
-          <ZoomIn className="w-[18px] h-[18px]" />
-          <span>تكبير</span>
+          <ZoomIn className="w-4 h-4 sm:w-5 sm:h-5" />
         </button>
 
         <button
           onClick={handleZoomOut}
           title="تصغير"
-          className="flex flex-col items-center justify-center gap-0.5 min-w-[44px] min-h-[44px] px-1 hover:bg-slate-100 active:bg-slate-200 rounded-xl text-[10px] leading-none font-semibold transition-colors cursor-pointer"
+          className="p-1.5 sm:p-2 hover:bg-slate-100 active:bg-slate-200 rounded-xl transition-colors"
         >
-          <ZoomOut className="w-[18px] h-[18px]" />
-          <span>تصغير</span>
+          <ZoomOut className="w-4 h-4 sm:w-5 sm:h-5" />
         </button>
 
-        <div className="w-[1px] h-7 bg-slate-200 mx-0.5" />
+        <div className="w-[1px] h-5 sm:h-6 bg-slate-200 mx-0.5 sm:mx-1" />
 
         <button
           onClick={() => {
@@ -1419,33 +1417,33 @@ export const TreeCanvas: React.FC<TreeCanvasProps> = ({
             }
           }}
           title="الانتقال إلى الشخص المحدد"
-          className="flex flex-col items-center justify-center gap-0.5 min-w-[44px] min-h-[44px] px-1 hover:bg-slate-100 active:bg-slate-200 rounded-xl text-[10px] leading-none font-semibold transition-colors cursor-pointer"
+          className="flex items-center gap-1 px-2 py-1.5 hover:bg-slate-100 active:bg-slate-200 rounded-xl text-xs font-semibold transition-colors"
         >
-          <Target className="w-[18px] h-[18px] text-emerald-600" />
-          <span>المحدد</span>
+          <Target className="w-4 h-4 text-emerald-600" />
+          <span className="hidden sm:inline">المحدد</span>
         </button>
 
         {selectedKey && onClearSelection && (
           <button
             onClick={onClearSelection}
             title="إلغاء تحديد الفرد وإزالة تمييز المسار"
-            className="flex flex-col items-center justify-center gap-0.5 min-w-[44px] min-h-[44px] px-1 hover:bg-slate-100 active:bg-slate-200 rounded-xl text-[10px] leading-none font-semibold transition-colors cursor-pointer"
+            className="flex items-center gap-1 px-2 py-1.5 hover:bg-slate-100 active:bg-slate-200 rounded-xl text-xs font-semibold text-zinc-900 transition-colors cursor-pointer"
           >
-            <X className="w-[18px] h-[18px] text-zinc-900" />
-            <span>إلغاء</span>
+            <X className="w-4 h-4 text-zinc-900" />
+            <span className="hidden sm:inline">إلغاء التحديد</span>
           </button>
         )}
 
         <button
           onClick={handleResetToFardan}
           title="العودة إلى عمود النسب التأسيسي"
-          className="flex flex-col items-center justify-center gap-0.5 min-w-[44px] min-h-[44px] px-1 hover:bg-slate-100 active:bg-slate-200 rounded-xl text-[10px] leading-none font-semibold transition-colors cursor-pointer"
+          className="flex items-center gap-1 px-2 py-1.5 hover:bg-slate-100 active:bg-slate-200 rounded-xl text-xs font-semibold transition-colors"
         >
-          <RotateCcw className="w-[18px] h-[18px] text-amber-600" />
-          <span>الأجداد</span>
+          <RotateCcw className="w-4 h-4 text-amber-600" />
+          <span className="hidden sm:inline">الأجداد</span>
         </button>
 
-        <div className="w-[1px] h-7 bg-slate-200 mx-0.5" />
+        <div className="w-[1px] h-5 sm:h-6 bg-slate-200 mx-0.5 sm:mx-1" />
 
         <button
           onClick={() => {
@@ -1453,10 +1451,10 @@ export const TreeCanvas: React.FC<TreeCanvasProps> = ({
             onExpandAll();
           }}
           title="توسيع جميع الفروع"
-          className="flex flex-col items-center justify-center gap-0.5 min-w-[44px] min-h-[44px] px-1 hover:bg-slate-100 active:bg-slate-200 rounded-xl text-[10px] leading-none font-semibold transition-colors cursor-pointer"
+          className="flex items-center gap-1 px-2 py-1.5 hover:bg-slate-100 active:bg-slate-200 rounded-xl text-xs font-semibold transition-colors"
         >
-          <Maximize2 className="w-[18px] h-[18px] text-blue-600" />
-          <span>توسيع</span>
+          <Maximize2 className="w-4 h-4 text-blue-600" />
+          <span className="hidden md:inline">توسيع الكل</span>
         </button>
 
         <button
@@ -1465,17 +1463,17 @@ export const TreeCanvas: React.FC<TreeCanvasProps> = ({
             onCollapseAll();
           }}
           title="طي الشجرة"
-          className="flex flex-col items-center justify-center gap-0.5 min-w-[44px] min-h-[44px] px-1 hover:bg-slate-100 active:bg-slate-200 rounded-xl text-[10px] leading-none font-semibold transition-colors cursor-pointer"
+          className="flex items-center gap-1 px-2 py-1.5 hover:bg-slate-100 active:bg-slate-200 rounded-xl text-xs font-semibold transition-colors"
         >
-          <Minimize2 className="w-[18px] h-[18px] text-slate-600" />
-          <span>طي</span>
+          <Minimize2 className="w-4 h-4 text-slate-600" />
+          <span className="hidden md:inline">طي</span>
         </button>
       </div>
 
       {/* Quick Add floating action button for mobile - placed above canvas toolbar */}
       <button
         onClick={() => onAddChild(selectedKey || defaultFardanKey)}
-        className="md:hidden absolute bottom-18 left-3 z-20 flex items-center justify-center w-11 h-11 bg-emerald-800 text-white rounded-full shadow-2xl active:scale-95 transition-transform"
+        className="sa-lift md:hidden absolute bottom-18 left-3 z-20 flex items-center justify-center w-11 h-11 bg-emerald-800 text-white rounded-full shadow-2xl active:scale-95 transition-transform"
         title="إضافة ابن أو ابنة"
       >
         <Plus className="w-5 h-5" />

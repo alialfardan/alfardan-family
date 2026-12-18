@@ -1386,7 +1386,7 @@ export const FamilyGravesView: React.FC<FamilyGravesViewProps> = ({
       {lightboxImage && createPortal(
         <div
           onClick={() => setLightboxImage(null)}
-          className="hds-overlay fixed inset-0 z-[100000] bg-slate-950/85 backdrop-blur-xs flex items-center justify-center p-2 sm:p-6 overflow-y-auto"
+          className="hds-overlay fixed inset-0 sa-x z-[100000] bg-slate-950/85 backdrop-blur-xs flex items-center justify-center p-2 sm:p-6 overflow-y-auto"
         >
           <div
             onClick={(e) => e.stopPropagation()}
@@ -1422,7 +1422,7 @@ export const FamilyGravesView: React.FC<FamilyGravesViewProps> = ({
       {isAuthorized && editingPerson && createPortal(
         <div
           onClick={() => setEditingPersonKey(null)}
-          className="hds-overlay fixed inset-0 z-[100000] bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4 overflow-y-auto"
+          className="hds-overlay fixed inset-0 sa-x z-[100000] bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4 overflow-y-auto"
         >
           <div
             onClick={(e) => e.stopPropagation()}
@@ -1664,7 +1664,7 @@ export const FamilyGravesView: React.FC<FamilyGravesViewProps> = ({
           }, 400);
         }}
         aria-label="العودة للبحث"
-        className={`fixed left-4 sm:left-6 bottom-[calc(16px+env(safe-area-inset-bottom))] sm:bottom-6 z-40 h-12 sm:h-11 px-4 bg-emerald-900 hover:bg-emerald-950 text-white font-bold text-xs sm:text-sm rounded-2xl shadow-xl border border-amber-400/40 inline-flex items-center justify-center gap-2 cursor-pointer transition-all duration-300 ${
+        className={`fixed left-4 sm:left-6 bottom-[calc(16px+var(--sab))] sm:bottom-6 z-40 h-12 sm:h-11 px-4 bg-emerald-900 hover:bg-emerald-950 text-white font-bold text-xs sm:text-sm rounded-2xl shadow-xl border border-amber-400/40 inline-flex items-center justify-center gap-2 cursor-pointer transition-all duration-300 ${
           showSearchFab &&
           !lightboxImage &&
           !(isAuthorized && editingPerson) &&

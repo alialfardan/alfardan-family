@@ -615,11 +615,11 @@ export const NotableFiguresView: React.FC<NotableFiguresViewProps> = ({
         createPortal(
           <div
             dir="rtl"
-            className="hds-overlay fixed inset-0 z-[999990] bg-slate-950/75 backdrop-blur-sm flex items-end sm:items-center justify-center pt-[max(env(safe-area-inset-top,44px),48px)] sm:pt-6 p-0 sm:p-6 overflow-y-auto font-['Readex_Pro',sans-serif]"
+            className="hds-overlay fixed inset-0 sa-x z-[999990] bg-slate-950/75 backdrop-blur-sm flex items-end sm:items-center justify-center pt-[max(var(--sat),48px)] sm:pt-6 p-0 sm:p-6 overflow-y-auto font-['Readex_Pro',sans-serif]"
             onClick={() => setSelectedFigure(null)}
           >
           <div
-            className="bg-white w-full max-w-3xl rounded-t-3xl sm:rounded-3xl shadow-2xl border border-slate-200 overflow-hidden mt-12 sm:my-auto max-h-[calc(100dvh-max(env(safe-area-inset-top,44px),48px))] sm:max-h-[90vh] flex flex-col"
+            className="bg-white w-full max-w-3xl rounded-t-3xl sm:rounded-3xl shadow-2xl border border-slate-200 overflow-hidden mt-12 sm:my-auto max-h-[calc(100dvh-max(var(--sat),48px))] sm:max-h-[90vh] flex flex-col"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Modal Header */}
@@ -831,11 +831,11 @@ export const NotableFiguresView: React.FC<NotableFiguresViewProps> = ({
         createPortal(
           <div
             dir="rtl"
-            className="hds-overlay doc-viewer-backdrop fixed inset-0 z-[999999] bg-slate-950/90 backdrop-blur-md flex items-end sm:items-center justify-center pt-[max(env(safe-area-inset-top,44px),48px)] sm:pt-4 p-0 sm:p-4 font-['Readex_Pro',sans-serif]"
+            className="hds-overlay doc-viewer-backdrop fixed inset-0 sa-x z-[999999] bg-slate-950/90 backdrop-blur-md flex items-end sm:items-center justify-center pt-[max(var(--sat),48px)] sm:pt-4 p-0 sm:p-4 font-['Readex_Pro',sans-serif]"
             onClick={() => setActiveManuscript(null)}
           >
             <div
-              className="doc-viewer-modal bg-white rounded-t-3xl sm:rounded-3xl max-w-5xl w-full h-[calc(100dvh-max(env(safe-area-inset-top,44px),48px))] sm:h-[94dvh] max-h-[calc(100dvh-max(env(safe-area-inset-top,44px),48px))] sm:max-h-[94dvh] shadow-2xl border border-slate-200 overflow-hidden flex flex-col mt-12 sm:mt-0"
+              className="doc-viewer-modal bg-white rounded-t-3xl sm:rounded-3xl max-w-5xl w-full h-[calc(100dvh-max(var(--sat),48px))] sm:h-[94dvh] max-h-[calc(100dvh-max(var(--sat),48px))] sm:max-h-[94dvh] shadow-2xl border border-slate-200 overflow-hidden flex flex-col mt-12 sm:mt-0"
               onClick={(e) => e.stopPropagation()}
             >
               {/* Sticky Top Header: Right = Counter, Center = Manuscript Title, Left = Large Clear Close Button (✕) */}
@@ -928,7 +928,7 @@ export const NotableFiguresView: React.FC<NotableFiguresViewProps> = ({
       {/* Admin Add / Edit Notable Figure Modal */}
       {isEditorOpen && isAuthorized && createPortal(
         <div
-          className="hds-overlay fixed inset-0 z-[100000] bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6 overflow-y-auto"
+          className="hds-overlay fixed inset-0 sa-x z-[100000] bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6 overflow-y-auto"
           onClick={() => setIsEditorOpen(false)}
         >
           <div

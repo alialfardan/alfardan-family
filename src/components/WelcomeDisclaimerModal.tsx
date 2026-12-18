@@ -17,7 +17,7 @@ export const WelcomeDisclaimerModal: React.FC<WelcomeDisclaimerModalProps> = ({
 
   return (
     <div
-      className="hds-overlay fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-md transition-opacity duration-300"
+      className="hds-overlay fixed inset-0 sa-overlay z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-md transition-opacity duration-300"
       dir="rtl"
       role="dialog"
       aria-modal="true"

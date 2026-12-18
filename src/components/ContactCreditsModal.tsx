@@ -211,7 +211,7 @@ export const ContactCreditsModal: React.FC<ContactCreditsModalProps> = ({
 
   return (
     <div
-      className="hds-overlay fixed inset-0 z-[60] flex items-center justify-center p-2.5 sm:p-4 bg-slate-950/75 backdrop-blur-md overflow-y-auto overflow-x-hidden animate-in fade-in duration-200 font-['Readex_Pro',sans-serif]"
+      className="hds-overlay fixed inset-0 sa-x z-[60] flex items-center justify-center p-2.5 sm:p-4 bg-slate-950/75 backdrop-blur-md overflow-y-auto overflow-x-hidden animate-in fade-in duration-200 font-['Readex_Pro',sans-serif]"
       style={{
         position: 'fixed',
         top: 0,
@@ -828,7 +828,7 @@ export const ContactCreditsModal: React.FC<ContactCreditsModalProps> = ({
         </div>
 
         {/* Modal Footer */}
-        <div className="bg-slate-50 border-t border-slate-200 px-4 sm:px-6 py-3 sm:py-3.5 flex items-center justify-between text-xs text-slate-500 flex-shrink-0 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] sm:pb-3.5">
+        <div className="bg-slate-50 border-t border-slate-200 px-4 sm:px-6 py-3 sm:py-3.5 flex items-center justify-between text-xs text-slate-500 flex-shrink-0 pb-[calc(var(--sab)+0.75rem)] sm:pb-3.5">
           <div className="flex items-center gap-1.5 min-w-0">
             <Info className="w-3.5 h-3.5 text-slate-400 flex-shrink-0" />
             <span className="truncate">متاحة للزوار · التعديلات للمشرفين فقط</span>

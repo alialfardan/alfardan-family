@@ -201,7 +201,7 @@ export const AddEditSpouseModal: React.FC<AddEditSpouseModalProps> = ({
     : `بنات العائلة المسجلات (${filteredCandidates.length})`;
 
   return (
-    <div className="hds-overlay fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-slate-900/60 backdrop-blur-sm overflow-y-auto font-['Readex_Pro',sans-serif] animate-in fade-in">
+    <div className="hds-overlay fixed inset-0 sa-overlay z-50 flex items-center justify-center p-3 sm:p-5 bg-slate-900/60 backdrop-blur-sm overflow-y-auto font-['Readex_Pro',sans-serif] animate-in fade-in">
       <div className="bg-white rounded-3xl max-w-lg w-full shadow-2xl border border-slate-200 text-slate-800 my-auto overflow-hidden">
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 bg-gradient-to-r from-emerald-900 to-slate-900 text-white">
