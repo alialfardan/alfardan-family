@@ -351,7 +351,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           >
             <Users className="w-4 h-4 sm:w-5 sm:h-5" />
           </div>
-          <span className="text-[11px] sm:text-[10px] font-bold tracking-tight text-center leading-tight mt-0.5 truncate max-w-full">
+          <span className="text-[9px] sm:text-[10px] font-bold tracking-tight text-center leading-tight mt-0.5 truncate max-w-full">
             الرئيسية
           </span>
         </button>
@@ -375,7 +375,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           >
             <GitBranch className="w-4 h-4 sm:w-5 sm:h-5" />
           </div>
-          <span className="text-[11px] sm:text-[10px] font-bold tracking-tight text-center leading-tight mt-0.5 truncate max-w-full">
+          <span className="text-[9px] sm:text-[10px] font-bold tracking-tight text-center leading-tight mt-0.5 truncate max-w-full">
             الشجرة
           </span>
         </button>
@@ -399,7 +399,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           >
             <BookOpen className="w-4 h-4 sm:w-5 sm:h-5" />
           </div>
-          <span className="text-[11px] sm:text-[10px] font-bold tracking-tight text-center leading-tight mt-0.5 max-w-full">
+          <span className="text-[9px] sm:text-[10px] font-bold tracking-tight text-center leading-tight mt-0.5 max-w-full">
             سجل العائلة
           </span>
         </button>
@@ -423,7 +423,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           >
             <Award className="w-4 h-4 sm:w-5 sm:h-5" />
           </div>
-          <span className="text-[11px] sm:text-[10px] font-bold tracking-tight text-center leading-tight mt-0.5 max-w-full">
+          <span className="text-[9px] sm:text-[10px] font-bold tracking-tight text-center leading-tight mt-0.5 max-w-full">
             أعلام العائلة
           </span>
         </button>
@@ -447,7 +447,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           >
             <FileText className="w-4 h-4 sm:w-5 sm:h-5" />
           </div>
-          <span className="text-[11px] sm:text-[10px] font-bold tracking-tight text-center leading-tight mt-0.5 truncate max-w-full">
+          <span className="text-[9px] sm:text-[10px] font-bold tracking-tight text-center leading-tight mt-0.5 truncate max-w-full">
             الوثائق
           </span>
         </button>
@@ -471,7 +471,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           >
             <Phone className="w-4 h-4 sm:w-5 sm:h-5" />
           </div>
-          <span className="text-[11px] sm:text-[10px] font-bold tracking-tight text-center leading-tight mt-0.5 truncate max-w-full">
+          <span className="text-[9px] sm:text-[10px] font-bold tracking-tight text-center leading-tight mt-0.5 truncate max-w-full">
             التواصل
           </span>
         </button>
@@ -511,7 +511,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               <Lock className="w-3.5 h-3.5" />
             )}
           </div>
-          <span className="text-[11px] sm:text-[10px] font-bold tracking-tight text-center leading-tight mt-0.5 truncate max-w-full">
+          <span className="text-[9px] sm:text-[10px] font-bold tracking-tight text-center leading-tight mt-0.5 truncate max-w-full">
             {isAuthorized ? 'مشرف' : 'دخول'}
           </span>
         </button>
