@@ -2,7 +2,7 @@ import React, { useState, useMemo, useEffect, useRef } from 'react';
 import './home-pattern.css';
 import { displayTitle } from '../utils/personTitle';
 import { createPortal } from 'react-dom';
-import { FamilyTreeProcessed, ProcessedPerson, SpouseInfo, MotherInfo, ArchivalPhoto } from '../types/family';
+import { FamilyTreeProcessed, ProcessedPerson, SpouseInfo, MotherInfo, FamilyVideo, ArchivalPhoto } from '../types/family';
 import { BRANCH_COLORS, getArabicInitial, getLineageChain, formatLineageString, normalizeArabic, getQuadLineageName, searchFamilyMembers, HISTORICAL_ROOTS_LINE, hasHistoricalRootsSubtitle, getFatherName } from '../data/treeManager';
 import { MemberAvatar } from './MemberAvatar';
 import { PersonDetailDrawer } from './PersonDetailDrawer';
@@ -34,7 +34,7 @@ import {
   Lock,
   Unlock,
   GitBranch,
-  Images,
+  Images, CirclePlay,
   Flower2,
 } from 'lucide-react';
 import { KinshipFinder } from './KinshipFinder';
@@ -82,6 +82,7 @@ interface FamilyExplorerViewProps {
   onUpdateBirthDate?: (personKey: string, birthDate: string | null, year: number | null) => void;
   onSaveBirthOrder?: (parentKey: string, orders: Record<string, number | null>) => void;
   onSaveSpouseOrder?: (personKey: string, orders: Record<string, number | null>) => void;
+  videos?: FamilyVideo[];
   archivalPhotos?: ArchivalPhoto[];
   onOpenGraves?: (personKey: string) => void;
   onOpenMemories?: () => void;
@@ -142,6 +143,7 @@ export const FamilyExplorerView: React.FC<FamilyExplorerViewProps> = ({
   onUpdateBirthDate,
   onSaveBirthOrder,
   onSaveSpouseOrder,
+  videos = [],
   archivalPhotos = [],
   onOpenGraves,
   onOpenMemories,
@@ -643,7 +645,7 @@ export const FamilyExplorerView: React.FC<FamilyExplorerViewProps> = ({
               <nav aria-label="وصول سريع" className="grid grid-cols-4 gap-2 sm:gap-3 max-w-xl mx-auto w-full pt-1">
                 {[
                   { key: 'tree', label: 'الشجرة', icon: <GitBranch className="w-5 h-5 text-amber-300 flex-shrink-0 group-hover:scale-110 transition-transform" />, go: () => onQuickNav('tree') },
-                  { key: 'memories', label: 'الذكريات', icon: <Images className="w-5 h-5 text-amber-300 flex-shrink-0 group-hover:scale-110 transition-transform" />, go: () => onQuickNav('memories') },
+                  { key: 'memories', label: 'الذكريات', icon: <span className="relative inline-flex shrink-0 text-amber-300" aria-hidden="true"><Images className="w-5 h-5" /><CirclePlay className="absolute -bottom-0.5 -right-0.5 w-3 h-3 bg-emerald-900 rounded-full" /></span>, go: () => onQuickNav('memories') },
                   { key: 'khatma', label: 'الختمات', icon: <MushafIcon className="w-6 h-6 flex-shrink-0 group-hover:scale-110 transition-transform" />, go: () => openKhatmaList() },
                   { key: 'graves', label: 'الراحلون', icon: <Flower2 className="w-5 h-5 text-amber-300 flex-shrink-0 group-hover:scale-110 transition-transform" />, go: () => onQuickNav('graves') }
                 ].map(({ key, label, icon, go }) => (
@@ -687,6 +689,8 @@ export const FamilyExplorerView: React.FC<FamilyExplorerViewProps> = ({
             {/* «آخر التحديثات»: دورة بين الأخبار وآخر الصور والذكرى السنوية للراحلين */}
             <div className="pt-0">
               <LatestUpdatesCard
+                videos={videos}
+                isFamilyMember={isFamilyMember}
                 registry={registry}
                 archivalPhotos={archivalPhotos}
                 isAuthorized={isAuthorized}

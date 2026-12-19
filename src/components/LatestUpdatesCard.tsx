@@ -1,16 +1,16 @@
 /**
  * «آخر التحديثات» في الصفحة الرئيسية: دورة تلقائية بين ثلاثة أقسام:
- *  1) الأخبار (كما هي، بإدارة المشرفين)  2) آخر 4 صور من «الصور والذكريات»
+ *  1) الأخبار (كما هي، بإدارة المشرفين)  2) آخر 4 صور ومرئيات متاحة
  *  3) الراحلون: أقرب 3 ذكريات سنوية (وإن لم توجد: أحدث الراحلين)
  * كل صورة/ذكرى 6 ثوانٍ. يتوقف عند اللمس أو المرور بالفأرة، ويتوقف حين لا تكون الصفحة ظاهرة.
  * بلا أي قراءة إضافية من Firebase: البيانات محمّلة أصلاً في الصفحة.
  */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Images, Newspaper, Flower2, ChevronLeft } from 'lucide-react';
-import type { ArchivalPhoto, FamilyTreeProcessed, ProcessedPerson } from '../types/family';
+import { Images, CirclePlay, Newspaper, Flower2, ChevronLeft } from 'lucide-react';
+import type { ArchivalPhoto, FamilyVideo, FamilyTreeProcessed, ProcessedPerson } from '../types/family';
 import { FamilyNewsCard } from './FamilyNewsCard';
 import { MemberAvatar } from './MemberAvatar';
-import { isMemoryPhoto } from '../utils/memories';
+import { isMemoryPhoto, canShowVideo, videoThumbnail } from '../utils/memories';
 import { todayYMD, buildHijriLookahead, nextHijriAnniversary, daysUntilLabel, anniversaryOrdinal, formatHijriAr } from '../utils/hijri';
 import { formatLineageString } from '../data/treeManager';
 import MemorialShareModal from './MemorialShareModal';
@@ -21,6 +21,8 @@ type Seg = 'news' | 'photos' | 'departed';
 
 interface Props {
   registry: FamilyTreeProcessed;
+  videos: FamilyVideo[];
+  isFamilyMember: boolean;
   archivalPhotos: ArchivalPhoto[];
   isAuthorized: boolean;
   isPrivacyRestricted: boolean;
@@ -54,14 +56,14 @@ function useReducedMotion(): boolean {
   return r;
 }
 
-export default function LatestUpdatesCard({ registry, archivalPhotos, isAuthorized, isPrivacyRestricted, onRequestUnlock, onOpenMemories, onOpenGraves, canShare = false }: Props) {
+export default function LatestUpdatesCard({ videos, isFamilyMember, registry, archivalPhotos, isAuthorized, isPrivacyRestricted, onRequestUnlock, onOpenMemories, onOpenGraves, canShare = false }: Props) {
   const reduced = useReducedMotion();
 
-  // ===== الصور: آخر 4 من «الصور والذكريات» =====
-  const photos = useMemo(
-    () => archivalPhotos.filter(isMemoryPhoto).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)).slice(0, 4),
-    [archivalPhotos]
-  );
+  const memories = useMemo(() => [
+    ...archivalPhotos.filter(isMemoryPhoto).map(p => ({ id: 'p-' + p.id, title: p.title, url: p.url, video: false, time: p.createdAt || 0 })),
+    ...videos.filter(v => canShowVideo(v, isFamilyMember || isAuthorized))
+      .map(v => ({ id: 'v-' + v.id, title: v.title, url: videoThumbnail(v), video: true, time: v.createdAt || 0 }))
+  ].sort((a,b) => b.time - a.time).slice(0, 4), [archivalPhotos, videos, isFamilyMember, isAuthorized]);
 
   // ===== الراحلون: أقرب 3 ذكريات هجرية خلال 60 يوماً، وإلا أحدث الراحلين =====
   const departed = useMemo<Departed[]>(() => {
@@ -93,10 +95,10 @@ export default function LatestUpdatesCard({ registry, archivalPhotos, isAuthoriz
   const segs = useMemo<Seg[]>(() => {
     const out: Seg[] = [];
     if (newsCount !== 0 || isAuthorized) out.push('news');
-    if (photos.length) out.push('photos');
+    if (memories.length) out.push('photos');
     if (departed.length) out.push('departed');
     return out.length ? out : ['news'];
-  }, [newsCount, isAuthorized, photos.length, departed.length]);
+  }, [newsCount, isAuthorized, memories.length, departed.length]);
 
   const [seg, setSeg] = useState<Seg>('news');
   const [idx, setIdx] = useState(0);
@@ -138,7 +140,7 @@ export default function LatestUpdatesCard({ registry, archivalPhotos, isAuthoriz
     setIdx(0);
   }, [segs]);
 
-  const len = seg === 'photos' ? photos.length : seg === 'departed' ? departed.length : 0;
+  const len = seg === 'photos' ? memories.length : seg === 'departed' ? departed.length : 0;
 
   // الصور والراحلون: كل عنصر 4 ثوانٍ ثم القسم التالي
   useEffect(() => {
@@ -171,11 +173,11 @@ export default function LatestUpdatesCard({ registry, archivalPhotos, isAuthoriz
 
   const META: Record<Seg, { label: string; icon: React.ReactNode }> = {
     news: { label: 'الأخبار', icon: <Newspaper className="w-4 h-4" /> },
-    photos: { label: 'الصور', icon: <Images className="w-4 h-4" /> },
+    photos: { label: 'الذكريات', icon: <Images className="w-4 h-4" /> },
     departed: { label: 'الراحلون', icon: <Flower2 className="w-4 h-4" /> }
   };
 
-  const photo = seg === 'photos' ? photos[idx] : null;
+  const photo = seg === 'photos' ? memories[idx] : null;
   const dep = seg === 'departed' ? departed[idx] : null;
 
   return (
@@ -249,7 +251,7 @@ export default function LatestUpdatesCard({ registry, archivalPhotos, isAuthoriz
             type="button"
             onClick={() => onOpenMemories?.()}
             className="group relative block w-full h-48 sm:h-56 rounded-2xl overflow-hidden bg-slate-900 cursor-pointer"
-            aria-label={`${photo.title} — افتح قسم الصور`}
+            aria-label={`${photo.title} — افتح قسم الذكريات`}
           >
             {/* خلفية ضبابية من الصورة نفسها تملأ المربع، والصورة كاملة فوقها بلا قص */}
             <img key={`bg-${photo.id}`} src={photo.url} alt="" aria-hidden draggable={false} className="absolute inset-0 w-full h-full object-cover scale-110 blur-xl opacity-50" />
@@ -262,14 +264,15 @@ export default function LatestUpdatesCard({ registry, archivalPhotos, isAuthoriz
               className="absolute inset-0 w-full h-full object-contain"
               style={reduced ? undefined : { animation: 'luFade .6s ease-out' }}
             />
+            {photo.video && <CirclePlay aria-hidden className="absolute inset-0 m-auto w-12 h-12 rounded-full bg-black/50 text-amber-300" />}
             <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 via-black/30 to-transparent p-3 pt-10 text-right">
               <span className="block text-white text-sm font-bold font-['Alexandria'] truncate">{photo.title}</span>
               <span className="text-amber-200 text-[11px] font-bold flex items-center gap-1">
-                الصور والذكريات <ChevronLeft className="w-3.5 h-3.5" />
+                ذكريات العائلة <ChevronLeft className="w-3.5 h-3.5" />
               </span>
             </span>
           </button>
-          <Dots n={photos.length} i={idx} onPick={(i) => { pauseByTouch(); setIdx(i); }} label="الصورة" />
+          <Dots n={memories.length} i={idx} onPick={(i) => { pauseByTouch(); setIdx(i); }} label="الذكرى" />
         </div>
       )}
 
