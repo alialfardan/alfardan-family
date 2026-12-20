@@ -8,6 +8,8 @@ export interface AdminRoleState {
   role: AdminRole;
   uid: string | null;
   name: string | null;
+  /** مشرف بصلاحية كاملة في الشجرة: إضافاته وتعديلاته وحذفه تُنشر مباشرة (قرار المالك 20 ديسمبر 2026) */
+  treeFull?: boolean;
 }
 
 let current: AdminRoleState = { role: null, uid: null, name: null };
@@ -31,6 +33,11 @@ export function setAdminRole(next: AdminRoleState): void {
 /** هل الداخل مشرف تُرسل تعديلاته للمراجعة بدل نشرها؟ */
 export function isModeratorMode(): boolean {
   return current.role === 'moderator';
+}
+
+/** هل الداخل مشرف بصلاحية كاملة في الشجرة (يكتب الأسماء مباشرة بلا مراجعة)؟ */
+export function isTreeFullEditor(): boolean {
+  return current.role === 'moderator' && current.treeFull === true;
 }
 
 export function onAdminRoleChange(fn: (s: AdminRoleState) => void): () => void {

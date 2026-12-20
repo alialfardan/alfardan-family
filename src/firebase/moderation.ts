@@ -81,6 +81,8 @@ export interface ModeratorRole {
   createdAt?: number;
   /** مفتاح المشرف في الشجرة (لصورته في الترحيب وقائمة المشرفين) */
   personKey?: string;
+  /** صلاحية كاملة في الشجرة: يعدّل ويضيف ويحذف الأسماء مباشرة بلا مراجعة */
+  treeFull?: boolean;
 }
 
 // ===== المرفقات: صورة يرفعها المشرف تنتظر الحفظ التالي لتُرسل معه في الطلب نفسه =====
@@ -354,7 +356,7 @@ export async function withdrawChange(change: PendingChange): Promise<void> {
 
 // ===== الأدوار =====
 /** دور الداخل: مشرف إن وُجد له مستند فعّال في admin_roles، وإلا فهو المالك. */
-export async function loadRoleFor(uid: string): Promise<{ role: 'owner' | 'moderator'; name: string | null; personKey?: string | null }> {
+export async function loadRoleFor(uid: string): Promise<{ role: 'owner' | 'moderator'; name: string | null; personKey?: string | null; treeFull?: boolean }> {
   try {
     const snap = await getDoc(doc(ROLES_COL, uid));
     if (snap.exists()) {
@@ -362,13 +364,18 @@ export async function loadRoleFor(uid: string): Promise<{ role: 'owner' | 'moder
       if (d.role === 'moderator') {
         return d.active === false
           ? { role: 'moderator', name: null }
-          : { role: 'moderator', name: d.name || 'مشرف', personKey: typeof d.personKey === 'string' ? d.personKey : null };
+          : { role: 'moderator', name: d.name || 'مشرف', personKey: typeof d.personKey === 'string' ? d.personKey : null, treeFull: d.treeFull === true };
       }
     }
   } catch {
     /* المالك يقرأ، وغير ذلك يُعامل كمالك والقواعد تحمي */
   }
   return { role: 'owner', name: null };
+}
+
+/** المالك: منح المشرف صلاحية كاملة في الشجرة أو سحبها */
+export async function setModeratorTreeFull(uid: string, on: boolean): Promise<void> {
+  await setDoc(doc(ROLES_COL, uid), { treeFull: on }, { merge: true });
 }
 
 export function subscribeModerators(cb: (list: ModeratorRole[]) => void, onError?: (e: any) => void): () => void {
