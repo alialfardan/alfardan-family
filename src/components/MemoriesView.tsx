@@ -8,18 +8,23 @@ import React, { useEffect, useMemo, useState } from 'react';
 import PhotoWatermark from './PhotoWatermark';
 import { PageHeader, BackButton } from '../design-system';
 import { usePinchZoom } from '../hooks/usePinchZoom';
-import { Images, Plus, X, Pencil, Trash2, MapPin, CalendarDays, Users, ChevronRight, ChevronLeft } from 'lucide-react';
+import { CirclePlay, Search, Lock, Images, Plus, X, Pencil, Trash2, MapPin, CalendarDays, Users, ChevronRight, ChevronLeft } from 'lucide-react';
 import type { ArchivalPhoto, FamilyTreeProcessed } from '../types/family';
-import { isMemoryPhoto } from '../utils/memories';
+import { isMemoryPhoto, videoThumbnail } from '../utils/memories';
 
 
-const FILTERS: Array<{ key: 'all' | 'events' | 'portraits'; label: string }> = [
-  { key: 'all', label: 'الكل' },
-  { key: 'events', label: 'المناسبات والتجمعات' },
-  { key: 'portraits', label: 'صور تذكارية' }
-];
+import { FamilyVideosView, VIDEO_CATEGORIES, normalizeArabicSearch, type GalleryActions, type FamilyVideosViewProps } from './FamilyVideosView';
+
+const tabs = [['all', 'الكل'], ['photos', 'الصور'], ['videos', 'المرئيات']] as const;
 
 interface Props {
+  origin: 'home' | 'heritage';
+  videos: FamilyVideosViewProps['videos'];
+  isFamilyMember: boolean;
+  onSaveVideo: FamilyVideosViewProps['onSave'];
+  onDeleteVideo: FamilyVideosViewProps['onDelete'];
+  onShowToast: FamilyVideosViewProps['onShowToast'];
+  onOpenAuthModal: () => void;
   photos: ArchivalPhoto[];
   registry: FamilyTreeProcessed;
   isAuthorized: boolean;
@@ -31,7 +36,26 @@ interface Props {
   onSelectPerson: (key: string) => void;
 }
 
-export const MemoriesView: React.FC<Props> = ({
+export const MemoriesView: React.FC<Props> = (props) => (
+  <FamilyVideosView
+    videos={props.videos}
+    isAuthorized={props.isAuthorized}
+    isFamilyMember={props.isFamilyMember}
+    onSave={props.onSaveVideo}
+    onDelete={props.onDeleteVideo}
+    onShowToast={props.onShowToast}
+    onOpenAuthModal={props.onOpenAuthModal}
+    registry={props.registry}
+    isPrivacyRestricted={props.isPrivacyRestricted}
+    onSelectPerson={props.onSelectPerson}
+    onBack={props.onBack}
+    renderGallery={(actions) => <Gallery {...props} actions={actions} />}
+  />
+);
+
+const Gallery: React.FC<Props & { actions: GalleryActions }> = ({
+  actions,
+  origin,
   photos,
   registry,
   isAuthorized,
@@ -42,14 +66,33 @@ export const MemoriesView: React.FC<Props> = ({
   onDelete,
   onSelectPerson
 }) => {
-  const [filter, setFilter] = useState<'all' | 'events' | 'portraits'>('all');
-  const [openIndex, setOpenIndex] = useState<number | null>(null);
+  const people = (p: ArchivalPhoto) =>
+    (p.taggedPersonKeys || [])
+      .map((k) => registry.people.get(k))
+      .filter((x): x is NonNullable<typeof x> => !!x && !(isPrivacyRestricted && x.gender === 'f'));
 
+  const [tab, setTab] = useState<typeof tabs[number][0]>('all');
+  const [category, setCategory] = useState('');
+  const [query, setQuery] = useState('');
+  const [openIndex, setOpenIndex] = useState<number | null>(null);
+  const search = normalizeArabicSearch(query.trim());
+  const matches = (fields: unknown[]) => normalizeArabicSearch(fields.join(' ')).includes(search);
   const memories = useMemo(
     () => photos.filter(isMemoryPhoto).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)),
     [photos]
   );
-  const shown = useMemo(() => (filter === 'all' ? memories : memories.filter((p) => p.category === filter)), [memories, filter]);
+  const shown = tab === 'videos' ? [] : memories.filter(p =>
+    (!category || p.category === category) &&
+    (!search || matches([p.title, p.era, p.location, p.notes, ...people(p).map(x => x.name)]))
+  );
+  const clips = tab === 'photos' ? [] : actions.videos.filter(v =>
+    (!category || (v.category || 'مناسبات') === category) &&
+    (!search || matches([v.title, v.year, v.description, ...actions.linkedPeople(v).map(x => x.name)]))
+  );
+  const items = [
+    ...shown.map((photo, index) => ({ photo, index, time: photo.createdAt || 0 })),
+    ...clips.map(video => ({ video, time: video.createdAt || 0 }))
+  ].sort((a, b) => b.time - a.time);
   const open = openIndex !== null ? shown[openIndex] : null;
   const zoom = usePinchZoom({
     resetKey: openIndex,
@@ -68,76 +111,73 @@ export const MemoriesView: React.FC<Props> = ({
     return () => window.removeEventListener('keydown', onKey);
   }, [openIndex, shown.length]);
 
-  const people = (p: ArchivalPhoto) =>
-    (p.taggedPersonKeys || [])
-      .map((k) => registry.people.get(k))
-      .filter((x): x is NonNullable<typeof x> => !!x && !(isPrivacyRestricted && x.gender === 'f'));
-
   return (
-    <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-5 font-['Readex_Pro',sans-serif]">
+    <div className="max-w-5xl mx-auto space-y-4">
       <div className="sticky top-2 z-30 pointer-events-none">
-        <BackButton label="الرجوع إلى أعلام العائلة" onClick={onBack} />
+        <BackButton label={origin === 'home' ? 'الرجوع إلى الرئيسية' : 'الرجوع إلى أعلام العائلة'} onClick={onBack} />
       </div>
-
-      <PageHeader
-        icon={Images}
-        title="الصور والذكريات"
-        subtitle="لحظات العائلة ومناسباتها وصورها التذكارية عبر الأجيال"
-      />
-
-      <div className="flex flex-wrap items-center gap-2">
-        {FILTERS.map((f) => {
-          const n = f.key === 'all' ? memories.length : memories.filter((p) => p.category === f.key).length;
+      <PageHeader icon={Images} title="ذكريات العائلة" subtitle="صور ومقابلات ومناسبات تجمع أجيال العائلة" />
+      <div className="flex gap-2 flex-wrap">
+        <label className="flex flex-1 min-w-[160px] items-center gap-2 px-3 rounded-2xl bg-white border border-slate-200 text-slate-700 focus-within:ring-2 ring-emerald-600">
+          <Search size={17} />
+          <input type="search" aria-label="بحث في الذكريات" placeholder="ابحث بالاسم أو العنوان أو السنة" value={query}
+            onChange={e => setQuery(e.target.value)} className="min-w-0 w-full min-h-[44px] text-xs sm:text-sm bg-transparent outline-none" />
+        </label>
+        <select aria-label="تصفية حسب التصنيف" value={category} onChange={e => setCategory(e.target.value)}
+          className="min-h-[44px] px-2 rounded-2xl border border-slate-200 bg-white text-slate-700 text-xs font-bold">
+          <option value="">كل التصنيفات</option>
+          {tab !== 'videos' && <optgroup label="الصور">
+            <option value="events">المناسبات والتجمعات</option>
+            <option value="portraits">صور تذكارية</option>
+          </optgroup>}
+          {tab !== 'photos' && <optgroup label="المرئيات">
+            {VIDEO_CATEGORIES.map(c => <option key={c}>{c}</option>)}
+          </optgroup>}
+        </select>
+      </div>
+      <div className="grid grid-cols-3 gap-1 p-1 rounded-2xl bg-white border border-slate-200">
+        {tabs.map(([key, label]) => (
+          <button key={key} type="button" aria-pressed={tab === key} onClick={() => { setTab(key); setCategory(''); }}
+            className={`min-h-[44px] rounded-xl text-xs sm:text-sm font-bold cursor-pointer ${tab === key ? 'bg-emerald-800 text-white' : 'text-slate-700 hover:bg-emerald-50'}`}>
+            {label}
+          </button>
+        ))}
+      </div>
+      {isAuthorized && <div className="flex gap-2">
+        {tab !== 'videos' && <button onClick={() => onAdd(category === 'portraits' ? 'portraits' : 'events')}
+          className="min-h-[44px] flex items-center gap-1 px-3 rounded-2xl text-xs font-bold bg-emerald-800 text-white"><Plus size={16}/>إضافة صورة</button>}
+        {tab !== 'photos' && <button onClick={actions.add}
+          className="min-h-[44px] flex items-center gap-1 px-3 rounded-2xl text-xs font-bold bg-emerald-800 text-white"><Plus size={16}/>إضافة مرئية</button>}
+      </div>}
+      {!items.length && <p role="status" className="p-8 text-center text-slate-500 text-sm">
+        {search || category ? 'لا توجد نتائج مطابقة' : 'لا توجد ذكريات في هذا القسم بعد'}
+      </p>}
+      <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+        {items.map(item => {
+          const video = 'video' in item ? item.video : null;
+          const media = 'photo' in item ? item.photo : item.video;
           return (
-            <button
-              key={f.key}
-              type="button"
-              onClick={() => setFilter(f.key)}
-              className={`min-h-[44px] px-3.5 rounded-2xl text-xs sm:text-sm font-bold border cursor-pointer transition-colors ${
-                filter === f.key ? 'bg-emerald-800 text-white border-emerald-800' : 'bg-white text-slate-700 border-slate-200 hover:bg-emerald-50'
-              }`}
-            >
-              {f.label} <span className="opacity-70">({n})</span>
-            </button>
+            <article key={(video ? 'v' : 'p') + media.id} className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden hover:shadow-md">
+              <button type="button" onClick={() => 'video' in item ? actions.play(item.video) : setOpenIndex(item.index)}
+                aria-label={(video ? 'تشغيل ' : 'عرض ') + media.title} className="block w-full text-right cursor-pointer">
+                <div className="relative aspect-[4/3] bg-slate-100">
+                  <img src={'video' in item ? videoThumbnail(item.video) : item.photo.url} alt="" loading="lazy" className="w-full h-full object-cover" />
+                  {video && <CirclePlay aria-hidden className="absolute inset-0 m-auto w-11 h-11 rounded-full text-amber-300 bg-black/60" />}
+                  {video?.visibility === 'family' && <span className="absolute top-2 right-2 rounded-full bg-black/70 text-white p-1.5"><Lock size={14} aria-label="للعائلة"/></span>}
+                </div>
+                <div className="p-2.5">
+                  <p className="text-xs sm:text-sm font-bold text-slate-900 line-clamp-2">{media.title}</p>
+                  <p className="text-[11px] text-slate-500 mt-1 truncate">{'video' in item ? item.video.year : item.photo.era}</p>
+                </div>
+              </button>
+              {video && isAuthorized && <div className="flex justify-end">
+                <button aria-label="تعديل المرئية" className="p-3.5 text-emerald-800" onClick={e => actions.edit(video, e)}><Pencil size={16}/></button>
+                <button aria-label="حذف المرئية" className="p-3.5 text-red-600" onClick={e => actions.remove(video, e)}><Trash2 size={16}/></button>
+              </div>}
+            </article>
           );
         })}
-        {isAuthorized && (
-          <button
-            type="button"
-            onClick={() => onAdd(filter === 'portraits' ? 'portraits' : 'events')}
-            className="min-h-[44px] mr-auto flex items-center gap-1.5 px-4 rounded-2xl bg-amber-500 hover:bg-amber-600 text-white text-sm font-bold cursor-pointer shadow-sm"
-          >
-            <Plus className="w-4 h-4" />
-            إضافة صورة
-          </button>
-        )}
       </div>
-
-      {shown.length === 0 ? (
-        <div className="bg-white rounded-3xl border border-slate-200 shadow-sm p-10 text-center text-slate-500 text-sm flex flex-col items-center gap-3">
-          <Images className="w-8 h-8 text-slate-400" />
-          لا توجد صور بعد في هذا القسم
-        </div>
-      ) : (
-        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-          {shown.map((p, i) => (
-            <button
-              key={p.id}
-              type="button"
-              onClick={() => setOpenIndex(i)}
-              className="group text-right bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden cursor-pointer hover:shadow-md transition-shadow"
-            >
-              <div className="aspect-square bg-slate-100 overflow-hidden">
-                <img src={p.url} alt={p.title} loading="lazy" className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
-              </div>
-              <div className="p-2.5">
-                <p className="text-xs sm:text-sm font-bold text-slate-900 line-clamp-2 leading-snug">{p.title}</p>
-                {p.era && <p className="text-[11px] text-slate-500 mt-0.5 truncate">{p.era}</p>}
-              </div>
-            </button>
-          ))}
-        </div>
-      )}
 
       {open && createPortal(
         <div className="hds-overlay fixed inset-0 sa-x z-[100000] bg-slate-950 flex flex-col" dir="rtl" onClick={() => setOpenIndex(null)}>

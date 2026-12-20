@@ -21,7 +21,19 @@ import { FamilyVideo, FamilyTreeProcessed, ProcessedPerson } from '../types/fami
 import { extractYouTubeId, VIDEO_PEOPLE_MAX } from '../firebase/videosService';
 import { searchFamilyMembers, getQuadLineageName } from '../data/treeManager';
 
+import { canShowVideo } from '../utils/memories';
+
+export interface GalleryActions {
+  videos: FamilyVideo[];
+  play: (video: FamilyVideo) => void;
+  add: () => void;
+  edit: (video: FamilyVideo, e: React.MouseEvent) => void;
+  remove: (video: FamilyVideo, e: React.MouseEvent) => void;
+  linkedPeople: (video: FamilyVideo) => {key: string; name: string}[];
+}
+
 export interface FamilyVideosViewProps {
+  renderGallery?: (actions: GalleryActions) => React.ReactNode;
   videos: FamilyVideo[];
   isAuthorized: boolean;
   isFamilyMember: boolean;
@@ -37,11 +49,11 @@ export interface FamilyVideosViewProps {
   onSelectPerson?: (personKey: string) => void;
 }
 
-const VIDEO_CATEGORIES = ['مناسبات', 'لقاءات', 'وثائقي', 'تراث', 'أخرى'] as const;
+export const VIDEO_CATEGORIES = ['مناسبات', 'لقاءات', 'وثائقي', 'تراث', 'أخرى'] as const;
 const FILTER_CATEGORIES = ['الكل', ...VIDEO_CATEGORIES] as const;
 const YOUTUBE_ID_REGEX = /^[A-Za-z0-9_-]{11}$/;
 
-function normalizeArabicSearch(text: string): string {
+export function normalizeArabicSearch(text: string): string {
   return String(text || '')
     .replace(/[\u064B-\u065F\u0670\u0640]/g, '')
     .replace(/[أإآٱ]/g, 'ا')
@@ -51,7 +63,7 @@ function normalizeArabicSearch(text: string): string {
 }
 
 export const FamilyVideosView: React.FC<FamilyVideosViewProps> = ({
-  videos,
+  videos, renderGallery,
   isAuthorized,
   isFamilyMember,
   onSave,
@@ -67,7 +79,7 @@ export const FamilyVideosView: React.FC<FamilyVideosViewProps> = ({
   const [selectedCategory, setSelectedCategory] = useState<string>('الكل');
 
   // Player modal state
-  const [activeVideo, setActiveVideo] = useState<FamilyVideo | null>(null);
+  const [selectedVideo, setActiveVideo] = useState<FamilyVideo | null>(null);
 
   // Add/Edit modal state (Admin)
   const [isFormModalOpen, setIsFormModalOpen] = useState<boolean>(false);
@@ -121,6 +133,8 @@ export const FamilyVideosView: React.FC<FamilyVideosViewProps> = ({
     onSelectPerson?.(key);
   };
 
+  const activeVideo = videos.find(v => v.id === selectedVideo?.id && canShowVideo(v, isFamilyMember || isAuthorized)) ?? null;
+
   // Close player modal on Escape
   useEffect(() => {
     if (!activeVideo) return;
@@ -135,13 +149,7 @@ export const FamilyVideosView: React.FC<FamilyVideosViewProps> = ({
 
   // Visible videos according to role/privacy and valid YouTube ID
   const accessibleVideos = useMemo(() => {
-    return (videos || []).filter((v) => {
-      if (!v || !YOUTUBE_ID_REGEX.test(v.youtubeId)) return false;
-      if (v.visibility === 'family' && !isFamilyMember && !isAuthorized) {
-        return false;
-      }
-      return true;
-    });
+    return (videos || []).filter(v => canShowVideo(v, isFamilyMember || isAuthorized));
   }, [videos, isFamilyMember, isAuthorized]);
 
   // Filtered videos by search query and category
@@ -260,6 +268,10 @@ export const FamilyVideosView: React.FC<FamilyVideosViewProps> = ({
       dir="rtl"
       className="max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6 font-['Readex_Pro',sans-serif] overflow-x-clip"
     >
+      {renderGallery ? renderGallery({
+        videos: accessibleVideos, play: setActiveVideo, add: handleOpenAddModal,
+        edit: handleOpenEditModal, remove: handleDeleteClick, linkedPeople: linkedPeopleOf
+      }) : <>
       {/* 1) زر الرجوع */}
       <div className="sticky top-2 z-30 pointer-events-none">
         <BackButton label="الرجوع إلى أعلام العائلة" onClick={onBack} />
@@ -485,6 +497,8 @@ export const FamilyVideosView: React.FC<FamilyVideosViewProps> = ({
           })}
         </div>
       )}
+
+      </>}
 
       {/* 5) نافذة المشغّل (Modal) */}
       {activeVideo && validActiveYoutubeId && createPortal(

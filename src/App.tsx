@@ -619,12 +619,13 @@ export default function App() {
   const [currentTab, setCurrentTab] = useState<ActiveTab>('home');
   const [explorerPersonKey, setExplorerPersonKey] = useState<string>('home');
 
+  const [memoriesOrigin, setMemoriesOrigin] = useState<'home' | 'heritage'>('home');
   const videosSubscribedRef = useRef(false);
   const videosUnsubRef = useRef<null | (() => void)>(null);
 
   useEffect(() => {
     if (
-      (currentTab === 'heritage' || currentTab === 'notables' || currentTab === 'videos') &&
+      (currentTab === 'home' || currentTab === 'memories' || currentTab === 'heritage' || currentTab === 'notables' || currentTab === 'videos') &&
       videosSubscribedRef.current === false
     ) {
       videosSubscribedRef.current = true;
@@ -637,6 +638,7 @@ export default function App() {
   useEffect(() => {
     return () => {
       videosUnsubRef.current?.();
+      videosSubscribedRef.current = false;
     };
   }, []);
 
@@ -3136,8 +3138,12 @@ export default function App() {
                 setGravesFocusKey(key);
                 setCurrentTab('graves');
               }}
-              onOpenMemories={() => setCurrentTab('memories')}
-              onQuickNav={(tab) => handleTabChange(tab)}
+              videos={familyVideos}
+              onOpenMemories={() => { setMemoriesOrigin('home'); setCurrentTab('memories'); }}
+              onQuickNav={(tab) => {
+                if (tab === 'memories') setMemoriesOrigin('home');
+                handleTabChange(tab);
+              }}
             />
           </div>
         )}
@@ -3338,7 +3344,10 @@ export default function App() {
               }
               memoriesCount={(familyState.archivalPhotos || []).filter(isMemoryPhoto).length}
               showEmpty={isAuthorized}
-              onNavigate={setCurrentTab}
+              onNavigate={(tab) => {
+                if (tab === 'memories') setMemoriesOrigin('heritage');
+                setCurrentTab(tab);
+              }}
             />
           </div>
         )}
@@ -3350,11 +3359,18 @@ export default function App() {
           >
             <React.Suspense fallback={null}>
               <MemoriesView
+                videos={familyVideos}
+                isFamilyMember={isFamilyMember}
+                onSaveVideo={handleSaveVideo}
+                onDeleteVideo={handleDeleteVideo}
+                onOpenAuthModal={() => setIsAuthModalOpen(true)}
+                onShowToast={showToast}
+                origin={memoriesOrigin}
                 photos={familyState.archivalPhotos || []}
                 registry={registry}
                 isAuthorized={isAuthorized}
                 isPrivacyRestricted={isPrivacyRestricted}
-                onBack={() => setCurrentTab('heritage')}
+                onBack={() => setCurrentTab(memoriesOrigin)}
                 onAdd={(cat) => setArchivalPhotoModal({ isOpen: true, photoToEdit: null, defaultCategory: cat })}
                 onEdit={(photo) => setArchivalPhotoModal({ isOpen: true, photoToEdit: photo, defaultCategory: photo.category || 'events' })}
                 onDelete={handleDeleteArchivalPhoto}
