@@ -83,6 +83,7 @@ service cloud.firestore {
     match /tree_people/{docId} {
       allow read: if true;
       allow write: if validOrders() && (isAdmin()
+        || isTreeEditor()
         || (isModerator() && resource != null
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ov', 'm', 'updatedAt', 'sv'])
             && onlyGraveChanged(request.resource.data.get('ov', null), resource.data.get('ov', null))
@@ -95,6 +96,13 @@ service cloud.firestore {
         && exists(/databases/$(database)/documents/admin_roles/$(request.auth.uid))
         && get(/databases/$(database)/documents/admin_roles/$(request.auth.uid)).data.role == 'moderator'
         && get(/databases/$(database)/documents/admin_roles/$(request.auth.uid)).data.active == true;
+    }
+
+    // مشرف بصلاحية كاملة في الشجرة (treeFull في admin_roles، يمنحها المالك فقط):
+    // يضيف ويعدّل ويحذف الأسماء في tree_people مباشرة مثل المالك (قرار المالك 20 ديسمبر 2026)
+    function isTreeEditor() {
+      return isModerator()
+        && get(/databases/$(database)/documents/admin_roles/$(request.auth.uid)).data.get('treeFull', false) == true;
     }
 
     // مذكرات ومهام المشرفين: يكتبها المالك، ويقرؤها صاحبها، ويغيّر حالتها فقط (progress و done)

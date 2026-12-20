@@ -169,7 +169,7 @@ export default function App() {
         signOut(auth).catch(() => {});
         return;
       }
-      setAdminRole({ role: r.role, uid: user.uid, name: r.name });
+      setAdminRole({ role: r.role, uid: user.uid, name: r.name, treeFull: r.treeFull === true });
       setAdminRoleState(r.role);
       // المشرف: الترحيب والمهام عند كل فتح للموقع وعند كل دخول (حتى بعد الخروج والدخول من جديد)
       // المشرف العام: مرة واحدة في كل فتح للموقع

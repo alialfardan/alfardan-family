@@ -40,7 +40,7 @@ import {
   metaSignature,
   isEmptyRecord
 } from './peopleCodec';
-import { isModeratorMode, getAdminRole, notifyModeratorDirectSave } from './role';
+import { isModeratorMode, isTreeFullEditor, getAdminRole, notifyModeratorDirectSave } from './role';
 import { splitModeratorMeta, isGraveOnlyChange, applyGraveChange } from './moderatorMetaSplit';
 import {
   submitPendingChange,
@@ -298,11 +298,22 @@ export async function syncPeopleStateToCloud(
   }
   rerunState = null;
 
-  if (isModeratorMode()) {
+  if (isModeratorMode() && !isTreeFullEditor()) {
     return submitModeratorChange(state, deleted);
   }
 
-  const { changed, metaChanged } = diffAgainstBaseline(state, deleted);
+  // مشرف بصلاحية كاملة في الشجرة: الأشخاص يُكتبون مباشرة مثل المالك،
+  // والمستند العام (الأرشيف، التواصل...) والصور المرفقة تبقى كما هي للمشرفين
+  const treeEditor = isModeratorMode();
+  const diff = treeEditor
+    ? diffAgainstBaseline(state, deleted, baseline, overlayMeta || baselineMeta)
+    : diffAgainstBaseline(state, deleted);
+  const changed = diff.changed;
+  let metaChanged = diff.metaChanged;
+  if (treeEditor && (metaChanged || hasStashedAttachments())) {
+    await submitTreeEditorExtras(metaChanged);
+    metaChanged = null;
+  }
   const total = changed.length + (metaChanged ? 1 : 0);
   if (total === 0) return;
 
@@ -337,6 +348,7 @@ export async function syncPeopleStateToCloud(
   console.info(`☁️ tree_people write: ${changed.length} people${metaChanged ? ' + meta' : ''}`);
 
   const write = batch.commit();
+  if (treeEditor) write.then(() => notifyModeratorDirectSave()).catch(() => {});
   const flight = write
     .catch((err) => {
       // فشل: نرجع الأساس حتى يُعاد الإرسال في الحفظ التالي
@@ -401,6 +413,21 @@ async function submitModeratorChange(state: FamilyState, deleted: string[]): Pro
   for (const { id, record } of changed) overlay.set(id, record);
   if (pendingMeta) overlayMeta = pendingMeta;
   await submitPendingChange({ people, meta, attachments });
+}
+
+/** المشرف بصلاحية الشجرة: المستند العام والصور المرفقة تسلك طريق المشرفين المعتاد */
+async function submitTreeEditorExtras(metaChanged: MetaRecord | null): Promise<void> {
+  const knownMeta = overlayMeta || baselineMeta;
+  let pendingMeta: MetaRecord | null = metaChanged;
+  if (metaChanged) {
+    const split = splitModeratorMeta(knownMeta, metaChanged);
+    pendingMeta = split.pending;
+    if (split.direct) await writeModeratorDirectMeta(knownMeta, split.direct);
+  }
+  if (!pendingMeta && !hasStashedAttachments()) return;
+  const attachments = takeAttachments();
+  if (pendingMeta) overlayMeta = pendingMeta;
+  await submitPendingChange({ people: [], meta: pendingMeta ? { before: baselineMeta, after: pendingMeta } : null, attachments });
 }
 
 /** المشرف: يكتب تعديلات سجل الراحلين مباشرة فوق نسخة السحابة الحالية لكل شخص. */

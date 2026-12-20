@@ -25,7 +25,7 @@ import {
 } from 'lucide-react';
 import type { FamilyTreeProcessed } from '../types/family';
 import type { PendingChange, ModeratorRole } from '../firebase/moderation';
-import { rejectChange, withdrawChange, subscribeModerators, saveModerator, loadChangeHistory } from '../firebase/moderation';
+import { rejectChange, withdrawChange, subscribeModerators, saveModerator, setModeratorTreeFull, loadChangeHistory } from '../firebase/moderation';
 import { applyPendingChange, findConflicts, getCloudRecord } from '../firebase/peopleTreeService';
 
 /** توقيع ثابت لسجل شخص (بلا وقت التحديث) لمقارنة النسخ. */
@@ -577,6 +577,17 @@ const ModeratorsAdmin: React.FC<{ onShowToast: Props['onShowToast']; mods: Moder
     }
   };
 
+  const toggleTree = async (m: ModeratorRole) => {
+    const on = !m.treeFull;
+    if (on && !window.confirm(`منح «${m.name}» صلاحية كاملة في الشجرة؟\nإضافاته وتعديلاته وحذفه للأسماء تُنشر مباشرة بلا مراجعتك.`)) return;
+    try {
+      await setModeratorTreeFull(m.uid, on);
+      onShowToast(on ? `✓ «${m.name}» يعدّل الشجرة مباشرة الآن (يسري عند دخوله التالي)` : `أُعيدت تعديلات «${m.name}» للمراجعة`, 'info');
+    } catch (e: any) {
+      onShowToast(`تعذّر التغيير: ${e?.code || e?.message}`, 'warning');
+    }
+  };
+
   return (
     <div className="space-y-3">
       <section className="bg-white rounded-3xl border border-slate-200 shadow-sm p-4 space-y-2.5">
@@ -646,6 +657,18 @@ const ModeratorsAdmin: React.FC<{ onShowToast: Props['onShowToast']; mods: Moder
               {m.active ? 'إيقاف' : 'تفعيل'}
             </button>
           </div>
+          {m.active && (
+            <button
+              type="button"
+              onClick={() => toggleTree(m)}
+              aria-pressed={!!m.treeFull}
+              className={`mt-2 w-full min-h-[44px] px-3 rounded-2xl text-xs font-bold border cursor-pointer text-right ${
+                m.treeFull ? 'border-emerald-300 bg-emerald-50 text-emerald-800' : 'border-slate-300 text-slate-700 hover:bg-slate-50'
+              }`}
+            >
+              {m.treeFull ? '✓ صلاحية كاملة في الشجرة: يضيف ويعدّل ويحذف مباشرة (اضغط للسحب)' : 'تعديلات الأسماء تمر بمراجعتك — اضغط لمنح صلاحية كاملة في الشجرة'}
+            </button>
+          )}
           {openUid === m.uid && <ModeratorTasks mod={m} onShowToast={onShowToast} />}
         </section>
       ))}
