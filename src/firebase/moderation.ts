@@ -76,7 +76,8 @@ export interface PendingChange {
 export interface ModeratorRole {
   uid: string;
   name: string;
-  role: 'moderator';
+  /** moderator: مشرف · owner: مشرف عام ثانٍ بصلاحيات المالك كاملة */
+  role: 'moderator' | 'owner';
   active: boolean;
   createdAt?: number;
   /** مفتاح المشرف في الشجرة (لصورته في الترحيب وقائمة المشرفين) */
@@ -361,6 +362,10 @@ export async function loadRoleFor(uid: string): Promise<{ role: 'owner' | 'moder
     const snap = await getDoc(doc(ROLES_COL, uid));
     if (snap.exists()) {
       const d = snap.data() as ModeratorRole;
+      if (d.role === 'owner') {
+        // مشرف عام ثانٍ: صلاحيات المالك كاملة ما دام مفعّلاً
+        return d.active === false ? { role: 'moderator', name: null } : { role: 'owner', name: d.name || null };
+      }
       if (d.role === 'moderator') {
         return d.active === false
           ? { role: 'moderator', name: null }
@@ -371,6 +376,16 @@ export async function loadRoleFor(uid: string): Promise<{ role: 'owner' | 'moder
     /* المالك يقرأ، وغير ذلك يُعامل كمالك والقواعد تحمي */
   }
   return { role: 'owner', name: null };
+}
+
+/** المالك: إيقاف المشرف أو تفعيله دون تغيير دوره */
+export async function setModeratorActive(uid: string, active: boolean): Promise<void> {
+  await setDoc(doc(ROLES_COL, uid), { active }, { merge: true });
+}
+
+/** المالك: ترقية المشرف إلى مشرف عام (صلاحيات المالك كاملة) أو إرجاعه مشرفاً */
+export async function setModeratorOwner(uid: string, on: boolean): Promise<void> {
+  await setDoc(doc(ROLES_COL, uid), { role: on ? 'owner' : 'moderator' }, { merge: true });
 }
 
 /** المالك: منح المشرف صلاحية كاملة في الشجرة أو سحبها */
@@ -385,7 +400,7 @@ export function subscribeModerators(cb: (list: ModeratorRole[]) => void, onError
       cb(
         qs.docs
           .map((d) => ({ ...(d.data() as ModeratorRole), uid: d.id }))
-          .filter((m) => m.role === 'moderator')
+          .filter((m) => m.role === 'moderator' || m.role === 'owner')
           .sort((a, b) => (a.name || '').localeCompare(b.name || '', 'ar'))
       ),
     (e) => onError?.(e)
