@@ -25,7 +25,7 @@ import {
 } from 'lucide-react';
 import type { FamilyTreeProcessed } from '../types/family';
 import type { PendingChange, ModeratorRole } from '../firebase/moderation';
-import { rejectChange, withdrawChange, subscribeModerators, saveModerator, setModeratorTreeFull, loadChangeHistory } from '../firebase/moderation';
+import { rejectChange, withdrawChange, subscribeModerators, saveModerator, setModeratorTreeFull, setModeratorActive, setModeratorOwner, loadChangeHistory } from '../firebase/moderation';
 import { applyPendingChange, findConflicts, getCloudRecord } from '../firebase/peopleTreeService';
 
 /** توقيع ثابت لسجل شخص (بلا وقت التحديث) لمقارنة النسخ. */
@@ -570,8 +570,19 @@ const ModeratorsAdmin: React.FC<{ onShowToast: Props['onShowToast']; mods: Moder
   };
   const toggle = async (m: ModeratorRole) => {
     try {
-      await saveModerator(m.uid, m.name, !m.active);
+      await setModeratorActive(m.uid, !m.active);
       onShowToast(m.active ? `أُوقف «${m.name}»` : `أُعيد تفعيل «${m.name}»`, 'info');
+    } catch (e: any) {
+      onShowToast(`تعذّر التغيير: ${e?.code || e?.message}`, 'warning');
+    }
+  };
+
+  const toggleOwner = async (m: ModeratorRole) => {
+    const on = m.role !== 'owner';
+    if (on && !window.confirm(`ترقية «${m.name}» إلى مشرف عام؟\nستكون له صلاحياتك كاملة: الشجرة والصور والوثائق والإعدادات والمراجعات وإدارة المشرفين والإعلانات.`)) return;
+    try {
+      await setModeratorOwner(m.uid, on);
+      onShowToast(on ? `✓ «${m.name}» مشرف عام الآن (يسري عند دخوله التالي)` : `أُعيد «${m.name}» مشرفاً`, 'info');
     } catch (e: any) {
       onShowToast(`تعذّر التغيير: ${e?.code || e?.message}`, 'warning');
     }
@@ -658,6 +669,18 @@ const ModeratorsAdmin: React.FC<{ onShowToast: Props['onShowToast']; mods: Moder
             </button>
           </div>
           {m.active && (
+            <button
+              type="button"
+              onClick={() => toggleOwner(m)}
+              aria-pressed={m.role === 'owner'}
+              className={`mt-2 w-full min-h-[44px] px-3 rounded-2xl text-xs font-bold border cursor-pointer text-right ${
+                m.role === 'owner' ? 'border-amber-300 bg-amber-50 text-amber-900' : 'border-slate-300 text-slate-700 hover:bg-slate-50'
+              }`}
+            >
+              {m.role === 'owner' ? '✓ مشرف عام: صلاحيات كاملة مثلك (اضغط لإرجاعه مشرفاً)' : 'اضغط لترقيته إلى مشرف عام بصلاحيات كاملة'}
+            </button>
+          )}
+          {m.active && m.role !== 'owner' && (
             <button
               type="button"
               onClick={() => toggleTree(m)}

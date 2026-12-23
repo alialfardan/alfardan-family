@@ -2,9 +2,18 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
+    // المشرف العام: المالك الثابت هنا (لا يُزال)، أو مشرف عام ثانٍ يمنحه المالك من «المشرفون»
     function isAdmin() {
       return request.auth != null
-        && request.auth.uid in ['4uU1cbuiMVeCNe7RvHM3vl08IR13'];
+        && (request.auth.uid in ['4uU1cbuiMVeCNe7RvHM3vl08IR13'] || isCoOwner());
+    }
+    // مشرف عام ثانٍ: role 'owner' و active في admin_roles/{uid} (قرار المالك 23 ديسمبر 2026)
+    // الهوية المجهولة (زوار الختمة) لا تُفحص أصلاً حتى لا تُستهلك قراءة إضافية
+    function isCoOwner() {
+      return request.auth.token.firebase.sign_in_provider != 'anonymous'
+        && exists(/databases/$(database)/documents/admin_roles/$(request.auth.uid))
+        && get(/databases/$(database)/documents/admin_roles/$(request.auth.uid)).data.role == 'owner'
+        && get(/databases/$(database)/documents/admin_roles/$(request.auth.uid)).data.get('active', false) == true;
     }
 
     // «أعلام العائلة»: الأعلام ومرئيات العائلة وصور «الصور والذكريات» ينشرها المشرفون مباشرة

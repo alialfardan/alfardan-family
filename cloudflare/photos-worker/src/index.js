@@ -82,7 +82,10 @@ async function isAllowedUploader(uid, token, env) {
   const r = await fetch(`${base}/admin_roles/${encodeURIComponent(uid)}`, { headers: { Authorization: `Bearer ${token}` } });
   if (!r.ok) return null;
   const f = (await r.json()).fields || {};
-  return f.role?.stringValue === 'moderator' && f.active?.booleanValue === true ? 'moderator' : null;
+  if (f.active?.booleanValue !== true) return null;
+  // مشرف عام ثانٍ يمنحه المالك (admin_roles role = owner)
+  if (f.role?.stringValue === 'owner') return 'owner';
+  return f.role?.stringValue === 'moderator' ? 'moderator' : null;
 }
 
 async function sha256Hex(buf) {
@@ -145,8 +148,7 @@ async function handlePush(req, env, c) {
   } catch {
     return json({ ok: false, message: 'bad-token' }, 401, c.headers);
   }
-  const owners = String(env.OWNER_UIDS || '').split(',').map((x) => x.trim()).filter(Boolean);
-  if (!owners.includes(uid)) return json({ ok: false, message: 'not-owner' }, 403, c.headers);
+  if ((await isAllowedUploader(uid, token, env)) !== 'owner') return json({ ok: false, message: 'not-owner' }, 403, c.headers);
 
   const now = Date.now();
   while (pushLog.length && now - pushLog[0] > 3600_000) pushLog.shift();
