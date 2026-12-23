@@ -1,5 +1,5 @@
 import React from 'react';
-import { BookOpen, BarChart3, Flower2 } from 'lucide-react';
+import { BookOpen, BarChart3, Flower2, Box } from 'lucide-react';
 import { PageHeader, NavCard } from '../design-system';
 import { FamilyTreeProcessed, ActiveTab } from '../types/family';
 
@@ -12,6 +12,7 @@ export const FamilyRecordHubView: React.FC<FamilyRecordHubViewProps> = ({ regist
   const cards = [
     { id: 'directory', icon: BookOpen, title: 'الدليل الشامل', description: `${registry.stats.totalCount} فرداً مع البحث والفلترة`, tab: 'directory' as ActiveTab },
     { id: 'about', icon: BarChart3, title: 'الإحصاءات', description: 'أرقام ورسوم بيانية عن أجيال العائلة وفروعها', tab: 'about' as ActiveTab },
+    { id: 'fardan3d', icon: Box, title: 'الفردان 3D', description: 'رحلة بين الأغصان من الجد الأكبر إلى ورقة كل فرد', tab: 'fardan3d' as ActiveTab },
     { id: 'graves', icon: Flower2, title: 'سجل الراحلين', description: 'أماكن قبورهم وتواريخ وفاتهم', tab: 'graves' as ActiveTab }
   ];
 

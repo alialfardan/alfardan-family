@@ -384,7 +384,7 @@ export const Navbar: React.FC<NavbarProps> = ({
         <button
           onClick={() => onTabChange('record')}
           className={`w-full min-h-[48px] flex flex-col items-center justify-center py-1 sm:py-1.5 px-1 rounded-2xl transition-all ${
-            currentTab === 'record' || currentTab === 'directory' || currentTab === 'about' || currentTab === 'graves'
+            currentTab === 'record' || currentTab === 'fardan3d' || currentTab === 'directory' || currentTab === 'about' || currentTab === 'graves'
               ? 'text-emerald-800 font-bold'
               : 'text-slate-500 hover:text-slate-800 hover:bg-slate-100/60'
           }`}
@@ -392,7 +392,7 @@ export const Navbar: React.FC<NavbarProps> = ({
         >
           <div
             className={`p-1.5 rounded-2xl transition-all ${
-              currentTab === 'record' || currentTab === 'directory' || currentTab === 'about' || currentTab === 'graves'
+              currentTab === 'record' || currentTab === 'fardan3d' || currentTab === 'directory' || currentTab === 'about' || currentTab === 'graves'
                 ? 'bg-emerald-800 text-white shadow-md scale-105'
                 : 'text-slate-600'
             }`}

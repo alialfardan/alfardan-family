@@ -1,0 +1,20 @@
+.fd-journey { color:var(--hds-text); }
+.fd-layout { display:grid; grid-template-columns:minmax(0,1fr) minmax(250px,28%); gap:1rem; }
+.fd-stage { position:relative; isolation:isolate; overflow:hidden; border:1px solid var(--hds-gold); border-radius:var(--hds-radius-card, 20px); height:clamp(340px,56dvh,680px); background:var(--hds-emerald-to); }
+.fd-stage canvas { width:100%; height:100%; touch-action:none; cursor:grab; }
+.fd-stage canvas:active { cursor:grabbing; }
+.fd-stage [hidden] { display:none!important; }
+.fd-stage .fd-tag { position:absolute; left:-200px; top:0; translate:-50% -50%; max-width:102px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; padding-inline:.55rem; }
+.fd-arrival { display:flex; position:absolute; bottom:10px; inset-inline:10px; align-items:center; justify-content:center; gap:.6rem; padding:.45rem; background:var(--hds-surface); border:1px solid var(--hds-gold); border-radius:18px; }
+.fd-arrival strong { overflow-wrap:anywhere; }
+.fd-arrival button { flex-shrink:0; }
+.fd-tools { display:flex; align-items:center; flex-wrap:wrap; gap:.45rem; margin:.6rem 0; justify-content:center; }
+.fd-results { max-height:55dvh; overflow:auto; padding:.3rem; display:grid; gap:.5rem; }
+.fd-results .fd-person { height:auto; white-space:normal; text-align:start; justify-content:flex-start; padding:.75rem; overflow-wrap:anywhere; }
+.fd-warning { color:var(--hds-icon-on-emerald); padding:2rem; text-align:center; }
+.fd-stage:has(.fd-warning) { height:auto; }
+@media(max-width:850px){
+  .fd-layout { grid-template-columns:minmax(0,1fr); gap:.65rem; }
+  .fd-stage { height:clamp(320px,46dvh,490px); }
+  .fd-results { max-height:38dvh; }
+}
