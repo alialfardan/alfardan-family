@@ -66,9 +66,9 @@ export default function FardanJourney({registry,restricted,back,openPerson}:Sect
     }
   }
   function dismiss(){dialog.current?.close();if(wasPlaying.current)scene.current?.pause(false);wasPlaying.current=false}
-  function portrait(k:string){
+  function portrait(k:string,load=false){
     const p=people.get(k);
-    return p?<SitePortrait key={k} src={p.photo} name={p.name}/>:null
+    return p?<SitePortrait key={k} src={p.photo} name={p.name} load={load}/>:null
   }
   function tour(route:Trip,instant=false){
     if(route.keys.length<2)return;
@@ -185,7 +185,7 @@ export default function FardanJourney({registry,restricted,back,openPerson}:Sect
           <dialog className="routes hds-overlay" ref={dialog} onCancel={e=>{e.preventDefault();dismiss()}} onClick={e=>{if(e.target===dialog.current)dismiss()}}>
             <div className="route-sheet">
               <div className="route-title"><b>رحلات العائلة</b><button aria-label="إغلاق" onClick={dismiss}>×</button></div>
-              {origin&&page!=='pick'&&<button className="chosen" onClick={()=>{returnTab.current=page;tab('pick');showMore(40);find('')}}>{portrait(base)}<strong>{personName(base)}</strong><small>تغيير</small></button>}
+              {origin&&page!=='pick'&&<button className="chosen" onClick={()=>{returnTab.current=page;tab('pick');showMore(40);find('')}}>{portrait(base,true)}<strong>{personName(base)}</strong><small>تغيير</small></button>}
               {page==='menu'&&origin&&<div className="route-choices">
                 <button onClick={()=>start(base)}><b>أجدادي</b><small>من الجذع حتى ورقتي</small></button>
                 {FEATURES.descendantsJourney&&<button onClick={()=>tab('family')}><b>ذريتي</b><small>الأبناء والأحفاد</small></button>}
@@ -202,7 +202,7 @@ export default function FardanJourney({registry,restricted,back,openPerson}:Sect
                 <div className="matches">{!candidates.length&&<p>لا توجد نتيجة مطابقة.</p>}{candidates.slice(0,more).map(p=><button key={p.key} onClick={()=>{if(page==='pick')choose(p.key,returnTab.current,p.key===other?'':other);else second(p.key)}}>{portrait(p.key)}<span>{nasab(lineage(people,p.key).reverse())}</span></button>)}
                 {candidates.length>more&&<button className="again" onClick={()=>showMore(n=>n+40)}>عرض المزيد</button>}</div></>}
               {page==='pair'&&other&&<>
-                <button className="chosen" onClick={()=>{second('');find('')}}>{portrait(other)}<strong>{personName(other)}</strong><small>تغيير</small></button>
+                <button className="chosen" onClick={()=>{second('');find('')}}>{portrait(other,true)}<strong>{personName(other)}</strong><small>تغيير</small></button>
                 <button className="swap-route" onClick={()=>choose(other,'pair',base)}>⇄ عكس اتجاه الرحلة</button>
                 {relationPlan?<>{result(relationPlan)}<button className="launch" onClick={()=>tour(relationPlan)}>ابدأ رحلة القرابة</button></>:<p>لا يظهر مسار مشترك في هذه النسخة.</p>}
               </>}
@@ -215,7 +215,7 @@ export default function FardanJourney({registry,restricted,back,openPerson}:Sect
           {FEATURES.openingShot&&person&&!arrived&&!failed&&!current&&<button className="skip-intro" onClick={()=>scene.current?.skipOpening()}>تخطّي المقدمة</button>}
           {visitor&&person&&!arrived&&<div key={visitor.key} className={'kin-pass'+(sibling?' kin-side':'')} role="status">
             <small>{relation}</small>
-            {visitor.photo&&portrait(visitor.key)}
+            {visitor.photo&&portrait(visitor.key,true)}
             <b>{visitor.name}</b>
             {sibling&&<span>{(brotherKeys.indexOf(visitor.key)+1).toLocaleString('ar-BH')} من {brotherKeys.length.toLocaleString('ar-BH')}</span>}
           </div>}
@@ -257,7 +257,7 @@ export default function FardanJourney({registry,restricted,back,openPerson}:Sect
             onClick={()=>{if(!person||arrived)choose(k)}}>{people.get(k)?.name}</Button>)}
           {person&&!failed&&<div className="unfold" aria-hidden={!arrived}>
             <button type="button" className="seal" disabled={!arrived} aria-label={'رحلات '+person.name} onClick={()=>choose(person.key)}>
-              <span className="rim">{portrait(person.key)}</span>
+              <span className="rim">{portrait(person.key,true)}</span>
               <svg viewBox="-100 -100 200 200" aria-hidden="true">
                 {[-1,1].map(side=><g key={side} transform={'scale('+side+' 1)'} stroke="var(--hds-icon-on-emerald)" fill="var(--hds-gold)" strokeWidth=".7">
                 <path d="M0 89 Q83 80 86 0" fill="none"/>
