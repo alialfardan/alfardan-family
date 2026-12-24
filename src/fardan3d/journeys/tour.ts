@@ -80,7 +80,7 @@ export function createTour(ctx:SceneContext,markers:Markers,events:SceneEvents) 
     const obj=new T.Object3D();
     for(let n=0;n<lamps.count;n++){
       obj.position.copy(points.get(S.chain[firstStops[n]])!);obj.quaternion.copy(q);obj.rotateZ(n%2?.6:-.6);
-      obj.scale.setScalar(1+.13*Math.sin(S.elapsed*3+n));obj.updateMatrix();lamps.setMatrixAt(n,obj.matrix)
+      obj.scale.setScalar(ctx.features.familyRoses&&people.get(S.chain[firstStops[n]])?.gender==='f'?0:1+.13*Math.sin(S.elapsed*3+n));obj.updateMatrix();lamps.setMatrixAt(n,obj.matrix)
     }
     lamps.instanceMatrix.needsUpdate=true;
     ctx.visit(newNode[i]&&i!==last&&f<.36?k:'');

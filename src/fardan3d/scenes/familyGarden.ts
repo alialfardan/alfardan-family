@@ -1,6 +1,7 @@
 import * as T from 'three';
 import { FEATURES, type Features } from '../config/features';
-import { GARDEN_TURN, createRng } from '../core/math';
+import { createRoses } from '../tree/roses';
+import { GARDEN_TURN, createRng, smooth } from '../core/math';
 import { createStage } from '../core/stage';
 import { createViewer } from '../camera/viewer';
 import { createCrest } from '../environment/crest';
@@ -51,11 +52,12 @@ export function createFamilyGarden(canvas:HTMLCanvasElement,people:Family,root:s
     uniforms:{wind:{value:0},breeze:{value:1},occlusion:{value:0},focusRange:{value:0}},
     opening:features.openingShot?5.6:0,
     noReflect:[],visit,
-    clearRoute(){S.trip=null;tour.hide();visit('');S.lastKey=''}
+    clearRoute(){S.flowerId='';S.trip=null;tour.hide();visit('');S.lastKey=''}
   };
 
   use(createLights(ctx));
   const tree=createTree(ctx);
+  const floral=createRoses(ctx,tree.spots);if(floral)use(floral.module);
   createGround(ctx);
   if(features.grass)createGrass(ctx);
   if(features.sunRays)use(createSunRays(ctx));
@@ -96,7 +98,12 @@ export function createFamilyGarden(canvas:HTMLCanvasElement,people:Family,root:s
       if(S.living&&!S.paused&&!reduced.matches)S.lifeTime+=dt;
       for(const m of modules)m.after?.(dt);
       for(const m of modules)m.beforeRender?.();
+      const last=S.chain[S.chain.length-1];
+      const key=S.flowerId||(people.get(last)?.gender==='f'?last:'');
+      const close=key&&floral?smooth((S.elapsed-S.duration+3.65)/1.45):0;
+      if(floral&&(close>0||people.get(S.visitKey)?.gender==='f'))markers.marker.visible=markers.wing.visible=false;
       stage.renderer.render(world,camera);
+      if(close>0)floral?.show(stage.renderer,stage.size.w,stage.size.h,.05*close+.95*S.bloom,S.breeze?S.activeTime:0,key);
       if(redrawLabels)labels(S.lastKey);
     }
   });
@@ -104,8 +111,16 @@ export function createFamilyGarden(canvas:HTMLCanvasElement,people:Family,root:s
   function reset(){ctx.clearRoute();S.detail=0;S.chain=[];viewer.reset();S.paused=false;S.done=false;stage.invalidate()}
   return {
     // الرحلات
-    travel:ancestors.travel,
-    journey(plan:Trip,instant=false){tour.journey(plan,instant)},
+    travel(key:string,instant=false,flowerId='') {
+      const rose=flowerId||(people.get(key)?.gender==='f'?key:'');
+      if(rose)floral?.prepare(rose);
+      ancestors.travel(key,instant,flowerId);
+    },
+    journey(plan:Trip,instant=false) {
+      const last=plan.keys[plan.keys.length-1];
+      if(people.get(last)?.gender==='f')floral?.prepare(last);
+      tour.journey(plan,instant);
+    },
     reset,
     skipOpening(){if(S.chain.length&&S.elapsed<ctx.opening){S.elapsed=ctx.opening;stage.invalidate()}},
     pause(v:boolean){S.paused=v;stage.invalidate()},
@@ -121,6 +136,8 @@ export function createFamilyGarden(canvas:HTMLCanvasElement,people:Family,root:s
     hideNames(v:boolean){S.namesHidden=v;stage.invalidate()},
     refresh(){stage.invalidate()},
     pick(x:number,y:number) {
+      const flower=floral?.pick(object=>stage.hit(x,y,object));
+      if(flower)return flower;
       const hit=stage.hit(x,y,tree.foliage);
       return hit?.instanceId===undefined?undefined:tree.selectable[hit.instanceId];
     },

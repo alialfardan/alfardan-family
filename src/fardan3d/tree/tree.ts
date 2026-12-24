@@ -1,6 +1,7 @@
 import * as T from 'three';
 import { V, Y, GARDEN_TURN } from '../core/math';
 import type { SceneContext } from '../scenes/context';
+import { gardenNames, wifeOffset } from '../lineage';
 import { createBranches } from './branches';
 import { createFoliage } from './foliage';
 import { fadeNearLens } from './fadeNearLens';
@@ -44,7 +45,7 @@ export function createTree(ctx:SceneContext) {
       const len=(.43+rnd()*.48)*scale;
       obj.scale.set(len*(.35+rnd()*.14),len,len*.63);
       obj.rotation.set(.72+rnd()*1.15,a,rv()*.68,'YXZ');
-      obj.updateMatrix();instances.push(obj.matrix.clone());selectable.push(key);
+      obj.updateMatrix();instances.push(obj.matrix.clone());selectable.push(ctx.features.familyRoses&&people.get(key)?.gender==='f'?'':key);
     }
   }
   function clump(at:T.Vector3,key:string,sz:number,n:number){
@@ -107,10 +108,19 @@ export function createTree(ctx:SceneContext) {
     shader.vertexShader='attribute float radiusFactor; uniform sampler2D relief;\n'+shader.vertexShader.replace('#include <begin_vertex>',
     '#include <begin_vertex>\ntransformed+=normal*radiusFactor*.115*(texture2D(relief,uv).r-.5);');
   };
+  // عنق كل وردة. الطور ثابت (0) حتى لا تُسحب العشوائية المشتركة، فتبقى الحديقة كما هي في وضعي الزائر والعائلة.
+  // زوجات الرجل الواحد تتوزع حول فرعه بترتيبهن المعتمد دون تداخل.
+  const spots=ctx.features.familyRoses?gardenNames(people).flatMap(b=>{
+    const at=points.get(b.anchor);
+    if(!at)return [];
+    const end=at.clone().add(b.wife?new V(...wifeOffset(b.order)):new V(.18,.34,.44));
+    branch([at,at.clone().lerp(end,.45).add(new V(.03,.08,0)),end],.04,.016,false,0);
+    return [{key:b.id,position:end}];
+  }):[];
   const wood=new T.Mesh(branches.geometry(),branchBase);wood.receiveShadow=true;wood.castShadow=true;
   fadeNearLens(branchBase,ctx.uniforms);
   const {foliage,blade,leafTip}=createFoliage(ctx,instances);
   ctx.stage.world.add(wood,foliage);
-  return {stem,spine,perches,instances,selectable,foliage,blade,leafTip};
+  return {spots,stem,spine,perches,instances,selectable,foliage,blade,leafTip};
 }
 export type Tree = ReturnType<typeof createTree>;

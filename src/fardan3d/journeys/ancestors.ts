@@ -9,7 +9,7 @@ import type { Markers } from './markers';
  * رحلة «أجدادي»: مقدمة في الحديقة، ثم صعود من الجذع عبر الأجداد، ومرور على الإخوة، ثم ورقة الفرد.
  * مسار متصل يعبر الأسماء المسجّلة فقط.
  */
-export function createAncestorsJourney(ctx:SceneContext,{stem}:Tree,markers:Markers,events:SceneEvents) {
+export function createAncestorsJourney(ctx:SceneContext,{stem,spots}:Tree,markers:Markers,events:SceneEvents) {
   const {people,root,stage,state:S,opening,uniforms:{occlusion,focusRange}}=ctx,{points,edges}=ctx.layout;
   const {canvas,camera,reduced,size:view}=stage,{target,eye}=S,{marker,wing,halo,trail,glowMat}=markers;
   const span=2.35; // مدة المرور على كل أخ
@@ -19,13 +19,16 @@ export function createAncestorsJourney(ctx:SceneContext,{stem}:Tree,markers:Mark
   const local=(x:number,y:number,z:number)=>new V(x,y,z).applyAxisAngle(Y,GARDEN_TURN);
   const introCam=new T.CatmullRomCurve3([local(-6,16,31),local(3,6.6,20),local(7,-.48,11),local(9,.28,4.9),local(4,1.25,6),local(0,1.35,10)]);
   const introAim=new T.CatmullRomCurve3([local(2,2,0),local(6,-1.4,2),local(9,-1.7,1),local(10.4,.7,-3.3),local(2,.4,0),local(0,0,0)]);
-  function travel(key:string,instant=false){
+  let flowerPoint:T.Vector3|undefined;
+  function travel(key:string,instant=false,flowerId=''){
     ctx.clearRoute();
     const nextChain=lineage(people,key).map(x=>x.key);
     if(nextChain[0]!==root||nextChain.some(k=>!points.has(k)))return;
+    S.flowerId=flowerId;
+    flowerPoint=spots.find(p=>p.key===(flowerId||key))?.position;
     ctx.visit('');S.routeElapsed=0;
     const dad=people.get(key)?.parentKey;
-    brothers=dad?[...new Set(people.get(dad)?.childrenKeys||[])].filter(k=>k!==key&&points.has(k)&&people.get(k)?.parentKey===dad&&people.get(k)?.gender==='m'):[];
+    brothers=dad&&!flowerId?[...new Set(people.get(dad)?.childrenKeys||[])].filter(k=>k!==key&&points.has(k)&&people.get(k)?.parentKey===dad&&people.has(k)):[];
     startAim.set(0,0,0);baseRange=10;basePitch=.135;baseYaw=.42;
     S.detail=0;S.chain=nextChain;
     const dest=points.get(key)!;
@@ -82,6 +85,7 @@ export function createAncestorsJourney(ctx:SceneContext,{stem}:Tree,markers:Mark
     }else if(i===j)routePoint.copy(points.get(S.chain[i])!);
     else edges.get(S.chain[j])!.getPointAt(mix,routePoint);
     // نتجنب التفافاً حاداً حول الجذع عند تغيّر اتجاه الفرع.
+    if(flowerPoint&&i===last)routePoint.lerp(flowerPoint,settle);
     const u=clamp((t-S.approach)/Math.max(.001,S.duration-opening-extra-2.1-S.approach));
     const a=azimuths[i]+(azimuths[j]-azimuths[i])*ease(i===j?0:clamp((t-S.stops[i])/(S.stops[j]-S.stops[i])));
     const yaw=baseYaw+(a-baseYaw)*intro+.28*Math.sin(Math.PI*intro)+.26*Math.sin(u*5.2)+settle*.32;
