@@ -160,3 +160,14 @@ dialog.routes{position:fixed;inset:0;margin:auto;width:min(94vw,480px);max-heigh
 .fd-stage .kin-list .site-portrait{height:36px;width:36px}
 .fd-journey button{min-height:44px}
 .fd-stage .fd-hide{min-height:44px}
+
+
+.fd-stage .flowers-key{position:absolute;right:10px;top:10px;z-index:3;min-height:44px;display:inline-flex;align-items:center;gap:6px}
+.fd-journey .petal-symbol{width:30px;height:30px;flex:none;color:var(--hds-gold)}
+.fd-journey .kin-pass .petal-symbol{width:46px;height:46px}
+.fd-stage .fd-tag svg{display:inline;margin-inline-end:4px;vertical-align:-2px;color:var(--hds-gold-light)}
+.fd-stage .rose-reveal{backdrop-filter:none;background:radial-gradient(ellipse at 50% 42%,transparent 0%,transparent 19%,color-mix(in srgb,var(--hds-emerald-to) 85%,transparent) 55%,var(--hds-emerald-to))}
+.fd-stage .rose-reveal .sealname{top:64%;width:100%;text-align:center}
+.rose-reveal .sealname strong{display:inline-block;color:var(--hds-icon-on-emerald);background:var(--hds-emerald-to);border:1px solid var(--hds-gold);border-radius:40px;padding:4px 23px 7px;line-height:1.35;max-width:92%;overflow-wrap:anywhere;font-size:clamp(19px,5cqh,32px)}
+#flower-query{background:var(--hds-surface);color:var(--hds-text);width:100%;padding:12px;border-radius:15px}
+@media(max-width:340px){.fd-stage .rose-reveal .sealname{top:60%}.rose-reveal .sealname strong{font-size:16px;padding:3px 14px 6px;border-radius:20px}}

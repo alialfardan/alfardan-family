@@ -17,7 +17,7 @@ export function createState() {
     breeze:true, sun:true, falling:true, living:true,
     activeTime:0, lifeTime:0,
     // الرحلة الجارية
-    chain:[] as string[], trip:null as Trip|null,
+    flowerId:'', chain:[] as string[], trip:null as Trip|null,
     elapsed:0, duration:1, rate:1, paused:false, done:false, lastKey:'', visitKey:'',
     bloom:0, routeElapsed:0, approach:2.35, stops:[] as number[],
     target:new V(), eye:new V()

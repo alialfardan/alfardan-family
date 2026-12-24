@@ -3238,7 +3238,7 @@ export default function App() {
         <Section3DHost
           tab={currentTab}
           registry={registry}
-          restricted={isPrivacyRestricted}
+          restricted={!isFamilyMember}
           back={() => setCurrentTab('record')}
           openPerson={key => {
             setCurrentTab('tree');

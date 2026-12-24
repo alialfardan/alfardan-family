@@ -5,11 +5,10 @@ import { V, type Rng } from '../core/math';
 export function createBranches(rng:Rng) {
   const rnd=rng.next;
   const thickness:number[]=[],positions:number[]=[],uvs:number[]=[],indices:number[]=[];
-  function branch(points:T.Vector3[],r:number,end:number,base=false){
+  function branch(points:T.Vector3[],r:number,end:number,base=false,phase=rnd()*6){
     const seg=base?88:r>.38?34:r>.12?15:5;
     if(!base&&r>.075&&points.length<=5)points=new T.CatmullRomCurve3(points).getPoints(8);
     let side=new V(1,0,.18),v=0;
-    const phase=rnd()*6;
     if(!base){const a=points[0],b=points[points.length-1];points=[a.clone().lerp(points[1],-.35),...points,b.clone().lerp(points[points.length-2],-.25)];}
     for(let i=0;i<points.length;i++){
       const p=points[i],t=i/(points.length-1);
