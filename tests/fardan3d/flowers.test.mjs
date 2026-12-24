@@ -100,3 +100,9 @@ test('ورود زوجات الرجل الواحد لا تتداخل',()=>{
   const at=Array.from({length:4},(_,i)=>wifeOffset(i));
   for(let i=0;i<4;i++)for(let j=0;j<i;j++)assert.ok(Math.hypot(...at[i].map((v,k)=>v-at[j][k]))>.88,i+' و'+j);
 });
+test('سطر البحث: المرأة وردة دائماً، ولا تصل صورتها ولا وجه افتراضي إلى مكوّن الصور',()=>{
+  const row=fs.readFileSync('src/fardan3d/PersonRow.tsx','utf8');
+  assert.match(row,/const woman = !!wife \|\| person\.gender === 'f'/);
+  assert.match(row,/\{woman \? \(\s*<Rose[^]*?\) : \(\s*<MemberAvatar/);
+  assert.equal(row.split('<MemberAvatar').length,2);
+});

@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Rose } from 'lucide-react';
 import { normalizeForGenealogySearch, searchFamilyMembers } from '../data/treeManager';
 import { BackButton, PageHeader, HeritageButton as Button, HeritageSearch, HeritageCard } from '../design-system';
+import { PersonRow, ResultsPanel } from './PersonRow';
 import { SitePortrait } from './SitePortrait';
 import { afterLayers, useBackLayers } from './useBackLayers';
 import { lineage, nasab, visibleFamily, gardenNames } from './lineage';
@@ -205,12 +206,10 @@ export default function FardanJourney({registry,restricted,back,openPerson}:Sect
         <HeritageSearch value={query} placeholder="ابحث بالاسم أو النسب" aria-label="ابحث بالاسم أو النسب"
           onChange={e=>{setQuery(e.target.value);setLimit(12)}}/>
         {/* النتائج أثناء الكتابة فقط، فوق الشجرة ولا تدفعها (بطلب المالك 24 ديسمبر 2026) */}
-        {!!query.trim()&&<div className="fd-results" key={query}>
-          {!list.length&&<p role="status">لم نجد اسمًا مطابقًا.</p>}
-          {list.slice(0,limit).map(p=><Button key={p.key} variant={destination===p.key?'gold':'secondary'} block
-            className="fd-person" onClick={()=>{setQuery('');choose(p.key)}}>{portrait(p.key)}<span>{describe(p.key)}</span></Button>)}
-          {limit<list.length&&<Button block onClick={()=>setLimit(n=>n+30)}>عرض المزيد</Button>}
-        </div>}
+        {!!query.trim()&&<ResultsPanel className="fd-results" key={query} count={list.length} empty={`لا توجد أسماء مطابقة لـ «${query.trim()}»`}>
+          {list.slice(0,limit).map(p=><PersonRow key={p.key} person={p} lineage={personName(p.key)} action="اختر" onPick={()=>{setQuery('');choose(p.key)}}/>)}
+          {limit<list.length&&<button className="fd-more" onClick={()=>setLimit(n=>n+30)}>عرض المزيد</button>}
+        </ResultsPanel>}
       </div>
       <div className="min-w-0">
         {!wide&&<div className="journey-menu"><button onClick={()=>choose(person?.key||'','pick')}>اختر شخصًا</button>{FEATURES.descendantsJourney&&<button onClick={()=>pickStart('family')}>ذريتي</button>}{FEATURES.kinshipJourney&&<button onClick={()=>pickStart('pair')}>صلة القرابة</button>}</div>}
@@ -222,12 +221,11 @@ export default function FardanJourney({registry,restricted,back,openPerson}:Sect
               <div className="route-title"><b>رحلات العائلة</b><button aria-label="إغلاق" onClick={dismiss}>×</button></div>
               {page==='flowers'&&!restricted&&<>
                 <label htmlFor="flower-query">زهور العائلة</label>
-                <input id="flower-query" type="search" value={term} onChange={e=>{find(e.target.value);showMore(40)}} placeholder="ابحث بالاسم أو النسب"/>
-                <div className="matches">
-                  {!flowerMatches.length&&<p>لا توجد نتيجة مطابقة.</p>}
-                  {flowerMatches.slice(0,more).map(b=><button key={b.id} onClick={()=>start(b.anchor,false,b.wife?b.id:'')}><Rose className="petal-symbol" aria-hidden="true"/><span>{b.label}</span></button>)}
-                  {flowerMatches.length>more&&<button className="again" onClick={()=>showMore(n=>n+40)}>عرض المزيد</button>}
-                </div>
+                <HeritageSearch id="flower-query" value={term} onChange={e=>{find(e.target.value);showMore(40)}} placeholder="ابحث بالاسم أو النسب"/>
+                <ResultsPanel className="matches" count={flowerMatches.length} empty="لا توجد أسماء مطابقة">
+                  {flowerMatches.slice(0,more).map(b=><PersonRow key={b.id} person={people.get(b.anchor)!} wife={b.wife?b:undefined} lineage={(b.wife?'زوجة ':'')+personName(b.anchor)} action="رحلتها" onPick={()=>start(b.anchor,false,b.wife?b.id:'')}/>)}
+                  {flowerMatches.length>more&&<button className="fd-more" onClick={()=>showMore(n=>n+40)}>عرض المزيد</button>}
+                </ResultsPanel>
               </>}
               {origin&&page!=='pick'&&page!=='flowers'&&<button className="chosen" onClick={()=>{returnTab.current=page;tab('pick');showMore(40);find('')}}>{portrait(base,true)}<strong>{personName(base)}</strong><small>تغيير</small></button>}
               {page==='menu'&&origin&&<div className="route-choices">
@@ -242,9 +240,11 @@ export default function FardanJourney({registry,restricted,back,openPerson}:Sect
                 <button className="launch" onClick={()=>tour(familyPlan)}>ابدأ رحلة الذرية</button></>:<p role="status">لا يوجد أبناء ظاهرون لهذا الشخص في هذه النسخة.</p>}</>}
               {(page==='pick'||page==='pair'&&!other)&&<>
                 <label htmlFor="lookup">{page==='pick'?'اختر صاحب الرحلة':'اختر الشخص الثاني'}</label>
-                <input id="lookup" value={term} onChange={e=>{showMore(40);find(e.target.value)}} placeholder="ابحث بالاسم أو النسب" type="search"/>
-                <div className="matches">{!candidates.length&&<p>لا توجد نتيجة مطابقة.</p>}{candidates.slice(0,more).map(p=><button key={p.key} onClick={()=>{if(page==='pick')choose(p.key,returnTab.current,p.key===other?'':other);else second(p.key)}}>{portrait(p.key)}<span>{nasab(lineage(people,p.key).reverse())}</span></button>)}
-                {candidates.length>more&&<button className="again" onClick={()=>showMore(n=>n+40)}>عرض المزيد</button>}</div></>}
+                <HeritageSearch id="lookup" value={term} onChange={e=>{showMore(40);find(e.target.value)}} placeholder="ابحث بالاسم أو النسب"/>
+                <ResultsPanel className="matches" count={candidates.length} empty="لا توجد أسماء مطابقة">
+                  {candidates.slice(0,more).map(p=><PersonRow key={p.key} person={p} lineage={personName(p.key)} action="اختر" onPick={()=>{if(page==='pick')choose(p.key,returnTab.current,p.key===other?'':other);else second(p.key)}}/>)}
+                  {candidates.length>more&&<button className="fd-more" onClick={()=>showMore(n=>n+40)}>عرض المزيد</button>}
+                </ResultsPanel></>}
               {page==='pair'&&other&&<>
                 <button className="chosen" onClick={()=>{second('');find('')}}>{portrait(other,true)}<strong>{personName(other)}</strong><small>تغيير</small></button>
                 <button className="swap-route" onClick={()=>choose(other,'pair',base)}>⇄ عكس اتجاه الرحلة</button>
