@@ -4,10 +4,10 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { buildFamilyRegistry, getLineageChain } from '/home/user/alfardan-family/src/data/treeManager';
-import { decodeState } from '/home/user/alfardan-family/src/firebase/peopleCodec';
-import { createKinshipEngine } from '/home/user/alfardan-family/src/data/kinshipEngine';
-import { formatGregorianAr, formatHijriAr, hijriYearRangeAr } from '/home/user/alfardan-family/src/utils/hijri';
+import { buildFamilyRegistry, getLineageChain } from '../../src/data/treeManager';
+import { decodeState } from '../../src/firebase/peopleCodec';
+import { createKinshipEngine } from '../../src/data/kinshipEngine';
+import { formatGregorianAr, formatHijriAr, hijriYearRangeAr } from '../../src/utils/hijri';
 
 const ROOT = '/home/user/alfardan-family';
 const OUT = process.env.BOOK_OUT || '/tmp/family-book';
