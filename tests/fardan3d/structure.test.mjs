@@ -15,6 +15,11 @@ test('لا اتصال بقاعدة البيانات ولا طلبات شبكة �
     for(const call of code.match(/fetch\([^)]*\)/g)||[])assert.match(call,/only-if-cached/,f);
   }
 });
+test('تحميل الصور من مكان واحد، والقوائم لا تُحمّل صوراً',()=>{
+  for(const f of files.filter(f=>f!=='home/HomeButton.tsx'&&f!=='loadedAvatar.ts'))assert.ok(!/new Image\(\)/.test(read(f).replace("const img=new Image();img.src=src!",'')),f);
+  const ui=read('FardanJourney.tsx');
+  for(const list of ['candidates.slice(0,more)','new Set(plan.keys)','brotherKeys.map(','list.slice(0,limit)']){const at=ui.indexOf(list);assert.ok(at>0,list);assert.ok(!/portrait\([^)]*,true\)/.test(ui.slice(at,at+260)),list)}
+});
 test('ملفات الإعدادات خفيفة: لا تستورد مكتبة الرسوم ولا المشاهد مباشرة',()=>{
   for(const f of files.filter(f=>/^(config|home)\//.test(f)||f==='Section3DHost.tsx'))
     for(const line of read(f).split('\n').filter(l=>/^import /.test(l)))assert.ok(!/three|scenes|core\//.test(line),f+': '+line);

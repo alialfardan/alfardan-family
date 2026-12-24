@@ -1,5 +1,7 @@
 import React, {useEffect, useRef, useState} from 'react';
-import {siteImage} from './loadedAvatar';
+import {loadPortrait, siteImage} from './loadedAvatar';
+import {FEATURES} from './config/features';
+import {sanitizeAvatarUrl} from '../components/MemberAvatar';
 
 // تجميع طلبات الذاكرة المؤقتة المتزامنة فقط. لا إعادة محاولة من الشبكة.
 const pending = new Map<string, Promise<Blob|null>>();
@@ -12,7 +14,9 @@ function cached(url: string) {
   pending.set(url, job);
   return job;
 }
-export function SitePortrait({src, name}: {src?: string|null; name:string}) {
+// load: لصاحب الرحلة ومن تمر عليه فقط. بدونها لا تنزيل: من ذاكرة الموقع أو المتصفح، وإلا فالحرف الأول.
+export function SitePortrait({src:raw, name, load=false}: {src?: string|null; name:string; load?:boolean}) {
+  const src=sanitizeAvatarUrl(raw);
   const ref = useRef<HTMLCanvasElement>(null);
   const [shown,show] = useState<string|null>(null);
   useEffect(() => {
@@ -36,6 +40,10 @@ export function SitePortrait({src, name}: {src?: string|null; name:string}) {
       const url=new URL(src!,document.baseURI);
       const image=siteImage(url.href);
       if(image){paint(image,image.naturalWidth,image.naturalHeight);return}
+      if(load&&FEATURES.loadPortraits&&['http:','https:'].includes(url.protocol)){
+        const fresh=await loadPortrait(url.href);
+        if(fresh)paint(fresh,fresh.naturalWidth,fresh.naturalHeight);return;
+      }
       if(url.origin!==location.origin||!['http:','https:'].includes(url.protocol))return;
       const blob=await cached(url.href);
       if(!active||!blob)return;
@@ -44,7 +52,7 @@ export function SitePortrait({src, name}: {src?: string|null; name:string}) {
     }
     void draw().catch(()=>{if(active)show(null)});
     return ()=>{active=false};
-  },[src]);
+  },[src,load]);
   const ready=!!src&&src===shown;
   return <>{!ready&&<span className="letter">{name.slice(0,1)}</span>}<canvas hidden={!ready} className="site-portrait" ref={ref} width={256} height={256} role="img" aria-label={name}/></>;
 }
