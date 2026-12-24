@@ -178,6 +178,17 @@ export default function FardanJourney({registry,restricted,back,openPerson}:Sect
     <PageHeader title={<bdi>الفردان 3D</bdi>} subtitle="اختر اسمًا لتتبع نسبه من الجدّ الأكبر حتى ورقته."/>
     {!people.size ? <p>لا توجد أسماء متاحة للعرض.</p> :
     <div className="fd-layout">
+      <div className="fd-find" role="search" onKeyDown={e=>{if(e.key==='Escape')setQuery('')}}>
+        <HeritageSearch value={query} placeholder="ابحث بالاسم أو النسب" aria-label="ابحث بالاسم أو النسب"
+          onChange={e=>{setQuery(e.target.value);setLimit(12)}}/>
+        {/* النتائج أثناء الكتابة فقط، فوق الشجرة ولا تدفعها (بطلب المالك 24 ديسمبر 2026) */}
+        {!!query.trim()&&<div className="fd-results" key={query}>
+          {!list.length&&<p role="status">لم نجد اسمًا مطابقًا.</p>}
+          {list.slice(0,limit).map(p=><Button key={p.key} variant={destination===p.key?'gold':'secondary'} block
+            className="fd-person" onClick={()=>{setQuery('');choose(p.key)}}>{portrait(p.key)}<span>{describe(p.key)}</span></Button>)}
+          {limit<list.length&&<Button block onClick={()=>setLimit(n=>n+30)}>عرض المزيد</Button>}
+        </div>}
+      </div>
       <div className="min-w-0">
         {!wide&&<div className="journey-menu"><button onClick={()=>choose(person?.key||'','pick')}>اختر شخصًا</button>{FEATURES.descendantsJourney&&<button onClick={()=>pickStart('family')}>ذريتي</button>}{FEATURES.kinshipJourney&&<button onClick={()=>pickStart('pair')}>صلة القرابة</button>}</div>}
         {!failed&&!person&&<div className="inspect">{['الشجرة','الجذع','الأغصان','الأوراق','الحديقة','البركة'].map((label,i)=>(i<5||FEATURES.pond)&&<Button key={i} variant={detail===i?'gold':'secondary'} aria-pressed={detail===i} onClick={()=>{detailTo(i);scene.current?.inspect(i)}}>{label}</Button>)}</div>}
@@ -307,16 +318,6 @@ export default function FardanJourney({registry,restricted,back,openPerson}:Sect
           {!!brotherKeys.length&&<div className="kin-list"><span>إخوة {person.name} {people.get(person.parentKey||'')?.gender==='f'?'من الأم':'من الأب'}</span><div>{brotherKeys.map(k=><button key={k} aria-current={passing===k} onClick={()=>start(k)}>{portrait(k)}{people.get(k)?.name}</button>)}</div></div>}
         </HeritageCard>:!person&&!failed&&<p className="text-center text-sm">{detail?'اسحب لمعاينة التفاصيل من زاوية مختلفة.':'اسحب لتدوير الشجرة، واضغط على اسم أو ورقة لبدء الرحلة.'}</p>}
       </div>
-      <aside className="min-w-0 space-y-2">
-        <HeritageSearch value={query} placeholder="ابحث بالاسم أو النسب" aria-label="ابحث بالاسم أو النسب"
-          onChange={e=>{setQuery(e.target.value);setLimit(12)}}/>
-        <div className="fd-results" key={query}>
-          {!list.length&&<p>لم نجد اسمًا مطابقًا.</p>}
-          {list.slice(0,limit).map(p=><Button key={p.key} variant={destination===p.key?'gold':'secondary'} block
-            className="fd-person" onClick={()=>choose(p.key)}>{portrait(p.key)}<span>{describe(p.key)}</span></Button>)}
-          {limit<list.length&&<Button block onClick={()=>setLimit(n=>n+30)}>عرض المزيد</Button>}
-        </div>
-      </aside>
     </div>}
   </section>
 }
