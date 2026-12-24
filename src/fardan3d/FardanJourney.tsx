@@ -1,24 +1,19 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import type { FamilyTreeProcessed } from '../types/family';
 import { searchFamilyMembers } from '../data/treeManager';
 import { BackButton, PageHeader, HeritageButton as Button, HeritageSearch, HeritageCard } from '../design-system';
 import { SitePortrait } from './SitePortrait';
 import { lineage, nasab, visibleFamily } from './lineage';
-import { createScene, between, descendants, type Trip } from './scene';
+import { between, descendants, type Trip } from './journeys/routes';
+import { createFamilyGarden, type FamilyGarden } from './scenes/familyGarden';
+import { FEATURES } from './config/features';
+import type { Section3DProps } from './config/sections';
 import './journey.css';
 
-type Props = {
-  registry: FamilyTreeProcessed;
-  restricted:boolean;
-  back:()=>void;
-  openPerson:(key:string)=>void;
-};
-
-export default function FardanJourney({registry,restricted,back,openPerson}:Props) {
+export default function FardanJourney({registry,restricted,back,openPerson}:Section3DProps) {
   const people=useMemo(()=>visibleFamily(registry,restricted),[registry,restricted]);
   const canvas=useRef<HTMLCanvasElement>(null);
   const tags=useRef(new Map<string,HTMLButtonElement>());
-  const scene=useRef<ReturnType<typeof createScene>|null>(null);
+  const scene=useRef<FamilyGarden|null>(null);
   const drag=useRef<{x:number;y:number;distance:number}|null>(null);
   const [query,setQuery]=useState('');
   const [destination,setDestination]=useState('');
@@ -152,7 +147,7 @@ export default function FardanJourney({registry,restricted,back,openPerson}:Prop
     reset();setFailed(false);
     if(!canvas.current||!people.size)return;
     try {
-      const engine=createScene(canvas.current,people,registry.rootKey,tags.current,{
+      const engine=createFamilyGarden(canvas.current,people,registry.rootKey,tags.current,{
         visit:setPassing,
         step:(k,end)=>{setCurrent(k);setArrived(end)},
         lost:()=>{setFailed(true);setArrived(true);setPaused(false)}
@@ -184,8 +179,8 @@ export default function FardanJourney({registry,restricted,back,openPerson}:Prop
     {!people.size ? <p>لا توجد أسماء متاحة للعرض.</p> :
     <div className="fd-layout">
       <div className="min-w-0">
-        {!wide&&<div className="journey-menu"><button onClick={()=>choose(person?.key||'','pick')}>اختر شخصًا</button><button onClick={()=>pickStart('family')}>ذريتي</button><button onClick={()=>pickStart('pair')}>صلة القرابة</button></div>}
-        {!failed&&!person&&<div className="inspect">{['الشجرة','الجذع','الأغصان','الأوراق','الحديقة','البركة'].map((label,i)=><Button key={i} variant={detail===i?'gold':'secondary'} aria-pressed={detail===i} onClick={()=>{detailTo(i);scene.current?.inspect(i)}}>{label}</Button>)}</div>}
+        {!wide&&<div className="journey-menu"><button onClick={()=>choose(person?.key||'','pick')}>اختر شخصًا</button>{FEATURES.descendantsJourney&&<button onClick={()=>pickStart('family')}>ذريتي</button>}{FEATURES.kinshipJourney&&<button onClick={()=>pickStart('pair')}>صلة القرابة</button>}</div>}
+        {!failed&&!person&&<div className="inspect">{['الشجرة','الجذع','الأغصان','الأوراق','الحديقة','البركة'].map((label,i)=>(i<5||FEATURES.pond)&&<Button key={i} variant={detail===i?'gold':'secondary'} aria-pressed={detail===i} onClick={()=>{detailTo(i);scene.current?.inspect(i)}}>{label}</Button>)}</div>}
         <div data-sky={hour} tabIndex={-1} className={'fd-stage'+(person&&!failed?' in-flight':'')+(wide?' movie':'')+(wide&&!hud&&!paused&&!arrived?' quiet':'')}>
           <dialog className="routes hds-overlay" ref={dialog} onCancel={e=>{e.preventDefault();dismiss()}} onClick={e=>{if(e.target===dialog.current)dismiss()}}>
             <div className="route-sheet">
@@ -193,8 +188,8 @@ export default function FardanJourney({registry,restricted,back,openPerson}:Prop
               {origin&&page!=='pick'&&<button className="chosen" onClick={()=>{returnTab.current=page;tab('pick');showMore(40);find('')}}>{portrait(base)}<strong>{personName(base)}</strong><small>تغيير</small></button>}
               {page==='menu'&&origin&&<div className="route-choices">
                 <button onClick={()=>start(base)}><b>أجدادي</b><small>من الجذع حتى ورقتي</small></button>
-                <button onClick={()=>tab('family')}><b>ذريتي</b><small>الأبناء والأحفاد</small></button>
-                <button onClick={()=>tab('pair')}><b>صلة القرابة</b><small>بين شخصين</small></button>
+                {FEATURES.descendantsJourney&&<button onClick={()=>tab('family')}><b>ذريتي</b><small>الأبناء والأحفاد</small></button>}
+                {FEATURES.kinshipJourney&&<button onClick={()=>tab('pair')}><b>صلة القرابة</b><small>بين شخصين</small></button>}
               </div>}
               {page==='family'&&<><h3>إلى أي جيل نصل؟</h3>
                 <div className="depth-options">{['الأبناء','حتى الأحفاد','كل الذرية'].map((s,i)=><button aria-pressed={depth===[1,2,Infinity][i]} key={s} onClick={()=>scope([1,2,Infinity][i])}>{s}</button>)}</div>
@@ -215,9 +210,9 @@ export default function FardanJourney({registry,restricted,back,openPerson}:Prop
               {page!=='menu'&&base&&<button className="again" onClick={()=>choose(base)}>العودة إلى الرحلات</button>}
             </div>
           </dialog>
-          {!failed&&!wide&&<button ref={entry} className="screen-entry" onClick={enter}>
+          {FEATURES.fullscreen&&!failed&&!wide&&<button ref={entry} className="screen-entry" onClick={enter}>
           <svg width="19" height="19" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" fill="none"><path d="M3 9V3H9M15 3H21V9M21 15V21H15M9 21H3V15"/></svg>{person?'ملء الشاشة':'رحلة سينمائية'}</button>}
-          {person&&!arrived&&!failed&&!current&&<button className="skip-intro" onClick={()=>scene.current?.skipOpening()}>تخطّي المقدمة</button>}
+          {FEATURES.openingShot&&person&&!arrived&&!failed&&!current&&<button className="skip-intro" onClick={()=>scene.current?.skipOpening()}>تخطّي المقدمة</button>}
           {visitor&&person&&!arrived&&<div key={visitor.key} className={'kin-pass'+(sibling?' kin-side':'')} role="status">
             <small>{relation}</small>
             {visitor.photo&&portrait(visitor.key)}
@@ -281,10 +276,11 @@ export default function FardanJourney({registry,restricted,back,openPerson}:Prop
         {plan&&result(plan)}
         {plan?.mode==='family'&&<div className="descend-list">{[...new Set(plan.keys)].slice(1).map(k=><button key={k} aria-current={k===current} onClick={()=>choose(k)}>{portrait(k)}{people.get(k)?.name}</button>)}</div>}
         {!failed&&!person&&detail===5&&<p className="localnote">{limited?'اسحب لتغيير زاوية المشاهدة':'المس الماء لرؤية التموجات، واسحب لتغيير الزاوية'}</p>}
-        {!failed&&<div className="skytime" role="group" aria-label="إضاءة الحديقة">{['النهار','الغروب','الليل'].map((label,i)=><button key={i} aria-pressed={hour===i} onClick={()=>setHour(i)}><i/>{label}</button>)}</div>}
+        {FEATURES.dayCycle&&!failed&&<div className="skytime" role="group" aria-label="إضاءة الحديقة">{['النهار','الغروب','الليل'].map((label,i)=><button key={i} aria-pressed={hour===i} onClick={()=>setHour(i)}><i/>{label}</button>)}</div>}
         {!failed&&!limited&&<div className="pace" role="group" aria-label="سرعة الكاميرا"><span>سرعة الرحلة</span>{[.68,1,1.65].map((v,i)=><Button key={v} variant={rate===v?'gold':'secondary'} size="sm" aria-pressed={v===rate} onClick={()=>changeRate(v)}>{['هادئة','عادية','سريعة'][i]}</Button>)}</div>}
         {!failed&&<div className="atmosphere" role="group" aria-label="مؤثرات الطبيعة">
           {['النسيم',hour===2?'ضوء القمر':'أشعة الشمس','تساقط الأوراق'].map((label,i)=>{
+            if(i===1&&!FEATURES.sunRays||i===2&&!FEATURES.fallingLeaves)return null;
             const disabled=limited&&i!==1, on=effects[i]&&!disabled;
             return <Button key={i} size="sm" aria-pressed={on} disabled={disabled} variant="secondary" onClick={()=>configure(prev=>prev.map((v,j)=>j===i?!v:v))}>
               <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round"><path d={['M2 8h10a3 3 0 1 0-3-3 M2 12h17a3 3 0 1 0-3-3 M4 16h10a3 3 0 1 1-3 3','M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0 M12 1v3 M12 20v3 M1 12h3 M20 12h3 M4 4l2 2 M18 18l2 2 M4 20l2-2 M18 6l2-2','M5 18Q0 6 20 3Q23 20 5 18 M2 22L15 9'][i]}/></svg>
@@ -292,7 +288,7 @@ export default function FardanJourney({registry,restricted,back,openPerson}:Prop
             </Button>
           })}
         </div>}
-        {!failed&&!limited&&<div className="livingSwitch"><button aria-pressed={life} onClick={()=>living(!life)}>{life?'إيقاف حركة الطيور والحشرات':'تشغيل حركة الطيور والحشرات'}</button></div>}
+        {(FEATURES.birds||FEATURES.butterflies||FEATURES.fireflies)&&!failed&&!limited&&<div className="livingSwitch"><button aria-pressed={life} onClick={()=>living(!life)}>{life?'إيقاف حركة الطيور والحشرات':'تشغيل حركة الطيور والحشرات'}</button></div>}
         {limited&&<p className="text-center text-sm">حركة الطبيعة متوقفة حسب إعداد تقليل الحركة في جهازك.</p>}
         <div className="fd-tools">
           {!failed&&(!person?<><Button variant="secondary" aria-label="تكبير" onClick={()=>scene.current?.magnify(.8)}>＋</Button>

@@ -1,3 +1,5 @@
+import type { Section3DId } from '../fardan3d/config/sections';
+
 export interface RawTreeNode {
   i: string;
   n: string;
@@ -218,4 +220,4 @@ export interface FamilyVideo {
   people?: string[];
 }
 
-export type ActiveTab = 'home' | 'tree' | 'fardan3d' | 'record' | 'directory' | 'heritage' | 'notables' | 'videos' | 'memories' | 'photos' | 'doc' | 'graves' | 'about' | 'certificate' | 'contact';
+export type ActiveTab = 'home' | 'tree' | Section3DId | 'record' | 'directory' | 'heritage' | 'notables' | 'videos' | 'memories' | 'photos' | 'doc' | 'graves' | 'about' | 'certificate' | 'contact';

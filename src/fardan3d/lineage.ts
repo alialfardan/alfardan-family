@@ -1,5 +1,8 @@
 import type { FamilyTreeProcessed, ProcessedPerson } from '../types/family';
 
+/** الأفراد المسموح عرضهم، من سجل الموقع نفسه (مراجع لا نسخ). */
+export type Family = Map<string, ProcessedPerson>;
+
 // لا نجتاز فرعاً مخفياً، ولا نستنتج أباً من تشابه الأسماء.
 export function visibleFamily(registry: FamilyTreeProcessed, restricted: boolean) {
   const visible = new Map<string, ProcessedPerson>();

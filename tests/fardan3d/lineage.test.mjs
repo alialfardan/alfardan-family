@@ -22,7 +22,7 @@ test('وضع العائلة يتيح الفرع المخفي ويحجب المح
 });
 
 // نص القرابة: الجنس وجهة الأم والأب (وضع العائلة) — أسماء اختبار
-import {between} from '../../src/fardan3d/scene.ts';
+import {between} from '../../src/fardan3d/journeys/routes.ts';
 const g=[['r',null,'m',['a','b','w','z']],['a','r','m',['a1','a2']],['b','r','m',['b1']],['w','r','f',['w1','w2']],['z','r','f',['z1']],
   ['a1','a','m',['a3']],['a2','a','f',[]],['a3','a1','m',[]],['b1','b','m',[]],['w1','w','m',['w3']],['w2','w','f',[]],['w3','w1','f',[]],['z1','z','m',[]]];
 const kin=new Map(g.map(([key,parentKey,gender,childrenKeys])=>[key,{key,name:key,gender,parentKey,childrenKeys,deleted:false}]));
