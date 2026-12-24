@@ -314,8 +314,15 @@ async function report() {
       lines.push(`${keys.length} شخصاً: ${esc(names.slice(0, 12).join('، '))}${keys.length > 12 ? ` … و${keys.length - 12} غيرهم` : ''}`);
     }
   } else lines.push(na(changed));
+  // الملف لا يُعاد بناؤه إن لم تتغيّر الشجرة، فعمره وحده ليس دليلاً على عطل:
+  // العبرة بآخر تشغيل قرأ البيانات فعلاً (النسخة الاحتياطية الحقيقية)
   const snapAgeH = generatedAt ? Math.round((Date.now() - Date.parse(generatedAt)) / 3600000) : null;
-  if (snapAgeH !== null && snapAgeH > 30) lines.push(`⚠️ ملف الشجرة اليومي قديم (${snapAgeH} ساعة)`);
+  const checkAgeH = backup ? Math.round((Date.now() - Date.parse(backup.at)) / 3600000) : null;
+  if (checkAgeH === null || checkAgeH > 30) {
+    if (snapAgeH !== null && snapAgeH > 30) lines.push(`⚠️ ملف الشجرة اليومي لم يُفحص منذ ${checkAgeH ?? snapAgeH} ساعة`);
+  } else if (snapAgeH !== null && snapAgeH > 30) {
+    lines.push(`✓ ملف الشجرة محدَّث (فُحص قبل ${checkAgeH} ساعة، بلا تغييرات جديدة منذ ${snapAgeH} ساعة)`);
+  }
   lines.push('');
   lines.push('<b>الشجرة</b>');
   lines.push(`👥 ${s.totalCount} اسماً · ${s.totalGenerations} جيلاً`);
