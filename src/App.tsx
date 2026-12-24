@@ -135,6 +135,8 @@ export default function App() {
   // الدور: المشرف العام (owner) أو مشرف تُراجع تعديلاته (moderator)
   const [adminRole, setAdminRoleState] = useState<'owner' | 'moderator' | null>(null);
   const [moderatorName, setModeratorName] = useState<string | null>(null);
+  // المشرف العام الثاني: صلاحيات المالك، وله مهام من المدير العام مثل المشرفين
+  const [isCoOwner, setIsCoOwner] = useState(false);
   const [authUid, setAuthUid] = useState<string | null>(null);
   const [moderationChanges, setModerationChanges] = useState<PendingChange[]>([]);
   const [isModerationOpen, setIsModerationOpen] = useState(false);
@@ -158,6 +160,7 @@ export default function App() {
         setAdminRoleState(null);
         setModeratorName(null);
         setAuthUid(null);
+        setIsCoOwner(false);
         setIsAuthorized(false);
         return;
       }
@@ -169,7 +172,8 @@ export default function App() {
         signOut(auth).catch(() => {});
         return;
       }
-      setAdminRole({ role: r.role, uid: user.uid, name: r.name, treeFull: r.treeFull === true });
+      setAdminRole({ role: r.role, uid: user.uid, name: r.name, treeFull: r.treeFull === true, coOwner: r.coOwner === true });
+      setIsCoOwner(r.coOwner === true);
       setAdminRoleState(r.role);
       // المشرف: الترحيب والمهام عند كل فتح للموقع وعند كل دخول (حتى بعد الخروج والدخول من جديد)
       // المشرف العام: مرة واحدة في كل فتح للموقع
@@ -203,7 +207,7 @@ export default function App() {
     knownTaskIdsRef.current = null;
     setMyTaskNotes(null);
     setNewTasks([]);
-    if (adminRole !== 'moderator' || !authUid) return;
+    if ((adminRole !== 'moderator' && !isCoOwner) || !authUid) return;
     return subscribeModeratorNotes(
       authUid,
       (d) => {
@@ -217,7 +221,7 @@ export default function App() {
       },
       () => {}
     );
-  }, [adminRole, authUid]);
+  }, [adminRole, authUid, isCoOwner]);
 
   // طلبات المراجعة: المشرف يرى طلباته (وتظهر له فوق الشجرة)، والمشرف العام يرى الكل
   useEffect(() => {
@@ -237,7 +241,7 @@ export default function App() {
           rebuildPreviewsFrom(list);
         },
         (c) => {
-          if (c.status === 'approved') roleToastRef.current?.('✓ وافق المشرف العام على تعديلك ونُشر للجميع', 'success');
+          if (c.status === 'approved') roleToastRef.current?.(`✓ وافق ${c.reviewedByName || 'المدير العام'} على تعديلك ونُشر للجميع`, 'success');
           else if (c.status === 'rejected') roleToastRef.current?.(`رُفض تعديلك${c.reviewNote ? `: ${c.reviewNote}` : ''}`, 'warning');
         }
       );
@@ -955,7 +959,7 @@ export default function App() {
   useEffect(
     () =>
       onChangeSubmitted(() => {
-        setToast({ message: '📨 أُرسل تعديلك للمراجعة — يظهر للجميع بعد موافقة المشرف العام', type: 'success' });
+        setToast({ message: '📨 أُرسل تعديلك للمراجعة — يظهر للجميع بعد الموافقة', type: 'success' });
         setTimeout(() => setToast(null), 4500);
       }),
     []
@@ -3572,7 +3576,7 @@ export default function App() {
       />
 
       {/* مركز المراجعة: المشرف العام والمشرفون */}
-      {newTasks.length > 0 && adminRole === 'moderator' && authUid && myTaskNotes && !showModWelcome && (
+      {newTasks.length > 0 && (adminRole === 'moderator' || isCoOwner) && authUid && myTaskNotes && !showModWelcome && !showOwnerWelcome && (
         <NewTaskAlert
           uid={authUid}
           notes={myTaskNotes}
@@ -3588,6 +3592,7 @@ export default function App() {
       )}
       {showOwnerWelcome && adminRole === 'owner' && (
         <OwnerWelcomeModal
+          self={isCoOwner && authUid ? { uid: authUid, name: moderatorName || 'المشرف العام', personKey: moderatorPersonKey } : null}
           pendingCount={moderationChanges.filter((c) => c.status === 'pending').length}
           photoOf={(k) => registry.people.get(k)?.photo || null}
           onOpenReviews={() => {

@@ -7,6 +7,10 @@ service cloud.firestore {
       return request.auth != null
         && (request.auth.uid in ['4uU1cbuiMVeCNe7RvHM3vl08IR13'] || isCoOwner());
     }
+    // المدير العام: المالك الأصلي الثابت (علي)
+    function isPrimaryOwner() {
+      return request.auth != null && request.auth.uid in ['4uU1cbuiMVeCNe7RvHM3vl08IR13'];
+    }
     // مشرف عام ثانٍ: role 'owner' و active في admin_roles/{uid} (قرار المالك 23 ديسمبر 2026)
     // الهوية المجهولة (زوار الختمة) لا تُفحص أصلاً حتى لا تُستهلك قراءة إضافية
     function isCoOwner() {
@@ -115,10 +119,12 @@ service cloud.firestore {
     }
 
     // مذكرات ومهام المشرفين: يكتبها المالك، ويقرؤها صاحبها، ويغيّر حالتها فقط (progress و done)
+    // توزيع المهام للمدير العام وحده (قرار المالك 24 ديسمبر 2026)، والمشرف العام الثاني يطّلع عليها
+    // ويغيّر حالة مهامه هو فقط، مثل المشرفين
     match /moderator_notes/{uid} {
       allow read: if isAdmin() || (request.auth != null && request.auth.uid == uid);
-      allow write: if isAdmin();
-      allow update: if isModerator() && request.auth.uid == uid
+      allow write: if isPrimaryOwner();
+      allow update: if (isModerator() || isCoOwner()) && request.auth.uid == uid
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['done', 'progress']);
     }
 
@@ -245,7 +251,7 @@ service cloud.firestore {
     match /{other=**} {
       allow read: if isAdmin();
       // مستندات الأشخاص تحكمها قاعدتها الخاصة أعلاه (ومنها صحة رقم الترتيب) حتى للمالك
-      allow write: if isAdmin() && other[0] != 'tree_people';
+      allow write: if isAdmin() && !(other[0] in ['tree_people', 'moderator_notes']);
     }
   }
 }
