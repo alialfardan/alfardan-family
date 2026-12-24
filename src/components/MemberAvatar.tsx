@@ -1,3 +1,4 @@
+import {rememberAvatar} from '../fardan3d/loadedAvatar';
 import React, { useState, useEffect } from 'react';
 import { getArabicInitial, loadCustomAvatarsBackup } from '../data/treeManager';
 
@@ -216,6 +217,7 @@ export const MemberAvatar: React.FC<MemberAvatarProps> = ({
   return (
     <img
       src={activeSrc}
+      onLoad={e=>rememberAvatar(e.currentTarget)}
       alt={alt || name}
       loading={loading}
       decoding="async"

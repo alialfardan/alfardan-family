@@ -1,0 +1,70 @@
+/* زر «الفردان 3D» في الرئيسية: لوح عاجي بإطار ذهبي والشجرة تخرج من أعلاه. الألوان من tokens.css فتتبع الوضعين.
+   الهاتف: الشجرة يميناً والاسم بجانبها. التابلت والكمبيوتر: الشجرة في المنتصف بين «الفردان» و«3D». */
+.f3-home {
+  position: relative; display: block; width: 100%; max-width: 36rem; margin-inline: auto; padding: 42px 0 0;
+  border: 0; background: none; color: var(--hds-text); text-align: start; cursor: pointer;
+  touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
+  transition: transform .18s;
+}
+.f3-home:active { transform: scale(.985); }
+.f3-home:focus-visible { outline: none; }
+.f3-home:focus-visible .f3-plate { outline: 3px solid var(--hds-gold); outline-offset: 3px; }
+.f3-plate {
+  display: flex; align-items: center; gap: 12px; min-height: 92px; padding: 10px 14px; padding-inline-start: 158px;
+  border: 1.5px solid var(--hds-gold); border-radius: 22px;
+  background: linear-gradient(100deg, var(--hds-surface-ivory) 35%, color-mix(in srgb, var(--hds-gold-light) 34%, var(--hds-surface-ivory)));
+  box-shadow: inset 0 0 0 4px var(--hds-surface-ivory), inset 0 0 0 5px color-mix(in srgb, var(--hds-gold) 45%, transparent), var(--hds-shadow-btn);
+}
+.f3-text { flex: 1; min-width: 0; }
+.f3-text small { display: block; font: 400 13px/1.5 var(--hds-font-body); color: var(--hds-text-secondary); }
+.f3-name { display: block; font: 800 21px/1.25 var(--hds-font-display); white-space: nowrap; color: var(--hds-emerald); }
+html.dark .f3-name { color: var(--hds-text); }
+.f3-go, .f3-turn { width: 44px; height: 44px; border-radius: 50%; place-items: center; flex: none; }
+.f3-go {
+  display: grid; color: var(--hds-gold-ink); background: linear-gradient(var(--hds-gold-btn-from), var(--hds-gold-btn-to));
+  box-shadow: var(--hds-shadow-gold); transition: transform .25s;
+}
+.f3-turn { display: none; color: var(--hds-gold); border: 1.5px solid var(--hds-gold); }
+.f3-turn svg { transition: transform .5s; }
+.f3-dial {
+  position: absolute; inset-inline-start: 15px; bottom: 9px; width: 126px; height: 44px; border: 2px solid var(--hds-gold); border-radius: 50%;
+  background: repeating-conic-gradient(from var(--turn, 0deg), var(--hds-gold) 0 2deg, transparent 2deg 15deg);
+  -webkit-mask: radial-gradient(closest-side, transparent 76%, black 77%); mask: radial-gradient(closest-side, transparent 76%, black 77%);
+}
+.f3-tree {
+  position: absolute; inset-inline-start: 4px; bottom: 12px; width: 148px; aspect-ratio: 1; pointer-events: none;
+  background: url(/fardan3d/button-first.webp) 0 0 / 100% 100% no-repeat; filter: drop-shadow(var(--hds-shadow-btn));
+  --f3-fade: radial-gradient(ellipse 47% 23% at 50% 80%, black 82%, transparent), linear-gradient(black 70%, transparent 78%);
+  -webkit-mask: var(--f3-fade); mask: var(--f3-fade);
+}
+.f3-tree.is-ready { background-image: url(/fardan3d/button-spin.webp); background-size: 600% 600%; }
+@media (hover: hover) {
+  .f3-home:hover .f3-go { transform: translateX(-4px); }
+  .f3-home:hover .f3-turn svg { transform: rotate(-90deg); }
+}
+/* أصغر الهواتف */
+@media (max-width: 374px) {
+  .f3-plate { padding-inline: 136px 9px; gap: 6px; }
+  .f3-tree { width: 128px; }
+  .f3-dial { width: 108px; inset-inline-start: 14px; }
+  .f3-name { font-size: 16px; }
+  .f3-text small { font-size: 12px; }
+}
+@media (min-width: 640px) {
+  .f3-home { padding-top: 62px; }
+  .f3-plate {
+    display: grid; grid-template-columns: minmax(0, 1fr) 172px minmax(0, 1fr); min-height: 108px; padding-inline: 72px;
+    background: linear-gradient(90deg, var(--hds-surface-ivory) 12%, color-mix(in srgb, var(--hds-gold-light) 34%, var(--hds-surface-ivory)) 50%, var(--hds-surface-ivory) 88%);
+  }
+  .f3-text, .f3-name { display: contents; }
+  .f3-word, .f3-name bdi { font: 700 28px/1.2 var(--hds-font-display); text-align: center; grid-row: 1; }
+  .f3-word { grid-column: 1; }
+  .f3-name bdi { grid-column: 3; }
+  .f3-text small { display: none; }
+  .f3-go, .f3-turn { position: absolute; bottom: 32px; }
+  .f3-go { inset-inline-end: 20px; }
+  .f3-turn { display: grid; inset-inline-start: 20px; }
+  .f3-tree { width: 184px; inset-inline-start: calc(50% - 92px); }
+  .f3-dial { width: 156px; height: 54px; inset-inline-start: calc(50% - 78px); }
+}
+@media (prefers-reduced-motion: reduce) { .f3-home, .f3-go, .f3-turn svg { transition: none; } }

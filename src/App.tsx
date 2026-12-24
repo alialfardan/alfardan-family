@@ -115,6 +115,8 @@ import { isKhatmaListPath, parseKhatmaPath } from './khatma/nav';
 const COLLECTIVE_ID = 'collective';
 import { isMemoryPhoto } from './utils/memories';
 
+import { Section3DHost } from './fardan3d/Section3DHost';
+
 export default function App() {
   // Family Data State
   const [familyState, setFamilyState] = useState<FamilyState>(() => loadSavedState());
@@ -3232,6 +3234,17 @@ export default function App() {
             />
           </div>
         )}
+
+        <Section3DHost
+          tab={currentTab}
+          registry={registry}
+          restricted={isPrivacyRestricted}
+          back={() => setCurrentTab('record')}
+          openPerson={key => {
+            setCurrentTab('tree');
+            handleSelectPerson(key, { reveal: true, center: true, openDrawer: true });
+          }}
+        />
 
         {currentTab === 'directory' && (
           <div

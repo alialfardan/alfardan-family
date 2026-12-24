@@ -1,5 +1,6 @@
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import './home-pattern.css';
+import { HomeButton } from '../fardan3d/home/HomeButton';
 import { displayTitle } from '../utils/personTitle';
 import { createPortal } from 'react-dom';
 import { FamilyTreeProcessed, ProcessedPerson, SpouseInfo, MotherInfo, FamilyVideo, ArchivalPhoto } from '../types/family';
@@ -87,7 +88,7 @@ interface FamilyExplorerViewProps {
   onOpenGraves?: (personKey: string) => void;
   onOpenMemories?: () => void;
   /** أزرار الوصول السريع تحت البحث */
-  onQuickNav?: (tab: 'tree' | 'memories' | 'doc' | 'graves') => void;
+  onQuickNav?: (tab: 'tree' | 'memories' | 'doc' | 'graves' | 'fardan3d') => void;
 }
 
 const PROTECTED_TRUNK_KEYS = new Set(['ot0', 'ot1', 'ot2', 'am_mvzm8u6pyafp', 'ot3', 'oF']);
@@ -661,6 +662,9 @@ export const FamilyExplorerView: React.FC<FamilyExplorerViewProps> = ({
                 ))}
               </nav>
             )}
+
+            {/* زر «الفردان 3D» أسفل الأزرار الأربعة (بطلب المالك 24 ديسمبر 2026) */}
+            {onQuickNav && <HomeButton onOpen={() => onQuickNav('fardan3d')} />}
 
             {/* Centered Family Privacy Mode Guidance & Button («أنا من العائلة 🔒» / «أنا من العائلة 🔓 - وضع العائلة مفعل»)
                 Positioned directly under the Registered Members counter and directly above the Search box */}
