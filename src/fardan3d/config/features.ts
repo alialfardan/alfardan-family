@@ -6,6 +6,7 @@
 export const FEATURES = {
   // القسم كله (بطاقته في «سجل العائلة» وصفحته)
   section: true,
+  homeButton: true, // زر «الفردان 3D» في الصفحة الرئيسية
 
   // الرحلات (رحلة «أجدادي» أساسية ولا تُوقف)
   descendantsJourney: true, // ذريتي

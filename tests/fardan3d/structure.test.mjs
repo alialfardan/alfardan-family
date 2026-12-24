@@ -16,7 +16,7 @@ test('لا اتصال بقاعدة البيانات ولا طلبات شبكة �
   }
 });
 test('ملفات الإعدادات خفيفة: لا تستورد مكتبة الرسوم ولا المشاهد مباشرة',()=>{
-  for(const f of files.filter(f=>f.startsWith('config')||f==='Section3DHost.tsx'))
+  for(const f of files.filter(f=>/^(config|home)\//.test(f)||f==='Section3DHost.tsx'))
     for(const line of read(f).split('\n').filter(l=>/^import /.test(l)))assert.ok(!/three|scenes|core\//.test(line),f+': '+line);
 });
 test('النواة لا تعرف الوحدات، والوحدات لا تستورد المشهد الجامع',()=>{
