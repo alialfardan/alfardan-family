@@ -115,6 +115,8 @@ import { isKhatmaListPath, parseKhatmaPath } from './khatma/nav';
 const COLLECTIVE_ID = 'collective';
 import { isMemoryPhoto } from './utils/memories';
 
+const FardanJourney = React.lazy(() => import('./fardan3d/FardanJourney'));
+
 export default function App() {
   // Family Data State
   const [familyState, setFamilyState] = useState<FamilyState>(() => loadSavedState());
@@ -3230,6 +3232,23 @@ export default function App() {
               registry={registry}
               onNavigate={(tab) => setCurrentTab(tab)}
             />
+          </div>
+        )}
+
+        {currentTab === 'fardan3d' && (
+          <div className={PAGE_CLASS + ' w-full h-full overflow-y-auto overscroll-contain'}>
+            <React.Suspense fallback={<p role="status" className="p-6 text-center">جارٍ تجهيز الشجرة…</p>}>
+              <FardanJourney
+                key={isPrivacyRestricted ? 'public' : 'family'}
+                registry={registry}
+                restricted={isPrivacyRestricted}
+                back={() => setCurrentTab('record')}
+                openPerson={key => {
+                  setCurrentTab('tree');
+                  handleSelectPerson(key, { reveal: true, center: true, openDrawer: true });
+                }}
+              />
+            </React.Suspense>
           </div>
         )}
 
