@@ -27,6 +27,7 @@ import type { FamilyTreeProcessed } from '../types/family';
 import type { PendingChange, ModeratorRole } from '../firebase/moderation';
 import { rejectChange, withdrawChange, subscribeModerators, saveModerator, setModeratorTreeFull, setModeratorActive, setModeratorOwner, loadChangeHistory } from '../firebase/moderation';
 import { applyPendingChange, findConflicts, getCloudRecord } from '../firebase/peopleTreeService';
+import { isPrimaryOwner } from '../firebase/role';
 
 /** توقيع ثابت لسجل شخص (بلا وقت التحديث) لمقارنة النسخ. */
 function stableSig(r: any): string {
@@ -525,6 +526,27 @@ const ModeratorTasks: React.FC<{ mod: ModeratorRole; onShowToast: Props['onShowT
 };
 
 
+// ===== المشرف العام الثاني يطّلع على مهام المشرفين دون تعديلها (التوزيع للمدير العام وحده) =====
+const ModeratorTasksView: React.FC<{ uid: string }> = ({ uid }) => {
+  const [notes, setNotes] = useState<ModeratorNotesDoc | null>(null);
+  useEffect(() => subscribeModeratorNotes(uid, setNotes, () => setNotes(EMPTY_NOTES)), [uid]);
+  if (!notes) return <p className="text-xs text-slate-500 mt-2">جارٍ التحميل…</p>;
+  if (notes.items.length === 0) return <p className="text-xs text-slate-500 mt-2">لا مهام. توزيع المهام للمدير العام.</p>;
+  return (
+    <ul className="mt-2 space-y-1.5">
+      {notes.items.map((n) => {
+        const st = noteStatus(notes, n.id);
+        return (
+          <li key={n.id} className="rounded-xl border border-slate-200 p-2 text-xs text-slate-800 flex items-start justify-between gap-2">
+            <span className="whitespace-pre-wrap break-words flex-1">{n.text}</span>
+            <span className="font-bold flex-shrink-0">{st === 'done' ? '✓ أُنجز' : st === 'progress' ? '⏳ تحت الإنجاز' : 'لم تبدأ'}</span>
+          </li>
+        );
+      })}
+    </ul>
+  );
+};
+
 // ===== مهام المشرف في «تعديلاتي»: تبقى ظاهرة حتى ينجزها =====
 const MyTasks: React.FC<{ uid: string }> = ({ uid }) => {
   const [notes, setNotes] = useState<ModeratorNotesDoc | null>(null);
@@ -534,7 +556,7 @@ const MyTasks: React.FC<{ uid: string }> = ({ uid }) => {
   return (
     <section className="bg-white rounded-3xl border-2 border-amber-300 shadow-sm p-4 space-y-3">
       <h3 className="font-bold font-['Alexandria'] text-slate-900 flex items-center gap-1.5">
-        <NotebookPen className="w-4 h-4 text-amber-600" /> مهامي من المشرف العام
+        <NotebookPen className="w-4 h-4 text-amber-600" /> مهامي من المدير العام
         <span className={`text-[11px] px-2 py-0.5 rounded-full font-bold border ${open ? 'bg-amber-50 text-amber-900 border-amber-200' : 'bg-emerald-50 text-emerald-800 border-emerald-200'}`}>
           {open ? `${open} لم تُنجز` : '✓ كلها منجزة'}
         </span>
@@ -692,7 +714,7 @@ const ModeratorsAdmin: React.FC<{ onShowToast: Props['onShowToast']; mods: Moder
               {m.treeFull ? '✓ صلاحية كاملة في الشجرة: يضيف ويعدّل ويحذف مباشرة (اضغط للسحب)' : 'تعديلات الأسماء تمر بمراجعتك — اضغط لمنح صلاحية كاملة في الشجرة'}
             </button>
           )}
-          {openUid === m.uid && <ModeratorTasks mod={m} onShowToast={onShowToast} />}
+          {openUid === m.uid && (isPrimaryOwner() ? <ModeratorTasks mod={m} onShowToast={onShowToast} /> : <ModeratorTasksView uid={m.uid} />)}
         </section>
       ))}
     </div>
@@ -798,7 +820,7 @@ export const ModerationCenter: React.FC<Props> = ({ isOpen, onClose, role, myNam
               <p className="text-xs text-emerald-100/90 truncate">
                 {role === 'owner'
                   ? 'لا يظهر أي تعديل لمشرف للزوار قبل موافقتك'
-                  : `المشرف: ${myName || ''} — تعديلاتك تظهر للجميع بعد موافقة المشرف العام`}
+                  : `المشرف: ${myName || ''} — تعديلاتك تظهر للجميع بعد الموافقة`}
               </p>
             </div>
             <button
@@ -833,6 +855,7 @@ export const ModerationCenter: React.FC<Props> = ({ isOpen, onClose, role, myNam
         </div>
 
         <div className="flex-1 overflow-y-auto overscroll-contain p-3 sm:p-4 space-y-3" style={{ paddingBottom: 'calc(var(--sab) + 12px)' }}>
+          {tab === 'pending' && role === 'owner' && !isPrimaryOwner() && myUid && <MyTasks uid={myUid} />}
           {tab === 'pending' &&
             (pending.length === 0 ? (
               <Empty text="لا توجد تعديلات بانتظار المراجعة" />

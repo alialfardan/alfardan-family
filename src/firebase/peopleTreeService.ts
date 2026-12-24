@@ -550,7 +550,7 @@ export async function applyPendingChange(change: PendingChange, force = false): 
   batch.update(doc(db, PENDING_COLLECTION, change.id), {
     status: 'approved',
     reviewedBy: role.uid,
-    reviewedByName: role.name || 'المشرف العام',
+    reviewedByName: role.name || 'المدير العام',
     reviewedAt: now,
     reviewNote: null,
     attachments: stripAttachmentImages(change.attachments)

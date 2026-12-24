@@ -66,6 +66,10 @@ const cases = [
   ['مشرف عام موقوف يعيد تفعيل نفسه', 'coOff', 'PATCH', 'admin_roles/cooff-uid-test', { role: 'owner', active: true }, null, 'deny'],
   ['المشرف يرقّي نفسه إلى مشرف عام', 'mod', 'PATCH', 'admin_roles/mod-uid-test', { role: 'owner', active: true }, null, 'deny'],
   ['حساب غريب يجعل نفسه مشرفاً عاماً', 'stranger', 'PATCH', 'admin_roles/stranger-uid-test', { role: 'owner', active: true }, null, 'deny'],
+  ['المدير العام يوزّع مهمة على المشرف العام الثاني', 'owner', 'PATCH', 'moderator_notes/co-uid-test', { items: 'x', done: { a: 0 } }, null, 'allow'],
+  ['المشرف العام الثاني يوزّع مهمة على مشرف', 'co', 'PATCH', 'moderator_notes/mod-uid-test', { items: 'x' }, null, 'deny'],
+  ['المشرف العام الثاني يغيّر حالة مهامه هو', 'co', 'PATCH', 'moderator_notes/co-uid-test', { done: { a: 1 } }, ['done'], 'allow'],
+  ['المشرف العام الثاني يضيف مهمة لنفسه', 'co', 'PATCH', 'moderator_notes/co-uid-test', { items: 'مهمة جديدة' }, ['items'], 'deny'],
   ['المالك يمنح دور مشرف', 'owner', 'PATCH', 'admin_roles/zz-test-uid', { role: 'moderator', active: false }, null, 'allow'],
 ];
 const rows = []; let fails = 0; const created = [];
@@ -79,7 +83,7 @@ for (const [d, who, m, path, f, mask, exp] of cases) {
 const priv = await fetch(`${FS}/admin_roles/mod-uid-test`, { headers: { Authorization: `Bearer ${T.stranger}` } });
 rows.push({ الحالة: 'حساب غريب يقرأ أدوار المشرفين', الدور: 'stranger', المتوقع: 'يُرفض', النتيجة: priv.status === 403 ? 'رُفض' : 'سُمح', مطابق: priv.status === 403 }); if (priv.status !== 403) fails++;
 // تنظيف: حذف ما أُنشئ (برمز الخدمة)
-for (const p of ['tree_people/zz-test-person', 'tree_people/zz-test-o', 'tree_people/zz-test-v', 'tree_people/zz-test-s', 'tree_people/zz-test-m', 'tree_people/zz-test-e', 'tree_people/zz-test-c', 'admin_roles/zz-test-uid', 'settings/zz-test', 'family_tree/zz-test', 'member_avatars/zz-test'])
+for (const p of ['tree_people/zz-test-person', 'tree_people/zz-test-o', 'tree_people/zz-test-v', 'tree_people/zz-test-s', 'tree_people/zz-test-m', 'tree_people/zz-test-e', 'tree_people/zz-test-c', 'admin_roles/zz-test-uid', 'settings/zz-test', 'family_tree/zz-test', 'member_avatars/zz-test', 'moderator_notes/co-uid-test'])
   await fetch(`${FS}/${p}`, { method: 'DELETE', headers: { Authorization: 'Bearer owner' } });
 const pend = await (await fetch(`${FS}/pending_changes?pageSize=300`, { headers: { Authorization: 'Bearer owner' } })).json();
 for (const x of pend.documents || []) if (!JSON.stringify(x).includes('اختبار')) await fetch(`http://127.0.0.1:8080/v1/${x.name}`, { method: 'DELETE', headers: { Authorization: 'Bearer owner' } });

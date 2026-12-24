@@ -325,7 +325,7 @@ export async function rejectChange(change: PendingChange, note: string): Promise
   await updateDoc(doc(PENDING_COL, change.id), {
     status: 'rejected',
     reviewedBy: role.uid,
-    reviewedByName: role.name || 'المشرف العام',
+    reviewedByName: role.name || 'المدير العام',
     reviewedAt: Date.now(),
     reviewNote: note.trim() || null,
     attachments: stripAttachmentImages(change.attachments)
@@ -357,14 +357,16 @@ export async function withdrawChange(change: PendingChange): Promise<void> {
 
 // ===== الأدوار =====
 /** دور الداخل: مشرف إن وُجد له مستند فعّال في admin_roles، وإلا فهو المالك. */
-export async function loadRoleFor(uid: string): Promise<{ role: 'owner' | 'moderator'; name: string | null; personKey?: string | null; treeFull?: boolean }> {
+export async function loadRoleFor(uid: string): Promise<{ role: 'owner' | 'moderator'; name: string | null; personKey?: string | null; treeFull?: boolean; coOwner?: boolean }> {
   try {
     const snap = await getDoc(doc(ROLES_COL, uid));
     if (snap.exists()) {
       const d = snap.data() as ModeratorRole;
       if (d.role === 'owner') {
         // مشرف عام ثانٍ: صلاحيات المالك كاملة ما دام مفعّلاً
-        return d.active === false ? { role: 'moderator', name: null } : { role: 'owner', name: d.name || null };
+        return d.active === false
+          ? { role: 'moderator', name: null }
+          : { role: 'owner', name: d.name || 'المشرف العام', personKey: typeof d.personKey === 'string' ? d.personKey : null, coOwner: true };
       }
       if (d.role === 'moderator') {
         return d.active === false

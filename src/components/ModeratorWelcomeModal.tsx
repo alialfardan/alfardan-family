@@ -163,7 +163,7 @@ export default function ModeratorWelcomeModal({ uid, name, personKey, photo, gen
                 )}
                 <div className="min-w-0">
                   <h3 className="font-bold text-slate-900 font-['Alexandria'] leading-snug">
-                    مهامك من المشرف العام {hasTasks && <span className="text-xs font-bold text-amber-800">({open.length})</span>}
+                    مهامك من المدير العام {hasTasks && <span className="text-xs font-bold text-amber-800">({open.length})</span>}
                   </h3>
                   {owner?.name && <p className="text-xs text-emerald-800 font-semibold">{owner.name}</p>}
                 </div>
@@ -223,7 +223,7 @@ export default function ModeratorWelcomeModal({ uid, name, personKey, photo, gen
               <p className="font-bold text-slate-900 text-sm">تذكير بصلاحياتك</p>
               <p>✓ تنشر مباشرة: سجل الراحلين (الوفاة والقبور)، وأعلام العائلة، ومرئيات العائلة، والصور والذكريات، والأخبار، وريلز إنستغرام.</p>
               <p>⏳ تُرسل للمراجعة: باقي تعديلات الأشخاص في الشجرة (الأسماء والإضافة والحذف)، والوثائق.</p>
-              {pendingCount > 0 && <p className="text-amber-800 font-bold">لديك {pendingCount} طلب ينتظر موافقة المشرف العام.</p>}
+              {pendingCount > 0 && <p className="text-amber-800 font-bold">لديك {pendingCount} طلب ينتظر الموافقة.</p>}
             </section>
 
             {hasTasks && <p className="text-xs text-slate-500 text-center">📌 تبقى مهامك في قسم «تعديلاتي» حتى تنجزها.</p>}
