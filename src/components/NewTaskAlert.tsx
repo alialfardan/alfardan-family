@@ -44,7 +44,7 @@ export default function NewTaskAlert({ uid, notes, items, photoOf, onLocalChange
             </div>
             <div className="min-w-0">
               <p className="text-amber-200 text-sm font-bold">{items.length > 1 ? `${items.length} مهام جديدة` : 'مهمة جديدة'}</p>
-              <h2 className="text-lg font-extrabold font-['Alexandria'] leading-snug">من المشرف العام{owner?.name ? ` — ${owner.name}` : ''}</h2>
+              <h2 className="text-lg font-extrabold font-['Alexandria'] leading-snug">من المدير العام{owner?.name ? ` — ${owner.name}` : ''}</h2>
             </div>
           </div>
         </div>

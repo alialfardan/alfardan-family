@@ -9,11 +9,14 @@ import { ClipboardList, Crown, X } from 'lucide-react';
 import { getDocs, collection } from 'firebase/firestore';
 import { db } from '../firebase/config';
 import { loadOwnerProfile, type OwnerProfile } from '../firebase/ownerProfile';
-import { loadModeratorNotes, noteStatus } from '../firebase/moderatorNotes';
+import { loadModeratorNotes, noteStatus, EMPTY_NOTES, type ModeratorNotesDoc } from '../firebase/moderatorNotes';
+import ModeratorTaskList from './ModeratorTaskList';
 import { formatGregorianAr, formatHijriAr } from '../utils/hijri';
 import { MemberAvatar } from './MemberAvatar';
 
 interface Props {
+  /** المشرف العام الثاني (محمد): رسالته باسمه وصورته، ومهامه من المدير العام بدل مهام المشرفين */
+  self?: { uid: string; name: string; personKey: string | null } | null;
   pendingCount: number;
   photoOf: (key: string) => string | null;
   onOpenReviews: () => void;
@@ -38,16 +41,23 @@ const todayIso = () => {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
 };
 
-export default function OwnerWelcomeModal({ pendingCount, photoOf, onOpenReviews, onClose }: Props) {
+export default function OwnerWelcomeModal({ self = null, pendingCount, photoOf, onOpenReviews, onClose }: Props) {
   const [owner, setOwner] = useState<OwnerProfile | null>(null);
   const [mods, setMods] = useState<ModSummary[] | null>(null);
+  const [myNotes, setMyNotes] = useState<ModeratorNotesDoc | null>(null);
 
   useEffect(() => {
     loadOwnerProfile().then(setOwner);
+    if (self) {
+      loadModeratorNotes(self.uid)
+        .then(setMyNotes)
+        .catch(() => setMyNotes(EMPTY_NOTES));
+      return;
+    }
     (async () => {
       try {
         const qs = await getDocs(collection(db, 'admin_roles'));
-        const list = qs.docs.map((d) => ({ uid: d.id, ...(d.data() as any) })).filter((m) => m.role === 'moderator' && m.active !== false);
+        const list = qs.docs.map((d) => ({ uid: d.id, ...(d.data() as any) })).filter((m) => (m.role === 'moderator' || m.role === 'owner') && m.active !== false);
         const out: ModSummary[] = [];
         for (const m of list) {
           const n = await loadModeratorNotes(m.uid).catch(() => null);
@@ -70,7 +80,10 @@ export default function OwnerWelcomeModal({ pendingCount, photoOf, onOpenReviews
   }, []);
 
   const iso = todayIso();
-  const name = owner?.name || 'المشرف العام';
+  // علي: المدير العام · محمد: المشرف العام (الصلاحيات نفسها، وكلٌّ باسمه وصورته)
+  const me = self ? { name: self.name, personKey: self.personKey } : owner;
+  const name = me?.name || 'المدير العام';
+  const title = self ? 'المشرف العام' : 'المدير العام';
   const h = new Date().getHours();
 
   return createPortal(
@@ -95,22 +108,22 @@ export default function OwnerWelcomeModal({ pendingCount, photoOf, onOpenReviews
           <div className="relative flex items-center gap-3">
             <div className="relative w-16 h-16 flex-shrink-0">
               <div className="w-16 h-16 rounded-2xl overflow-hidden ring-2 ring-amber-300 shadow-lg bg-white/10">
-                {owner?.personKey ? (
-                  <MemberAvatar src={photoOf(owner.personKey) || undefined} personKey={owner.personKey} name={name} gender="m" imgClassName="w-full h-full object-cover" />
+                {me?.personKey ? (
+                  <MemberAvatar src={photoOf(me.personKey) || undefined} personKey={me.personKey} name={name} gender="m" imgClassName="w-full h-full object-cover" />
                 ) : (
                   <div className="w-full h-full flex items-center justify-center">
                     <Crown className="w-7 h-7 text-amber-300" />
                   </div>
                 )}
               </div>
-              <span className="absolute -bottom-1.5 -left-1.5 w-7 h-7 rounded-full bg-emerald-900 ring-2 ring-amber-300 flex items-center justify-center" title="المشرف العام">
+              <span className="absolute -bottom-1.5 -left-1.5 w-7 h-7 rounded-full bg-emerald-900 ring-2 ring-amber-300 flex items-center justify-center" title={title}>
                 <Crown className="w-4 h-4 text-amber-300" />
               </span>
             </div>
             <div className="min-w-0">
               <p className="text-amber-200 text-sm font-bold">{h < 12 ? 'صباح الخير' : 'مساء الخير'} 🌿</p>
               <h2 className="text-xl sm:text-2xl font-extrabold font-['Alexandria'] leading-snug">أهلاً بك يا {name}</h2>
-              <p className="text-[11px] text-emerald-100/80 font-bold mt-0.5">المشرف العام</p>
+              <p className="text-[11px] text-emerald-100/80 font-bold mt-0.5">{title}</p>
             </div>
           </div>
           <p className="relative text-xs text-emerald-100/90 mt-3">
@@ -118,7 +131,7 @@ export default function OwnerWelcomeModal({ pendingCount, photoOf, onOpenReviews
           </p>
           {greeting_ && (
             <>
-              <p className="relative text-sm text-emerald-50 mt-3">جارٍ تجهيز ملخص اليوم: الطلبات ومهام المشرفين…</p>
+              <p className="relative text-sm text-emerald-50 mt-3">{self ? 'جارٍ تجهيز ملخص اليوم: الطلبات ومهامك…' : 'جارٍ تجهيز ملخص اليوم: الطلبات ومهام المشرفين…'}</p>
               <div className="relative h-1 mt-4 rounded-full bg-white/15 overflow-hidden">
                 <div className="h-full bg-amber-300 mod-welcome-timer" style={{ animationDuration: `${GREET_MS}ms` }} />
               </div>
@@ -146,6 +159,21 @@ export default function OwnerWelcomeModal({ pendingCount, photoOf, onOpenReviews
             )}
           </div>
 
+          {self && (
+            <section className="space-y-2">
+              <h3 className="font-bold text-slate-900 text-sm font-['Alexandria']">
+                مهامك من المدير العام{owner?.name ? ` — ${owner.name}` : ''}
+              </h3>
+              {myNotes === null ? (
+                <p className="text-xs text-slate-500">جارٍ التحميل…</p>
+              ) : myNotes.items.filter((n) => noteStatus(myNotes, n.id) !== 'done').length === 0 ? (
+                <p className="text-xs text-emerald-800 font-bold">✓ لا مهام مفتوحة</p>
+              ) : (
+                <ModeratorTaskList uid={self.uid} notes={myNotes} onLocalChange={setMyNotes} showDone={false} />
+              )}
+            </section>
+          )}
+          {!self && (
           <section className="space-y-2">
             <h3 className="font-bold text-slate-900 text-sm font-['Alexandria']">مهام المشرفين</h3>
             {mods === null ? (
@@ -176,6 +204,7 @@ export default function OwnerWelcomeModal({ pendingCount, photoOf, onOpenReviews
               ))
             )}
           </section>
+          )}
 
           <button
             type="button"

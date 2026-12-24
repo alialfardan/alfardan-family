@@ -10,6 +10,8 @@ export interface AdminRoleState {
   name: string | null;
   /** مشرف بصلاحية كاملة في الشجرة: إضافاته وتعديلاته وحذفه تُنشر مباشرة (قرار المالك 20 ديسمبر 2026) */
   treeFull?: boolean;
+  /** مشرف عام ثانٍ (محمد): صلاحيات المالك كاملة، لكن توزيع المهام للمدير العام وحده */
+  coOwner?: boolean;
 }
 
 let current: AdminRoleState = { role: null, uid: null, name: null };
@@ -33,6 +35,11 @@ export function setAdminRole(next: AdminRoleState): void {
 /** هل الداخل مشرف تُرسل تعديلاته للمراجعة بدل نشرها؟ */
 export function isModeratorMode(): boolean {
   return current.role === 'moderator';
+}
+
+/** المدير العام (المالك الأصلي الثابت): وحده يوزّع المهام على المشرفين */
+export function isPrimaryOwner(): boolean {
+  return current.role === 'owner' && current.coOwner !== true;
 }
 
 /** هل الداخل مشرف بصلاحية كاملة في الشجرة (يكتب الأسماء مباشرة بلا مراجعة)؟ */
