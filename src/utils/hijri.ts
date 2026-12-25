@@ -1,5 +1,5 @@
 /**
- * التاريخ الهجري (تقويم أم القرى) بجانب الميلادي، وحساب ذكرى الوفاة السنوية.
+ * التاريخ الميلادي هو الرسمي في الموقع، والهجري (تقويم أم القرى) ثانوي بجانبه، وحساب ذكرى الوفاة السنوية.
  * يعتمد على Intl في المتصفح (لا مكتبات إضافية). يقرأ التواريخ فقط ولا يكتب أي بيانات.
  */
 
@@ -69,6 +69,12 @@ export function formatHijriAr(s?: string | null): string | null {
   } catch {
     return null;
   }
+}
+
+/** التاريخان في سطر واحد، الميلادي أولاً: «26 ديسمبر 1973 · 1 ذو الحجة 1393 هـ» */
+export function formatBothAr(s?: string | null): string {
+  // مسافات غير قابلة للكسر داخل كل تاريخ: ينتقل التاريخ كاملاً إلى السطر التالي
+  return [formatGregorianAr(s), formatHijriAr(s)].filter(Boolean).map((d) => d!.replace(/ /g, '\u00a0')).join(' · ');
 }
 
 /** للسنة الميلادية وحدها: السنة الهجرية المقابلة تقريبياً «1437–1438 هـ». */
@@ -175,6 +181,35 @@ export function nextGregorianAnniversary(
     }
   }
   return null;
+}
+
+/** «سنة واحدة» / «سنتان» / «5 سنوات» / «53 سنة» */
+export function yearsCountAr(n: number): string {
+  if (n === 1) return 'سنة واحدة';
+  if (n === 2) return 'سنتان';
+  const r = n % 100;
+  return `${n} ${r >= 3 && r <= 10 ? 'سنوات' : 'سنة'}`;
+}
+
+/**
+ * كم سنة ميلادية على الوفاة، لبطاقة الذكرى ونصها. قبل الذكرى بأسبوع أو أقل يُذكر رقم الذكرى نفسها
+ * («53 سنة على وفاته») لأن البطاقة تُنشر لأجلها، وإلا السنوات المكتملة فقط («مضت على وفاته 52 سنة»).
+ */
+export function yearsSinceDeathAr(
+  deathIso: string | null | undefined,
+  deathYear: number | null | undefined,
+  female: boolean,
+  today: YMD = todayYMD()
+): string | null {
+  const his = female ? 'وفاتها' : 'وفاته';
+  const next = nextGregorianAnniversary(deathIso, today, 366);
+  if (next) {
+    if (next.daysUntil <= 7) return `${yearsCountAr(next.years)} على ${his}`;
+    return next.years > 1 ? `مضت على ${his} ${yearsCountAr(next.years - 1)}` : null;
+  }
+  // السنة وحدها مسجلة: العدد تقريبي
+  if (parseIsoDate(deathIso) || !deathYear || deathYear >= today.y) return null;
+  return `مضت على ${his} ${yearsCountAr(today.y - deathYear)} تقريباً`;
 }
 
 /** «اليوم» / «غداً» / «بعد 3 أيام» */

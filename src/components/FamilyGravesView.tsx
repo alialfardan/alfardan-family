@@ -391,7 +391,7 @@ export const FamilyGravesView: React.FC<FamilyGravesViewProps> = ({
     return url;
   };
 
-  // ذكرى الوفاة خلال الأيام القادمة (هجري وميلادي) — قراءة فقط
+  // ذكرى الوفاة خلال الأيام القادمة: الميلادي (الرسمي) أولاً ثم الهجري — قراءة فقط
   const ANNIVERSARY_WINDOW_DAYS = 7;
   const upcomingAnniversaries = useMemo(() => {
     const today = todayYMD();
@@ -407,14 +407,15 @@ export const FamilyGravesView: React.FC<FamilyGravesViewProps> = ({
       const events: AnniversaryInfo[] = [];
       const h = lookahead ? nextHijriAnniversary(p.deathDate, lookahead) : null;
       const g = nextGregorianAnniversary(p.deathDate, today, ANNIVERSARY_WINDOW_DAYS);
-      if (h) events.push(h);
       if (g) events.push(g);
+      if (h) events.push(h);
       if (events.length) {
-        events.sort((a, b) => a.daysUntil - b.daysUntil);
         items.push({ person: p, events, soonest: events[0].daysUntil });
       }
     }
-    return items.sort((a, b) => a.soonest - b.soonest || a.person.name.localeCompare(b.person.name, 'ar'));
+    // أصحاب الذكرى الميلادية أولاً، ثم من تحلّ ذكراه بالهجري فقط
+    const rank = (i: { events: AnniversaryInfo[] }) => (i.events[0].calendar === 'gregorian' ? 0 : 1);
+    return items.sort((a, b) => rank(a) - rank(b) || a.soonest - b.soonest || a.person.name.localeCompare(b.person.name, 'ar'));
   }, [deceasedMembers]);
   const [showAllAnniversaries, setShowAllAnniversaries] = useState(false);
 
@@ -800,13 +801,13 @@ export const FamilyGravesView: React.FC<FamilyGravesViewProps> = ({
         </Suspense>
       )}
 
-      {/* 4ب. ذكرى الوفاة القريبة (هجري وميلادي) */}
+      {/* 4ب. ذكرى الوفاة القريبة (الميلادي أولاً ثم الهجري) */}
       {upcomingAnniversaries.length > 0 && (
         <div className="bg-white border border-amber-200 rounded-3xl shadow-sm overflow-hidden">
           <div className="px-4 sm:px-5 py-3 bg-gradient-to-l from-emerald-900 via-emerald-800 to-slate-900 text-white flex items-center justify-between gap-3">
             <div>
               <h2 className="text-sm sm:text-base font-bold font-['Alexandria'] text-amber-300">🕯️ ذكرى الوفاة القريبة</h2>
-              <p className="text-[11px] text-emerald-100/90 mt-0.5">خلال الأيام السبعة القادمة، بالتقويمين الهجري والميلادي</p>
+              <p className="text-[11px] text-emerald-100/90 mt-0.5">خلال الأيام السبعة القادمة، بالتاريخ الميلادي، ثم الهجري</p>
             </div>
             <span className="flex-shrink-0 px-2.5 py-1 rounded-full bg-amber-400/20 border border-amber-300/40 text-amber-200 text-[11px] font-bold">
               {upcomingAnniversaries.length}
@@ -852,12 +853,12 @@ export const FamilyGravesView: React.FC<FamilyGravesViewProps> = ({
                           className={`px-2 py-0.5 rounded-full text-[10px] font-bold border whitespace-nowrap ${
                             ev.daysUntil === 0
                               ? 'bg-amber-500 text-white border-amber-500'
-                              : ev.calendar === 'hijri'
+                              : ev.calendar === 'gregorian'
                               ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
                               : 'bg-slate-50 text-slate-700 border-slate-200'
                           }`}
                         >
-                          {daysUntilLabel(ev.daysUntil)} · {ev.calendar === 'hijri' ? 'هجري' : 'ميلادي'} · {anniversaryOrdinal(ev.years)}
+                          {daysUntilLabel(ev.daysUntil)} · {anniversaryOrdinal(ev.years)}{ev.calendar === 'hijri' ? ' بالهجري' : ''}
                         </span>
                       ))}
                     </div>

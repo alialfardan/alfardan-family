@@ -183,10 +183,12 @@ function anniversaries(reg: ReturnType<typeof loadRegistry>['reg'], days: number
   const out: Array<{ p: ProcessedPerson; ev: AnniversaryInfo[] }> = [];
   for (const p of reg.people.values()) {
     if (!p.isDeceased || !p.deathDate || p.deleted) continue;
-    const ev = [nextHijriAnniversary(p.deathDate, look), nextGregorianAnniversary(p.deathDate, today, days)].filter(Boolean) as AnniversaryInfo[];
-    if (ev.length) out.push({ p, ev: ev.sort((a, b) => a.daysUntil - b.daysUntil) });
+    const ev = [nextGregorianAnniversary(p.deathDate, today, days), nextHijriAnniversary(p.deathDate, look)].filter(Boolean) as AnniversaryInfo[];
+    if (ev.length) out.push({ p, ev });
   }
-  return out.sort((a, b) => a.ev[0].daysUntil - b.ev[0].daysUntil);
+  // الميلادي هو الرسمي: أصحابه أولاً، ثم من تحلّ ذكراه بالهجري فقط
+  const rank = (e: AnniversaryInfo) => (e.calendar === 'gregorian' ? 0 : 1);
+  return out.sort((a, b) => rank(a.ev[0]) - rank(b.ev[0]) || a.ev[0].daysUntil - b.ev[0].daysUntil);
 }
 
 const ymdIso = (d: { y: number; m: number; d: number }) => `${d.y}-${String(d.m).padStart(2, '0')}-${String(d.d).padStart(2, '0')}`;
@@ -339,8 +341,8 @@ async function report() {
   if (!ann.length) lines.push('لا توجد');
   for (const { p, ev } of ann.slice(0, 25)) {
     const e = ev[0];
-    const cal = e.calendar === 'hijri' ? 'هجرية' : 'ميلادية';
-    lines.push(`🕯️ ${esc(lineage(p, reg))} — ${esc(daysUntilLabel(e.daysUntil))}، ${esc(anniversaryOrdinal(e.years))} (${cal})`);
+    const cal = e.calendar === 'hijri' ? ' (بالهجري)' : '';
+    lines.push(`🕯️ ${esc(lineage(p, reg))} — ${esc(daysUntilLabel(e.daysUntil))}، ${esc(anniversaryOrdinal(e.years))}${cal}`);
   }
   if (ann.length > 25) lines.push(`… و${ann.length - 25} غيرهم`);
   // ===== الختمة القرآنية الجماعية (V3) =====

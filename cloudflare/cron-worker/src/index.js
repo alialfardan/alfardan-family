@@ -12,7 +12,7 @@ const JOBS = {
   '20 8 * * *': { workflow: 'backup-firestore.yml', inputs: { only_if_missing: 'true' } }, // 11:20 البحرين: النسخة الاحتياطية بعد تجديد الحصة
   '45 3 * * *': { workflow: 'telegram-bot.yml', inputs: { mode: 'report', only_if_missing: 'true' } }, // 6:45 البحرين: تقرير الصباح
   '25 */6 * * *': { workflow: 'telegram-bot.yml', inputs: { mode: 'uptime' } }, // فحص الموقع كل 6 ساعات
-  '37 5 * * *': { workflow: 'memorial-reminder.yml' } // 8:37 البحرين: تذكير الذكرى الهجرية (غداً) على تيليغرام
+  '37 5 * * *': { workflow: 'memorial-reminder.yml' } // 8:37 البحرين: تذكير الذكرى الميلادية (غداً) على تيليغرام
 };
 
 async function dispatch(env, job) {

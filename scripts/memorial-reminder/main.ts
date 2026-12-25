@@ -8,7 +8,7 @@ import { DEFAULT_FAMILY_DATA, mergeFamilyStates, buildFamilyRegistry, deduplicat
 import { decodeState } from '../../src/firebase/peopleCodec';
 import { buildMemorialInfo } from '../../src/utils/memorialInfo';
 import { buildMemorialText, renderMemorialCard } from '../../src/utils/memorialShare';
-import { todayYMD, buildHijriLookahead, nextHijriAnniversary } from '../../src/utils/hijri';
+import { todayYMD, nextGregorianAnniversary } from '../../src/utils/hijri';
 
 export interface ReminderItem {
   key: string;
@@ -35,11 +35,11 @@ async function collect(daysAhead: number, onlyKey?: string): Promise<ReminderIte
   const state = mergeFamilyStates(DEFAULT_FAMILY_DATA, decoded);
   const registry = buildFamilyRegistry(state);
 
-  const look = buildHijriLookahead(todayYMD(), 370);
+  const today = todayYMD();
   const out: ReminderItem[] = [];
   for (const person of registry.people.values()) {
     if (!person.deathDate) continue;
-    if (onlyKey ? person.key !== onlyKey : nextHijriAnniversary(person.deathDate, look)?.daysUntil !== daysAhead) continue;
+    if (onlyKey ? person.key !== onlyKey : nextGregorianAnniversary(person.deathDate, today, 366)?.daysUntil !== daysAhead) continue;
     const info = buildMemorialInfo(person, registry);
     const card = await renderMemorialCard(info);
     out.push({
