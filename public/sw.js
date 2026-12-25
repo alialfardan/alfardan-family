@@ -27,7 +27,7 @@ self.addEventListener('push', (event) => {
       dir: 'rtl',
       lang: 'ar',
       tag: d.tag || undefined,
-      data: { url: typeof d.url === 'string' && d.url.startsWith('/') ? d.url : '/' }
+      data: { url: typeof d.url === 'string' && /^\/(?![/\\])/.test(d.url) ? d.url : '/' }
     })
   );
 });

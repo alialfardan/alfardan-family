@@ -1040,7 +1040,7 @@ export const AboutAndAnalyticsView: React.FC<AboutAndAnalyticsViewProps> = ({
             />
             <Search className="w-3.5 h-3.5 text-slate-400 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             {uniqueNamesSearch && (
-              <button
+              <button aria-label="مسح البحث"
                 onClick={() => setUniqueNamesSearch('')}
                 className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
               >
@@ -1267,7 +1267,7 @@ export const AboutAndAnalyticsView: React.FC<AboutAndAnalyticsViewProps> = ({
                   </div>
                 </div>
 
-                <button
+                <button aria-label="إغلاق"
                   onClick={() => setActiveAdminPortal('none')}
                   className="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg cursor-pointer"
                 >
@@ -1355,7 +1355,7 @@ export const AboutAndAnalyticsView: React.FC<AboutAndAnalyticsViewProps> = ({
                   </div>
                 </div>
 
-                <button
+                <button aria-label="إغلاق"
                   onClick={() => setActiveAdminPortal('none')}
                   className="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg cursor-pointer"
                 >

@@ -373,6 +373,10 @@ async function main() {
   const oldSegs = await getDocs(collection(A.cfg.db, 'khatmas', K, 'rounds', '1', 'segs'));
   check('V3-10', 'أرشفة الفردية لا تحذف بياناتها ولا قراءاتها', archived >= 2 && oldAfter.archived === true && oldAfter.sg === oldBefore.sg && oldAfter.doneCount === oldBefore.doneCount && oldSegs.size === SEG_COUNT);
   check('V3-10b', 'الزائر لا يحجز في ختمة فردية مؤرشفة', /موقوفة/.test(await throwsKhatma(() => A.svc.reserveSegs(K, segsOfPage(50)))));
+  // 11: حجز مزوّر في الملخص بوقت بعيد في المستقبل على المصحف كله لا يوقف الختمة
+  await put(`khatmas/${C}`, { rs: { forged: { u: 'x', t: new Date(Date.now() + 10 * 365 * 86400000), s: [0, 679] } } }, ['rs']);
+  const fr = await A.svc.reserveSegs(C, segsOfPage(50)).catch((e) => ({ segs: [], e: String(e?.message) }) as any);
+  check('V3-11', 'حجز مزوّر بوقت مستقبلي لا يعطّل القرّاء', fr.segs.length > 0 && !(await read(C)).rs.forged, fr.e || '');
 
   const failed = results.filter((r) => !r.ok);
   fs.writeFileSync(process.env.REPORT || '/tmp/khatma-service-report.json', JSON.stringify(results, null, 2));

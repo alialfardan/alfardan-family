@@ -681,7 +681,7 @@ function getSpouseOrdinal(index: number, isFemaleUser: boolean): string {
                 <Calendar className="w-4 h-4 text-emerald-700" />
                 <span>إضافة / تعديل تاريخ الميلاد (خاص بالمشرف):</span>
               </span>
-              <button
+              <button aria-label="إلغاء تعديل تاريخ الميلاد"
                 type="button"
                 onClick={() => setIsEditingBirthDate(false)}
                 className="text-slate-400 hover:text-slate-600 p-1 cursor-pointer"
@@ -2007,7 +2007,7 @@ function getSpouseOrdinal(index: number, isFemaleUser: boolean): string {
               </button>
 
               {person.key !== registry.rootKey && (
-                <button
+                <button aria-label="حذف هذا الشخص"
                   onClick={() => setConfirmDelete(!confirmDelete)}
                   className="px-3 py-2 text-rose-600 hover:bg-rose-50 border border-rose-200 rounded-xl text-xs font-semibold transition-colors"
                 >

@@ -25,7 +25,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Setup Bun
-        uses: oven-sh/setup-bun@v2
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
 
       - name: Setup Node
         uses: actions/setup-node@v4
@@ -34,7 +34,8 @@ jobs:
 
       - name: Install and Build
         run: |
-          bun install || npm install --legacy-peer-deps
+          # النسخ المعتمدة في bun.lock حرفياً: لا تدخل مكتبة لم تُفحص إلى الموقع
+          bun install --frozen-lockfile
           # لا نشر إن فشل فحص الأكواد أو حارس الهوية على هذه النسخة نفسها
           npx tsc --noEmit
           npm run check:design

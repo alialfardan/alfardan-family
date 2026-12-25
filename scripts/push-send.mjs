@@ -85,7 +85,7 @@ async function main() {
     const body = str(n.fields?.body).slice(0, 500);
     if (!title) throw new Error('الإشعار بلا عنوان');
     const url = str(n.fields?.url);
-    data = { title, body, url: url.startsWith('/') ? url.slice(0, 200) : '/', tag: `n-${NOTIF_ID}` };
+    data = { title, body, url: /^\/(?![/\\])/.test(url) ? url.slice(0, 200) : '/', tag: `n-${NOTIF_ID}` };
     const cutoff = Date.now() - MAX_AGE_DAYS * 86400_000;
     targets = (await listTokens()).filter((d) => {
       const at = Date.parse(d.fields?.at?.timestampValue || '');

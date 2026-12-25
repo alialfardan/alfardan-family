@@ -190,7 +190,7 @@ export const AddEditArchivalPhotoModal: React.FC<AddEditArchivalPhotoModalProps>
               </p>
             </div>
           </div>
-          <button
+          <button aria-label="إغلاق"
             onClick={onClose}
             className="p-1.5 text-emerald-300 hover:text-white hover:bg-emerald-800 rounded-full transition-colors"
           >
@@ -402,7 +402,7 @@ export const AddEditArchivalPhotoModal: React.FC<AddEditArchivalPhotoModalProps>
                       className="inline-flex items-center gap-1 px-2.5 py-1 bg-emerald-50 text-emerald-900 border border-emerald-200 rounded-lg text-xs font-semibold"
                     >
                       <span>{p ? (getQuadLineageName(p.key, registry.people, 4) || p.name) : key}</span>
-                      <button
+                      <button aria-label="إزالة الشخص من الصورة"
                         type="button"
                         onClick={() => handleRemoveTag(key)}
                         className="text-emerald-700 hover:text-rose-600 ml-0.5"

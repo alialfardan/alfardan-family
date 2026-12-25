@@ -46,6 +46,8 @@ export const KHATMA_COL = 'khatmas';
  */
 export const COLLECTIVE_ID = 'collective';
 export const RESERVE_MS = 48 * 3600 * 1000;
+/** سماح لفرق ساعة الجهاز: حجز وقته أبعد من هذا في المستقبل مزوّر (وقت الخادم لا يسبق) ولا يُعتدّ به */
+export const CLOCK_SKEW_MS = 24 * 3600 * 1000;
 /** أقصى عدد حجوزات قائمة للقارئ الواحد في الختمة الواحدة */
 export const MAX_DEVICE_RESERVATIONS = 3;
 /** أقصى عدد صفحات في الحجز الواحد (جزءان تقريباً) */
@@ -169,7 +171,7 @@ export async function ensureReaderUid(): Promise<string> {
 // ===== الحالات =====
 /** الحجوزات التي لم تنتهِ مدتها */
 export function activeReservations(k: Pick<Khatma, 'rs'>, now = Date.now()): Array<[string, Reservation]> {
-  return Object.entries(k.rs || {}).filter(([, r]) => now - r.t < RESERVE_MS);
+  return Object.entries(k.rs || {}).filter(([, r]) => now - r.t < RESERVE_MS && r.t - now < CLOCK_SKEW_MS);
 }
 
 export type SegMarkV = 'free' | 'read' | 'mine' | 'other';

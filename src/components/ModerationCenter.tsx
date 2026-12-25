@@ -128,7 +128,7 @@ const ChangeCard: React.FC<{
         onShowToast(`✓ تمت الموافقة على تعديل ${change.byName} ونُشر للجميع`);
       }
     } catch (e: any) {
-      onShowToast(`تعذّرت الموافقة: ${e?.code || e?.message || 'خطأ'}`, 'warning');
+      onShowToast(`تعذّرت الموافقة: ${(e?.code !== 'blocked-parts' && e?.code) || e?.message || 'خطأ'}`, 'warning');
     } finally {
       setBusy(false);
     }

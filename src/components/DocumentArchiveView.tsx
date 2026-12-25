@@ -1109,7 +1109,7 @@ export const DocumentArchiveView: React.FC<DocumentArchiveViewProps> = ({
                 className="w-full pr-9 pl-8 py-2 bg-slate-50 hover:bg-white focus:bg-white border border-slate-200 rounded-xl text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:border-transparent transition-all"
               />
               {searchQuery && (
-                <button
+                <button aria-label="مسح البحث"
                   onClick={() => setSearchQuery('')}
                   className="absolute left-2.5 top-2 p-0.5 text-slate-400 hover:text-slate-600 rounded-full cursor-pointer"
                 >

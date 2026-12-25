@@ -218,7 +218,7 @@ export const AddEditSpouseModal: React.FC<AddEditSpouseModalProps> = ({
               </p>
             </div>
           </div>
-          <button
+          <button aria-label="إغلاق"
             onClick={onClose}
             className="p-1.5 text-slate-300 hover:text-white hover:bg-white/10 rounded-full transition-colors cursor-pointer"
           >

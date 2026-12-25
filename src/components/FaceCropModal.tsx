@@ -253,7 +253,7 @@ export const FaceCropModal: React.FC<FaceCropModalProps> = ({
             </div>
           </div>
 
-          <button
+          <button aria-label="إغلاق"
             onClick={onClose}
             className="p-1.5 text-slate-400 hover:text-white hover:bg-white/10 rounded-xl transition-colors cursor-pointer"
           >
