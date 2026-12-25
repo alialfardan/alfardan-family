@@ -8,7 +8,7 @@ import { Bell, Copy, Check, Download, Loader2, X } from 'lucide-react';
 import { isModeratorMode } from '../firebase/role';
 import { announceOnce, wasAnnounced } from '../services/notificationService';
 import { todayYMD } from '../utils/hijri';
-import { buildMemorialText, renderMemorialCard, shareMemorial, type MemorialCardText, type MemorialInfo } from '../utils/memorialShare';
+import { buildMemorialPush, buildMemorialText, renderMemorialCard, shareMemorial, type MemorialCardText, type MemorialInfo } from '../utils/memorialShare';
 
 interface Props {
   info: MemorialInfo;
@@ -55,9 +55,7 @@ export default function MemorialShareModal({ info, canEdit = false, onClose, car
     };
   }, [canPush, pushId]);
   const sendFamilyPush = async () => {
-    const honor = info.female ? 'المرحومة' : 'المرحوم';
-    const title = `🕯️ ${info.anniversaryTitle || 'ذكرى وفاة'} ${honor} ${info.shortName || info.fullName}`.slice(0, 120);
-    const body = `${info.anniversaryWhen ? `${info.anniversaryWhen}. ` : ''}رحم الله من قرأ سورة الفاتحة وأهدى ثوابها إلى ${info.female ? 'روحها' : 'روحه'}.`;
+    const { title, body } = buildMemorialPush(info);
     if (!window.confirm(`إرسال هذا الإشعار لهواتف العائلة؟\n\n${title}\n${body}`)) return;
     setPushBusy(true);
     const r = await announceOnce(pushId, title, body, `/r/${encodeURIComponent(info.key)}`);

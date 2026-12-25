@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { yearsSinceDeathAr, yearsCountAr, formatBothAr, nextGregorianAnniversary } from '../../src/utils/hijri.ts';
-import { buildMemorialText, memorialDates } from '../../src/utils/memorialShare.ts';
+import { buildMemorialPush, buildMemorialText, memorialDates } from '../../src/utils/memorialShare.ts';
 
 const day = (y, m, d) => ({ y, m, d });
 
@@ -30,8 +30,23 @@ test('29 فبراير ونهاية السنة', () => {
   assert.equal(nextGregorianAnniversary('2004-02-29', day(2027, 2, 27), 7).daysUntil, 1);
   assert.equal(nextGregorianAnniversary('2004-01-02', day(2026, 12, 31), 7).years, 23);
 });
-test('نص الرسالة فيه عدد السنوات، بلا «الهجرية»', () => {
-  const t = buildMemorialText({ key: 'x', fullName: 'فلان', female: false, anniversaryTitle: 'الذكرى 53 لوفاة', anniversaryWhen: 'تحلّ غداً', yearsSince: '53 سنة على وفاته' });
-  assert.match(t, /تحلّ غداً\n⏳ 53 سنة على وفاته\n/);
-  assert.equal(memorialDates({ key: 'x', fullName: '', female: false, deathYear: 1950 }).gregorian, '1950م');
+const info = { key: 'x', fullName: 'فلان', female: false, deathDate: '1973-12-26', anniversaryTitle: 'الذكرى 53 لوفاة', anniversaryWhen: 'تحلّ غداً، 26 ديسمبر 2026', yearsSince: '53 سنة على وفاته' };
+test('رسالة واتساب: الميلادي أولاً، والهجري «الموافق» فقط', () => {
+  const t = buildMemorialText(info);
+  assert.match(t, /تحلّ غداً، 26 ديسمبر 2026\n🗓️ توفي 26 ديسمبر 1973 \(الموافق 1 ذو الحجة 1393 هـ\)\n⏳ 53 سنة على وفاته\n/);
+  assert.doesNotMatch(t, /الهجرية/);
+});
+test('الإشعار بالميلادي وحده', () => {
+  const p = buildMemorialPush(info);
+  assert.equal(p.title, '🕯️ الذكرى 53 لوفاة المرحوم فلان');
+  assert.equal(p.body, 'تحلّ غداً، 26 ديسمبر 2026. توفي 26 ديسمبر 1973. رحم الله من قرأ سورة الفاتحة وأهدى ثوابها إلى روحه.');
+  assert.doesNotMatch(p.title + p.body, /هـ|هجر/);
+});
+test('السنة وحدها، وبلا تاريخ', () => {
+  const y = { key: 'x', fullName: 'فلانة', female: true, deathYear: 1950 };
+  assert.match(buildMemorialText(y), /🗓️ توفيت سنة 1950م\n/);
+  assert.match(buildMemorialPush(y).body, /^توفيت سنة 1950م\. رحم الله/);
+  const none = { key: 'x', fullName: 'فلان', female: false };
+  assert.doesNotMatch(buildMemorialText(none), /توفي \d|undefined|null/);
+  assert.match(buildMemorialPush(none).body, /^رحم الله/);
 });

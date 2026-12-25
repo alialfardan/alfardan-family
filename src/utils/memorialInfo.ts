@@ -1,7 +1,7 @@
 /** يجهّز بيانات منشور الذكرى من بطاقة الشخص في الشجرة. */
 import type { FamilyTreeProcessed, ProcessedPerson } from '../types/family';
 import { formatLineageString, getGraveMapLink } from '../data/treeManager';
-import { todayYMD, nextGregorianAnniversary, anniversaryOrdinal, daysUntilLabel, yearsSinceDeathAr } from './hijri';
+import { todayYMD, nextGregorianAnniversary, anniversaryOrdinal, daysUntilLabel, formatGregorianAr, yearsSinceDeathAr } from './hijri';
 import type { MemorialInfo } from './memorialShare';
 import { getSilhouetteDataUri } from '../components/MemberAvatar';
 
@@ -15,7 +15,8 @@ export function buildMemorialInfo(person: ProcessedPerson, registry: FamilyTreeP
     const a = nextGregorianAnniversary(person.deathDate, todayYMD(), 366);
     if (a) {
       anniversaryTitle = `${anniversaryOrdinal(a.years)} لوفاة`;
-      anniversaryWhen = a.daysUntil === 0 ? 'تحلّ اليوم' : `تحلّ ${daysUntilLabel(a.daysUntil)}`;
+      const on = formatGregorianAr(`${a.date.y}-${a.date.m}-${a.date.d}`);
+      anniversaryWhen = `تحلّ ${daysUntilLabel(a.daysUntil)}، ${on}`;
     }
   }
   // الاسم المختصر: الاسم + اسم الأب + الفردان

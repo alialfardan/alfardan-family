@@ -41,7 +41,7 @@ export interface MemorialInfo {
   deathYear?: number | null;
   yearsSince?: string | null; // مثل «53 سنة على وفاته» (للبطاقة والنص)
   anniversaryTitle?: string | null; // مثل «الذكرى الأولى لوفاة»
-  anniversaryWhen?: string | null; // مثل «تحل اليوم» / «بعد 8 أيام»
+  anniversaryWhen?: string | null; // مثل «تحلّ غداً، 26 ديسمبر 2026»
   shortName?: string | null; // مثل «محمد بن جعفر الفردان»
   burialPlace?: string | null;
   mapUrl?: string | null;
@@ -58,6 +58,25 @@ export function memorialDates(info: MemorialInfo): { hijri: string | null; grego
   };
 }
 
+/** «توفي 26 ديسمبر 1973 (الموافق 1 ذو الحجة 1393 هـ)»: الميلادي هو الرسمي */
+function deathLine(info: MemorialInfo): string | null {
+  const { hijri, gregorian } = memorialDates(info);
+  if (!gregorian) return null;
+  return `${info.female ? 'توفيت' : 'توفي'} ${hijri ? `${gregorian} (الموافق ${hijri})` : `سنة ${gregorian}`}`;
+}
+
+/** إشعار العائلة بموعد الذكرى (عنوان ونص قصيران لشاشة الهاتف، بالتاريخ الميلادي وحده) */
+export function buildMemorialPush(info: MemorialInfo): { title: string; body: string } {
+  const { hijri, gregorian } = memorialDates(info);
+  const title = `🕯️ ${info.anniversaryTitle || 'ذكرى وفاة'} ${info.female ? 'المرحومة' : 'المرحوم'} ${info.shortName || info.fullName}`.slice(0, 120);
+  const parts = [
+    info.anniversaryWhen,
+    gregorian && `${info.female ? 'توفيت' : 'توفي'} ${hijri ? '' : 'سنة '}${gregorian}`,
+    `رحم الله من قرأ سورة الفاتحة وأهدى ثوابها إلى ${info.female ? 'روحها' : 'روحه'}`
+  ];
+  return { title, body: `${parts.filter(Boolean).join('. ')}.` };
+}
+
 /**
  * نص الرسالة المختصر (البطاقة المصوّرة تحمل الاسم والتاريخين والصورتين):
  * رقم الذكرى، وعدد السنوات على الوفاة، وموقع القبر، ورابط سجل الراحلين، ودعاء الختام.
@@ -68,6 +87,8 @@ export function buildMemorialText(info: MemorialInfo): string {
   const title = info.anniversaryTitle || 'ذكرى وفاة';
   lines.push(`🕯️ *${title} ${honor} ${info.shortName || info.fullName}*`);
   if (info.anniversaryWhen) lines.push(info.anniversaryWhen);
+  const died = deathLine(info);
+  if (died) lines.push(`🗓️ ${died}`);
   if (info.yearsSince) lines.push(`⏳ ${info.yearsSince}`);
   lines.push('');
   if (info.mapUrl) lines.push(`📍 موقع القبر: ${info.mapUrl}`, ""); // سطر فارغ يفصل الرابطين
