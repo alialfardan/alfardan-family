@@ -61,7 +61,7 @@ import {
   saveFamilyVideo,
   deleteFamilyVideo
 } from './firebase/videosService';
-import { BackupModal, GITHUB_PAT_STORAGE_KEY } from './components/BackupModal';
+import { BackupModal, clearLeftoverGitHubToken, GITHUB_PAT_STORAGE_KEY } from './components/BackupModal';
 import { FamilyExplorerView } from './components/FamilyExplorerView';
 import { AdminAuthModal } from './components/AdminAuthModal';
 import { SearchResultsModal } from './components/SearchResultsModal';
@@ -331,6 +331,8 @@ export default function App() {
     window.addEventListener('error', handleImageError, true);
     return () => window.removeEventListener('error', handleImageError, true);
   }, []);
+
+  useEffect(clearLeftoverGitHubToken, []);
 
   // Clear stale Service Workers & CacheStorage on load
   useEffect(() => {
@@ -1277,6 +1279,20 @@ export default function App() {
         console.warn('Immediate cloud sync error:', err);
         showToast(`فشل الحفظ في السحابة: ${errCode}`, 'warning');
       });
+  }, [showToast]);
+
+  // فشل حفظ قسم (الأرشيف، الأعلام، التواصل): يُبلَّغ المشرف بدل بقاء رسالة «تم بنجاح»
+  const warnCloudSave = useCallback((err: any) => {
+    const code = err?.code || err?.message || 'خطأ';
+    console.warn('section cloud save:', code);
+    // بعد رسالة النجاح الفورية حتى لا تغطي عليها
+    setTimeout(() => {
+      if (code === 'TIMEOUT_OR_BACKOFF') showToast('⏳ الاتصال بطيء — جارٍ إكمال الحفظ في الخلفية', 'info');
+      else if (code === 'image-too-large') showToast('⛔ لم تُحفظ: الصورة كبيرة جداً. صغّرها ثم أعد المحاولة', 'warning');
+      else if (code === 'permission-denied') showToast('⛔ لم يُحفظ التعديل في السحابة: لا توجد صلاحية', 'warning');
+      else if (code === 'resource-exhausted') showToast('⛔ لم يُحفظ التعديل في السحابة: الحصة اليومية ممتلئة. أعد المحاولة لاحقاً', 'warning');
+      else showToast(`⛔ لم يُحفظ التعديل في السحابة: ${code}`, 'warning');
+    }, 300);
   }, [showToast]);
 
   // Admin Toggle for Women's Privacy Mode (persisted in initialTreeData.json, Firestore, and GitHub)
@@ -2331,7 +2347,7 @@ export default function App() {
     };
 
     // 1. Immediately sync individual photo/document to dedicated Firestore collection archival_photos/{id}
-    syncArchivalPhotoToCloud(savedPhoto).catch(() => {});
+    syncArchivalPhotoToCloud(savedPhoto).catch(warnCloudSave);
 
     // 2. Immediately update local state, localStorage, family_tree/state, and server
     setFamilyState(prev => {
@@ -2364,7 +2380,7 @@ export default function App() {
       return;
     }
 
-    deleteArchivalPhotoFromCloud(photoId, (familyState.archivalPhotos || []).find(p => p.id === photoId) || null).catch(() => {});
+    deleteArchivalPhotoFromCloud(photoId, (familyState.archivalPhotos || []).find(p => p.id === photoId) || null).catch(warnCloudSave);
 
     setFamilyState(prev => {
       const nextTs = getMonotonicTimestamp(prev);
@@ -2399,7 +2415,7 @@ export default function App() {
       updatedAt: nextTs
     };
 
-    syncNotableFigureToCloud(savedFigure).catch(() => {});
+    syncNotableFigureToCloud(savedFigure).catch(warnCloudSave);
 
     setFamilyState(prev => {
       const rowTs = getMonotonicTimestamp(prev.updatedAt);
@@ -2466,7 +2482,7 @@ export default function App() {
         setFamilyState((prev) => {
           const list = (prev.archivalPhotos || []).map((p) => (m.archival[p.id] ? { ...p, url: m.archival[p.id] } : p));
           list.forEach((p) => {
-            if (m.archival[p.id]) syncArchivalPhotoToCloud(p).catch(() => {});
+            if (m.archival[p.id]) syncArchivalPhotoToCloud(p).catch(warnCloudSave);
           });
           const next = { ...prev, archivalPhotos: list, updatedAt: getMonotonicTimestamp(prev) };
           persistAndSyncImmediately(next);
@@ -2498,7 +2514,7 @@ export default function App() {
     }
 
     const nextTs = getMonotonicTimestamp(familyState.updatedAt);
-    deleteNotableFigureFromCloud(figureId, nextTs).catch(() => {});
+    deleteNotableFigureFromCloud(figureId, nextTs).catch(warnCloudSave);
 
     setFamilyState(prev => {
       const rowTs = getMonotonicTimestamp(prev.updatedAt);
@@ -2846,7 +2862,7 @@ export default function App() {
     });
 
     // Synchronize to dedicated Firestore document settings/contactInfo
-    syncContactInfoToCloud(resolved).catch(() => {});
+    syncContactInfoToCloud(resolved).catch(warnCloudSave);
 
     // Save to initialTreeData.json so it bakes into git commits and GitHub releases
     try {

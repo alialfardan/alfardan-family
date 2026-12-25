@@ -2,6 +2,7 @@
  * يحوّل تعديل مشرف (قبل/بعد) إلى سطور مفهومة بالعربية للمراجعة والتقارير.
  * لا يكتب شيئاً، قراءة فقط.
  */
+import { isAllowedAttachment } from '../firebase/pendingGuard';
 import type { PersonRecord } from '../firebase/peopleCodec';
 import type { PendingChange } from '../firebase/moderation';
 import { formatGregorianAr } from './hijri';
@@ -152,6 +153,11 @@ function sectionItems(change: PendingChange): SectionItem[] {
         else if (!same(old, it)) out.push({ section: 'الأخبار', action: 'تعديل', title: it.title, detail: it.body });
       }
       for (const [id, old] of before) if (!afterIds.has(id)) out.push({ section: 'الأخبار', action: 'حذف', title: old.title, danger: true });
+      continue;
+    }
+    if (!isAllowedAttachment(a)) {
+      // جزء لا يحق للمشرف طلبه: يظهر للمدير صراحة، والموافقة تُرفض (pendingGuard.ts)
+      out.push({ section: 'جزء غير مسموح', action: 'تعديل', title: `${a.collection}/${a.key}`, detail: 'لا يُنشر هذا الطلب. ارفضه وتواصل مع صاحبه.', danger: true });
       continue;
     }
     const label = SECTION_LABEL[a.collection];

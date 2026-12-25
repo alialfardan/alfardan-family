@@ -9,6 +9,7 @@ import { onAuthStateChanged } from 'firebase/auth';
 import { BookOpen, Check, ChevronLeft, Lock, MapPin, RotateCcw, Share2, ShieldCheck, Unlock } from 'lucide-react';
 import type { FamilyTreeProcessed } from '../types/family';
 import { buildMemorialInfo } from '../utils/memorialInfo';
+import { getGraveMapLink } from '../data/treeManager';
 import type { MemorialInfo } from '../utils/memorialShare';
 import MemorialShareModal from '../components/MemorialShareModal';
 import { formatBothAr, formatGregorianAr, formatHijriAr } from '../utils/hijri';
@@ -194,7 +195,7 @@ const KhatmaView: React.FC<Props> = ({ id, dedicationFrom, registry, canManage, 
   const deathDate = info?.deathDate ?? k?.info.deathDate ?? null;
   const deathYear = info?.deathYear ?? k?.info.deathYear ?? null;
   const burialPlace = info?.burialPlace ?? k?.info.burialPlace ?? null;
-  const mapUrl = info?.mapUrl ?? k?.info.mapUrl ?? null;
+  const mapUrl = info?.mapUrl ?? getGraveMapLink(k?.info.mapUrl);
   const hidePhoto = isPrivacyRestricted && female;
   const photo = hidePhoto ? null : info?.photoUrl ?? k?.info.photoUrl ?? null;
   const graveSrc = useGraveSrc(person?.graveImageUrl ?? k?.info.graveUrl ?? null);

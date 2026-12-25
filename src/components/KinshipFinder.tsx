@@ -514,7 +514,7 @@ export const KinshipFinder: React.FC<KinshipFinderProps> = ({
                     className="w-full pr-10 pl-8 py-2.5 bg-white border border-slate-300 focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/20 rounded-2xl text-xs sm:text-sm text-slate-900 placeholder-slate-400 outline-none transition-all shadow-xs"
                   />
                   {queryA && (
-                    <button
+                    <button aria-label="مسح الاسم الأول"
                       onClick={() => {
                         setQueryA('');
                         setIsOpenA(false);
@@ -666,7 +666,7 @@ export const KinshipFinder: React.FC<KinshipFinderProps> = ({
                     className="w-full pr-10 pl-8 py-2.5 bg-white border border-slate-300 focus:border-amber-600 focus:ring-2 focus:ring-amber-500/20 rounded-2xl text-xs sm:text-sm text-slate-900 placeholder-slate-400 outline-none transition-all shadow-xs"
                   />
                   {queryB && (
-                    <button
+                    <button aria-label="مسح الاسم الثاني"
                       onClick={() => {
                         setQueryB('');
                         setIsOpenB(false);

@@ -112,6 +112,12 @@ export function subscribeToFamilyState(
   }
 }
 
+/** الحصة منتهية: يصل الخطأ إلى الواجهة بدل أن يظن المشرف أن الحفظ تم */
+function assertQuotaAvailable(): void {
+  if (!isFirestoreQuotaExhausted()) return;
+  throw Object.assign(new Error('Firestore quota exhausted'), { code: 'resource-exhausted' });
+}
+
 /**
  * Subscribe directly to the dedicated archival_photos collection so newly uploaded
  * archival photos and documents sync instantaneously across all websites (<300ms)
@@ -176,12 +182,13 @@ export function subscribeToArchivalPhotos(
  * so even high-resolution compressed images sync immediately across all websites.
  */
 export async function syncArchivalPhotoToCloud(photo: ArchivalPhoto): Promise<void> {
-  if (isFirestoreQuotaExhausted() || !photo?.id) return;
+  if (!photo?.id) return;
+  assertQuotaAvailable();
   try {
     // Firestore single document limit is 1MB; ensure url is within safe bounds (<750KB)
     if (photo.url && photo.url.length > 780000) {
       console.warn('Archival photo URL exceeds safe Firestore single-doc size:', photo.id);
-      return;
+      throw Object.assign(new Error('image too large'), { code: 'image-too-large' });
     }
     const payload = sanitizeForFirestore({
       ...photo,
@@ -202,6 +209,7 @@ export async function syncArchivalPhotoToCloud(photo: ArchivalPhoto): Promise<vo
     if (isQuotaError(err)) {
       tripFirestoreCircuitBreaker();
     }
+    throw err;
   }
 }
 
@@ -209,7 +217,8 @@ export async function syncArchivalPhotoToCloud(photo: ArchivalPhoto): Promise<vo
  * Delete or mark an archival photo as deleted in Firestore archival_photos/{id}.
  */
 export async function deleteArchivalPhotoFromCloud(photoId: string, photo?: ArchivalPhoto | null): Promise<void> {
-  if (isFirestoreQuotaExhausted() || !photoId) return;
+  if (!photoId) return;
+  assertQuotaAvailable();
   if (isModeratorMode() && !(photo && isMemoryPhoto(photo))) {
     stashAttachment({ collection: 'archival_photos', key: photoId, op: 'set', data: { id: photoId, deleted: true, updatedAt: Date.now() } });
     return;
@@ -224,6 +233,7 @@ export async function deleteArchivalPhotoFromCloud(photoId: string, photo?: Arch
     if (isQuotaError(err)) {
       tripFirestoreCircuitBreaker();
     }
+    throw err;
   }
 }
 
@@ -293,7 +303,8 @@ export function subscribeToNotableFigures(
 }
 
 export async function syncNotableFigureToCloud(figure: NotableFigure): Promise<void> {
-  if (isFirestoreQuotaExhausted() || !figure?.id) return;
+  if (!figure?.id) return;
+  assertQuotaAvailable();
   try {
     const payload = sanitizeForFirestore({
       ...figure,
@@ -309,11 +320,13 @@ export async function syncNotableFigureToCloud(figure: NotableFigure): Promise<v
     if (isQuotaError(err)) {
       tripFirestoreCircuitBreaker();
     }
+    throw err;
   }
 }
 
 export async function deleteNotableFigureFromCloud(figureId: string, deletedAt?: number): Promise<void> {
-  if (isFirestoreQuotaExhausted() || !figureId) return;
+  if (!figureId) return;
+  assertQuotaAvailable();
   try {
     const writePromise = setDoc(
       doc(db, 'notable_figures', figureId),
@@ -332,6 +345,7 @@ export async function deleteNotableFigureFromCloud(figureId: string, deletedAt?:
     if (isQuotaError(err)) {
       tripFirestoreCircuitBreaker();
     }
+    throw err;
   }
 }
 
@@ -393,7 +407,9 @@ export async function getCloudContactInfo(): Promise<ContactInfo | null> {
  * Save dedicated contact info to settings/contactInfo in Firestore.
  */
 export async function syncContactInfoToCloud(info: ContactInfo): Promise<void> {
-  if (isFirestoreQuotaExhausted()) return;
+  // المشرف: بيانات التواصل تمر بالمراجعة وتُكتب عند الموافقة (applyPendingChange)
+  if (isModeratorMode()) return;
+  assertQuotaAvailable();
   try {
     const payload = sanitizeForFirestore({
       ...resolveContactInfo(info),
@@ -410,6 +426,7 @@ export async function syncContactInfoToCloud(info: ContactInfo): Promise<void> {
     if (isQuotaError(err)) {
       tripFirestoreCircuitBreaker();
     }
+    throw err;
   }
 }
 

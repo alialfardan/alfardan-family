@@ -100,7 +100,7 @@ export const AvatarGalleryModal: React.FC<AvatarGalleryModalProps> = ({
               </p>
             </div>
           </div>
-          <button
+          <button aria-label="إغلاق"
             onClick={onClose}
             className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-200/60 rounded-full transition-colors cursor-pointer"
           >

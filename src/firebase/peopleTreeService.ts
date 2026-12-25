@@ -42,6 +42,7 @@ import {
 } from './peopleCodec';
 import { isModeratorMode, isTreeFullEditor, getAdminRole, notifyModeratorDirectSave } from './role';
 import { splitModeratorMeta, isGraveOnlyChange, applyGraveChange } from './moderatorMetaSplit';
+import { blockedParts } from './pendingGuard';
 import {
   submitPendingChange,
   takeAttachments,
@@ -512,6 +513,12 @@ export function findConflicts(change: PendingChange): Array<{ id: string; k: str
 
 /** ينشر طلب المشرف: الأشخاص والمستند العام والمرفقات وتحديث حالة الطلب، في دفعة واحدة. */
 export async function applyPendingChange(change: PendingChange, force = false): Promise<ApplyResult> {
+  const blocked = blockedParts(change, personDocId);
+  if (blocked.length) {
+    const err: any = new Error(`الطلب يحوي أجزاء لا يحق للمشرف طلبها، فلم يُنفَّذ شيء منه: ${blocked.slice(0, 3).join('، ')}`);
+    err.code = 'blocked-parts';
+    throw err;
+  }
   if (!isBaselineReady()) {
     const ready = await waitForBaseline(15000);
     if (!ready) throw new Error('لم تكتمل قراءة الشجرة بعد، حاول بعد لحظات');
@@ -532,6 +539,10 @@ export async function applyPendingChange(change: PendingChange, force = false): 
     const metaData: MetaDoc = { ...merged, updatedAt: now };
     baselineMeta = metaData;
     batch.set(META_REF, { ...metaData, sv: serverTimestamp() });
+    // بيانات التواصل تُقرأ في الموقع من مستندها الخاص، فيُحدَّث معه وإلا بقي القديم ظاهراً
+    if (JSON.stringify(change.meta.before?.contactInfo ?? null) !== JSON.stringify(change.meta.after.contactInfo ?? null) && merged.contactInfo) {
+      batch.set(doc(db, 'settings', 'contactInfo'), { ...merged.contactInfo, updatedAt: now }, { merge: true });
+    }
   }
   for (const a of change.attachments || []) {
     const ref = doc(db, a.collection, a.key);

@@ -256,7 +256,7 @@ export const AddEditMemberModal: React.FC<AddEditMemberModalProps> = ({
               </p>
             </div>
           </div>
-          <button
+          <button aria-label="إغلاق"
             onClick={onClose}
             className="p-2 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-full transition-colors"
           >

@@ -540,7 +540,7 @@ export const FamilyExplorerView: React.FC<FamilyExplorerViewProps> = ({
                   className="w-full pr-12 pl-10 py-3.5 bg-transparent rounded-2xl text-xs sm:text-sm font-medium text-slate-900 placeholder-slate-400 focus:outline-none"
                 />
                 {heroSearchQuery && (
-                  <button
+                  <button aria-label="مسح البحث"
                     onClick={() => {
                       setHeroSearchQuery('');
                       setIsHeroSearchOpen(false);

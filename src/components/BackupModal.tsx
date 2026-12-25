@@ -19,6 +19,16 @@ interface BackupModalProps {
   extra?: React.ReactNode;
 }
 
+/** الموقع الرسمي لا يحتاج رمز GitHub: يُزال أي رمز قديم بقي في متصفح المشرف */
+export function clearLeftoverGitHubToken(): void {
+  if (!isStaticProductionHost()) return;
+  try {
+    localStorage.removeItem(GITHUB_PAT_STORAGE_KEY);
+  } catch {
+    /* التخزين غير متاح */
+  }
+}
+
 export const BackupModal: React.FC<BackupModalProps> = ({
   isOpen,
   onClose,

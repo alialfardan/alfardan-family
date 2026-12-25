@@ -88,7 +88,7 @@ export const AdminAuthModal: React.FC<AdminAuthModalProps> = ({
               </p>
             </div>
           </div>
-          <button
+          <button aria-label="إغلاق"
             onClick={onClose}
             className="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-200 rounded-full transition-colors"
           >

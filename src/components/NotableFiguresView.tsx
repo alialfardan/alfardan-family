@@ -420,7 +420,7 @@ export const NotableFiguresView: React.FC<NotableFiguresViewProps> = ({
             className="w-full pr-10 pl-9 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:bg-white transition-all"
           />
           {searchQuery && (
-            <button
+            <button aria-label="مسح البحث"
               onClick={() => setSearchQuery('')}
               className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
             >
@@ -942,7 +942,7 @@ export const NotableFiguresView: React.FC<NotableFiguresViewProps> = ({
                   {editingFigure ? `تعديل بيانات: ${editingFigure.name}` : 'إضافة علم جديد إلى سجل أعلام العائلة'}
                 </h3>
               </div>
-              <button
+              <button aria-label="إغلاق"
                 onClick={() => setIsEditorOpen(false)}
                 className="p-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white"
               >
@@ -1137,7 +1137,7 @@ export const NotableFiguresView: React.FC<NotableFiguresViewProps> = ({
                             {ms.era && <div className="text-[10px] text-slate-500">{ms.era}</div>}
                           </div>
                         </div>
-                        <button
+                        <button aria-label="حذف الوثيقة من القائمة"
                           type="button"
                           onClick={() => handleRemoveManuscriptFromForm(ms.id)}
                           className="p-1.5 rounded-lg text-red-600 hover:bg-red-50"

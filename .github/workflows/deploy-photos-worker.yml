@@ -32,7 +32,7 @@ jobs:
           if [ -n "$TOKEN" ] && [ -n "$ACCOUNT" ] && [ -n "$OWNERS" ]; then echo "ready=true" >> "$GITHUB_OUTPUT"; else echo "أسرار Cloudflare غير مكتملة بعد — تخطّي النشر"; echo "ready=false" >> "$GITHUB_OUTPUT"; fi
       - name: Deploy
         if: steps.check.outputs.ready == 'true'
-        uses: cloudflare/wrangler-action@v3
+        uses: cloudflare/wrangler-action@9acf94ace14e7dc412b076f2c5c20b8ce93c79cd # v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
