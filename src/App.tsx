@@ -167,8 +167,12 @@ export default function App() {
         return;
       }
       // نعرف الدور أولاً حتى لا يعدّل المشرف كأنه المشرف العام
-      const r = await loadRoleFor(user.uid);
-      if (mySeq !== seq) return;
+      const r = await loadRoleFor(
+        user.uid,
+        () => mySeq !== seq,
+        () => roleToastRef.current?.('الاتصال ضعيف: جارٍ التحقق من حسابك…', 'info')
+      );
+      if (!r || mySeq !== seq) return;
       if (r.role === 'moderator' && !r.name) {
         roleToastRef.current?.('هذا الحساب موقوف. تواصل مع المشرف العام.', 'warning');
         signOut(auth).catch(() => {});

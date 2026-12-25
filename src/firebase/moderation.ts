@@ -7,6 +7,7 @@
  *   إن تغيّر، ومرفقات (صور الأشخاص والقبور) تُكتب عند الموافقة فقط.
  * - قواعد Firestore تمنع المشرف من الكتابة المباشرة، فلا يُنشر شيء دون موافقة.
  */
+import { resolveRole, type LoadedRole } from './roleLookup';
 import {
   addDoc,
   collection,
@@ -356,28 +357,19 @@ export async function withdrawChange(change: PendingChange): Promise<void> {
 }
 
 // ===== الأدوار =====
-/** دور الداخل: مشرف إن وُجد له مستند فعّال في admin_roles، وإلا فهو المالك. */
-export async function loadRoleFor(uid: string): Promise<{ role: 'owner' | 'moderator'; name: string | null; personKey?: string | null; treeFull?: boolean; coOwner?: boolean }> {
+/** دور الداخل (null: أُلغي الطلب). التفاصيل وسبب عدم افتراض «المالك» عند التعثّر في roleLookup.ts */
+export function loadRoleFor(uid: string, cancelled: () => boolean, onRetry?: () => void): Promise<LoadedRole | null> {
+  let store: Storage | null = null;
   try {
-    const snap = await getDoc(doc(ROLES_COL, uid));
-    if (snap.exists()) {
-      const d = snap.data() as ModeratorRole;
-      if (d.role === 'owner') {
-        // مشرف عام ثانٍ: صلاحيات المالك كاملة ما دام مفعّلاً
-        return d.active === false
-          ? { role: 'moderator', name: null }
-          : { role: 'owner', name: d.name || 'المشرف العام', personKey: typeof d.personKey === 'string' ? d.personKey : null, coOwner: true };
-      }
-      if (d.role === 'moderator') {
-        return d.active === false
-          ? { role: 'moderator', name: null }
-          : { role: 'moderator', name: d.name || 'مشرف', personKey: typeof d.personKey === 'string' ? d.personKey : null, treeFull: d.treeFull === true };
-      }
-    }
+    store = window.localStorage;
   } catch {
-    /* المالك يقرأ، وغير ذلك يُعامل كمالك والقواعد تحمي */
+    /* تجاهل */
   }
-  return { role: 'owner', name: null };
+  const read = async () => {
+    const snap = await getDoc(doc(ROLES_COL, uid));
+    return { exists: snap.exists(), fromCache: snap.metadata.fromCache, data: snap.exists() ? (snap.data() as any) : null };
+  };
+  return resolveRole(uid, read, { store, cancelled, onRetry });
 }
 
 /** المالك: إيقاف المشرف أو تفعيله دون تغيير دوره */
