@@ -11,7 +11,7 @@ import type { ArchivalPhoto, FamilyVideo, FamilyTreeProcessed, ProcessedPerson }
 import { FamilyNewsCard } from './FamilyNewsCard';
 import { MemberAvatar } from './MemberAvatar';
 import { isMemoryPhoto, canShowVideo, videoThumbnail } from '../utils/memories';
-import { todayYMD, buildHijriLookahead, nextHijriAnniversary, daysUntilLabel, anniversaryOrdinal, formatHijriAr } from '../utils/hijri';
+import { todayYMD, nextGregorianAnniversary, daysUntilLabel, anniversaryOrdinal, formatBothAr } from '../utils/hijri';
 import { formatLineageString } from '../data/treeManager';
 import MemorialShareModal from './MemorialShareModal';
 import { buildMemorialInfo } from '../utils/memorialInfo';
@@ -65,25 +65,24 @@ export default function LatestUpdatesCard({ videos, isFamilyMember, registry, ar
       .map(v => ({ id: 'v-' + v.id, title: v.title, url: videoThumbnail(v), video: true, time: v.createdAt || 0 }))
   ].sort((a,b) => b.time - a.time).slice(0, 4), [archivalPhotos, videos, isFamilyMember, isAuthorized]);
 
-  // ===== الراحلون: أقرب 3 ذكريات هجرية خلال 60 يوماً، وإلا أحدث الراحلين =====
+  // ===== الراحلون: أقرب 3 ذكريات (بالميلادي) خلال 60 يوماً، وإلا أحدث الراحلين =====
   const departed = useMemo<Departed[]>(() => {
     const today = todayYMD();
-    const look = buildHijriLookahead(today, 60);
     const people = [...registry.people.values()].filter(
       (p) => p.isDeceased && !p.deleted && !(isPrivacyRestricted && p.gender === 'f')
     );
     const upcoming: Array<Departed & { d: number }> = [];
     for (const p of people) {
       if (!p.deathDate) continue;
-      const a = nextHijriAnniversary(p.deathDate, look);
-      if (a) upcoming.push({ person: p, d: a.daysUntil, label: `${anniversaryOrdinal(a.years)} — ${daysUntilLabel(a.daysUntil)}`, sub: formatHijriAr(p.deathDate) || '' });
+      const a = nextGregorianAnniversary(p.deathDate, today, 60);
+      if (a) upcoming.push({ person: p, d: a.daysUntil, label: `${anniversaryOrdinal(a.years)} — ${daysUntilLabel(a.daysUntil)}`, sub: formatBothAr(p.deathDate) });
     }
     if (upcoming.length) return upcoming.sort((a, b) => a.d - b.d).slice(0, 3);
     return people
       .filter((p) => p.deathDate)
       .sort((a, b) => String(b.deathDate).localeCompare(String(a.deathDate)))
       .slice(0, 3)
-      .map((p) => ({ person: p, label: 'رحمه الله', sub: formatHijriAr(p.deathDate!) || '' }));
+      .map((p) => ({ person: p, label: 'رحمه الله', sub: formatBothAr(p.deathDate) }));
   }, [registry, isPrivacyRestricted]);
 
   const [newsCount, setNewsCount] = useState<number | null>(null);

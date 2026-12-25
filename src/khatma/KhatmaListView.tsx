@@ -10,7 +10,7 @@ import { collection, getDocs, limit, orderBy, query } from 'firebase/firestore';
 import { Archive, ShieldCheck } from 'lucide-react';
 import type { FamilyTreeProcessed } from '../types/family';
 import { buildMemorialInfo } from '../utils/memorialInfo';
-import { formatHijriAr } from '../utils/hijri';
+import { formatBothAr } from '../utils/hijri';
 import { db } from '../firebase/config';
 import { HeritageAlert, HeritageButton, HeritageCard, HeritageSearch } from '../design-system';
 import { COLLECTIVE_ID, RESERVE_MS, activeReservations, archiveIndividualKhatmas, listAllKhatmas, upgradeKhatmaV1, type Khatma } from './khatmaService';
@@ -19,7 +19,7 @@ import { khatmaPercent } from './share';
 import { matchesName } from './search';
 import { TOTAL_PAGES } from './quranData';
 
-const fmtHijri = (ms?: number | null) => (ms ? formatHijriAr(new Date(ms).toISOString().slice(0, 10)) || '' : '');
+const fmtDate = (ms?: number | null) => (ms ? formatBothAr(new Date(ms).toISOString().slice(0, 10)) : '');
 const ACTION: Record<string, string> = {
   create: 'إنشاء ختمة فردية',
   'new-round': 'ختمة جديدة',
@@ -131,7 +131,7 @@ export const AdminArchivePanel: React.FC<{ registry: FamilyTreeProcessed }> = ({
               <ul className="space-y-1 pt-1">
                 {logs.map((l, i) => (
                   <li key={i}>
-                    {ACTION[l.action] || l.action} · {nameById(l.khatma)} · {fmtHijri(l.at)}
+                    {ACTION[l.action] || l.action} · {nameById(l.khatma)} · {fmtDate(l.at)}
                   </li>
                 ))}
               </ul>

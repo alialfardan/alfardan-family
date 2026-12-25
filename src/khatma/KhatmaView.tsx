@@ -11,7 +11,7 @@ import type { FamilyTreeProcessed } from '../types/family';
 import { buildMemorialInfo } from '../utils/memorialInfo';
 import type { MemorialInfo } from '../utils/memorialShare';
 import MemorialShareModal from '../components/MemorialShareModal';
-import { formatGregorianAr, formatHijriAr } from '../utils/hijri';
+import { formatBothAr, formatGregorianAr, formatHijriAr } from '../utils/hijri';
 import { getSilhouetteDataUri } from '../components/MemberAvatar';
 import { BackButton, HeritageAlert, HeritageBanner, HeritageButton, HeritageCard, HeritageInput, HeritageModal, HeritageSearch, HeritageTabs, OVERLAY_CLASS, PAGE_CLASS } from '../design-system';
 import { auth } from '../firebase/config';
@@ -86,7 +86,7 @@ function useGraveSrc(url?: string | null): string | null {
   return src;
 }
 
-const fmtDate = (ms?: number | null) => (ms ? formatHijriAr(new Date(ms).toISOString().slice(0, 10)) || '' : '');
+const fmtDate = (ms?: number | null) => (ms ? formatBothAr(new Date(ms).toISOString().slice(0, 10)) : '');
 
 // ===== مشاركة الختمة الجماعية العامة (نص ورابط /k) =====
 const CollectiveShareModal: React.FC<{ text: string; onClose: () => void }> = ({ text, onClose }) => {
@@ -431,8 +431,8 @@ const KhatmaView: React.FC<Props> = ({ id, dedicationFrom, registry, canManage, 
                   </h1>
                   {(hijri || greg) && (
                     <p className="text-sm text-amber-200 font-bold mt-1.5 leading-relaxed">
-                      {hijri && <span className="block">{hijri}</span>}
-                      {greg && <span className="block text-amber-200/80">{greg}</span>}
+                      {greg && <span className="block">{greg}</span>}
+                      {hijri && <span className="block text-amber-200/80">{hijri}</span>}
                     </p>
                   )}
                 </div>

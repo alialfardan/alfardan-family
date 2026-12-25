@@ -1,6 +1,6 @@
 /**
  * منشور ذكرى الوفاة للمشاركة في واتساب:
- *  1) سورة الفاتحة  2) الاسم الكامل بالنسب  3) تاريخ الوفاة بالهجري والميلادي
+ *  1) سورة الفاتحة  2) الاسم الكامل بالنسب  3) تاريخ الوفاة بالميلادي ثم الهجري
  *  4) بطاقة مصوّرة فيها صورة المرحوم وصورة قبره، ورابط موقع القبر  5) رابط مباشر إلى سجل الراحلين
  */
 import { SITE_ORIGIN } from './personLink';
@@ -39,8 +39,8 @@ export interface MemorialInfo {
   female: boolean;
   deathDate?: string | null;
   deathYear?: number | null;
-  anniversary?: string | null; // مثل «الذكرى 22 — بعد 8 أيام» (للبطاقة)
-  anniversaryTitle?: string | null; // مثل «الذكرى الهجرية الأولى لوفاة»
+  yearsSince?: string | null; // مثل «53 سنة على وفاته» (للبطاقة والنص)
+  anniversaryTitle?: string | null; // مثل «الذكرى الأولى لوفاة»
   anniversaryWhen?: string | null; // مثل «تحل اليوم» / «بعد 8 أيام»
   shortName?: string | null; // مثل «محمد بن جعفر الفردان»
   burialPlace?: string | null;
@@ -60,7 +60,7 @@ export function memorialDates(info: MemorialInfo): { hijri: string | null; grego
 
 /**
  * نص الرسالة المختصر (البطاقة المصوّرة تحمل الاسم والتاريخين والصورتين):
- * رقم الذكرى، وموقع القبر، ورابط سجل الراحلين، ودعاء الختام.
+ * رقم الذكرى، وعدد السنوات على الوفاة، وموقع القبر، ورابط سجل الراحلين، ودعاء الختام.
  */
 export function buildMemorialText(info: MemorialInfo): string {
   const honor = info.female ? 'المرحومة' : 'المرحوم';
@@ -68,6 +68,7 @@ export function buildMemorialText(info: MemorialInfo): string {
   const title = info.anniversaryTitle || 'ذكرى وفاة';
   lines.push(`🕯️ *${title} ${honor} ${info.shortName || info.fullName}*`);
   if (info.anniversaryWhen) lines.push(info.anniversaryWhen);
+  if (info.yearsSince) lines.push(`⏳ ${info.yearsSince}`);
   lines.push('');
   if (info.mapUrl) lines.push(`📍 موقع القبر: ${info.mapUrl}`, ""); // سطر فارغ يفصل الرابطين
   lines.push(`🌿 سجل الراحلين: ${buildGraveUrl(info.key)}`);
@@ -128,7 +129,7 @@ function wrapLines(ctx: CanvasRenderingContext2D, text: string, maxW: number): s
 /** نصوص بديلة لاستعمال البطاقة نفسها في غير الذكرى (مثل ختمة القرآن) */
 export interface MemorialCardText {
   title?: string; // بدل «ذكرى وفاة»
-  subtitle?: string | null; // بدل سطر رقم الذكرى
+  subtitle?: string | null; // بدل سطر عدد السنوات
   closing?: string; // بدل «الفاتحة إلى روحه الطاهرة»
 }
 
@@ -144,9 +145,9 @@ export async function renderMemorialCard(info: MemorialInfo, custom: MemorialCar
   try {
     // تحميل خطوط البطاقة بحروفها العربية قبل الرسم (وإلا يُرسم بخط بديل)
     const fonts = (document as any).fonts;
-    const sample = `ذكرى وفاة الفاتحة إلى روحه الفردان ١٢٣ 123 ${custom.title || ''} ${custom.subtitle || ''} ${custom.closing || ''}`;
+    const sample = `ذكرى وفاة الفاتحة إلى روحه الفردان ١٢٣ 123 ${custom.title || ''} ${custom.subtitle || info.yearsSince || ''} ${custom.closing || ''}`;
     await Promise.all(
-      ['700 58px Amiri', '700 44px Alexandria', '600 34px Alexandria', '500 28px "Readex Pro"', '600 30px "Readex Pro"', '700 34px "Readex Pro"'].map((f) =>
+      ['700 58px Amiri', '700 44px Alexandria', '600 34px Alexandria', '600 36px Alexandria', '500 28px "Readex Pro"', '600 30px "Readex Pro"', '700 34px "Readex Pro"'].map((f) =>
         fonts?.load(f, sample).catch(() => null)
       )
     );
@@ -190,11 +191,11 @@ export async function renderMemorialCard(info: MemorialInfo, custom: MemorialCar
   ctx.fillStyle = '#fcd34d';
   ctx.font = '700 58px Amiri, "Noto Naskh Arabic", serif';
   ctx.fillText(custom.title || 'ذكرى وفاة', W / 2, 270);
-  const sub = custom.subtitle !== undefined ? custom.subtitle : info.anniversary;
+  const sub = custom.subtitle !== undefined ? custom.subtitle : info.yearsSince;
   if (sub) {
     ctx.fillStyle = '#d1fae5';
-    ctx.font = '600 34px Alexandria, "Readex Pro", sans-serif';
-    ctx.fillText(sub, W / 2, 320);
+    ctx.font = '600 36px Alexandria, "Readex Pro", sans-serif';
+    ctx.fillText(sub, W / 2, 326);
   }
 
   // الصورتان: المرحوم (يمين) والقبر (يسار)
@@ -243,18 +244,19 @@ export async function renderMemorialCard(info: MemorialInfo, custom: MemorialCar
     y += Math.round(nameSize * 1.32);
   }
 
-  // التاريخان
+  // التاريخان: الميلادي (الرسمي) أولاً، ثم الهجري الموافق
   const { hijri, gregorian } = memorialDates(info);
   y += 8;
   ctx.font = '600 34px "Readex Pro", sans-serif';
   ctx.fillStyle = '#fcd34d';
-  if (hijri) {
-    ctx.fillText(`توفي ${hijri}`.replace('توفي', info.female ? 'توفيت' : 'توفي'), W / 2, y);
+  if (gregorian) {
+    ctx.fillText(`${info.female ? 'توفيت' : 'توفي'} ${hijri ? '' : 'سنة '}${gregorian}`, W / 2, y);
     y += 48;
   }
-  if (gregorian) {
+  if (hijri) {
     ctx.fillStyle = '#d1fae5';
-    ctx.fillText(gregorian, W / 2, y);
+    ctx.font = '600 30px "Readex Pro", sans-serif';
+    ctx.fillText(`الموافق ${hijri}`, W / 2, y);
     y += 48;
   }
   if (info.burialPlace) {

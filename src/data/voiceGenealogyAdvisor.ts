@@ -1200,20 +1200,21 @@ function buildDirectAnswer(
         lines.push(`• ${verb} «${who}»، ولم يُسجَّل تاريخ الوفاة بعد.`);
         spoken.push(`${verb} ${p.name}، ${rahimahu}.`);
       }
-      // الذكرى القادمة (هجرياً وميلادياً) — تحتاج تاريخ الوفاة كاملاً
+      // الذكرى القادمة (ميلادياً ثم هجرياً) — تحتاج تاريخ الوفاة كاملاً
       if (intents.has('anniversary') || intents.has('death')) {
         if (gDate) {
           const today = todayYMD();
           const h = nextHijriAnniversary(p.deathDate, buildHijriLookahead(today, 360));
           const g = nextGregorianAnniversary(p.deathDate, today, 366);
           const at = (d: { y: number; m: number; d: number }) => formatGregorianAr(`${d.y}-${String(d.m).padStart(2, '0')}-${String(d.d).padStart(2, '0')}`);
+          // الميلادي هو الرسمي فيُذكر أولاً، ثم الهجري
+          if (g) {
+            lines.push(`• ${anniversaryOrdinal(g.years)}: ${daysUntilLabel(g.daysUntil)}${g.daysUntil > 1 ? ` (يوم ${at(g.date)}م)` : ''}.`);
+            spoken.push(`${isMale ? 'وذكراه' : 'وذكراها'} ${spokenDaysLeft(g.daysUntil)}.`);
+          }
           if (h) {
             lines.push(`• ${anniversaryOrdinal(h.years)} بالهجري: ${daysUntilLabel(h.daysUntil)}${h.daysUntil > 1 ? ` (يوم ${at(h.date)}م)` : ''}.`);
-            spoken.push(`${isMale ? 'وذكراه' : 'وذكراها'} الهجرية ${spokenDaysLeft(h.daysUntil)}.`);
-          }
-          if (g) {
-            lines.push(`• ${anniversaryOrdinal(g.years)} بالميلادي: ${daysUntilLabel(g.daysUntil)}${g.daysUntil > 1 ? ` (يوم ${at(g.date)}م)` : ''}.`);
-            if (intents.has('anniversary')) spoken.push(`والميلادية ${spokenDaysLeft(g.daysUntil)}.`);
+            if (intents.has('anniversary')) spoken.push(`وبالهجري ${spokenDaysLeft(h.daysUntil)}.`);
           }
         } else if (intents.has('anniversary')) {
           lines.push('• لا يمكن حساب موعد الذكرى: تاريخ الوفاة الكامل (اليوم والشهر) غير مسجل.');
