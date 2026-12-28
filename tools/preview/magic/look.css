@@ -53,3 +53,18 @@ html .mobile-bottom-nav.hv3-rail button > span { white-space: nowrap !important;
 /* فئات fill-* القديمة وُضعت لأيقونات خطية؛ هنا تبقى الأيقونة بلونها الكامل */
 svg[viewBox='0 0 256 256'][class*='fill-'] { fill: currentColor !important; }
 @media (max-width: 379px) { html .mobile-bottom-nav.hv3-rail button > span { font-size: 9px !important; } }
+/* مواضع React Bits */
+.mu-bell { position: absolute; top: 12px; left: 6px; z-index: 10; }
+.f3-plate { position: relative; }
+.f3-plate > .mu-glare { position: absolute !important; inset: 0; z-index: 1; }
+.mu-lens[data-on] + div { display: none !important; }
+.mu-pile { text-align: center; padding: 8px 0 34px; }
+.mu-pile h2 { font: 800 20px/1.5 var(--hds-font-display); color: var(--hds-emerald); }
+html.dark .mu-pile h2 { color: var(--hds-gold); }
+.mu-pile p { font-size: 14px; color: var(--hds-text-secondary); margin-bottom: 18px; }
+.mu-pile > div { width: 240px; height: 270px; margin: auto; }
+.mu-shot { position: relative; width: 100%; height: 100%; margin: 0; }
+.mu-shot img { width: 100%; height: 100%; object-fit: cover; }
+.mu-shot figcaption { position: absolute; inset: auto 0 0; padding: 26px 12px 10px; font: 700 15px var(--hds-font-display); color: #fff; background: linear-gradient(transparent, rgba(8, 32, 22, .82)); }
+.mu-bell button { --bt-h: 44px !important; --bt-px: 11px !important; }
+.mu-lens button:focus-visible { outline: 3px solid var(--hds-gold); outline-offset: 2px; }
