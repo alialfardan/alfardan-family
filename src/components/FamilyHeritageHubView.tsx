@@ -1,5 +1,5 @@
 import React from 'react';
-import { Award, Clapperboard, Images } from 'lucide-react';
+import { Award, Clapperboard, Images } from '../icons';
 import { PageHeader, NavCard } from '../design-system';
 import { ActiveTab } from '../types/family';
 

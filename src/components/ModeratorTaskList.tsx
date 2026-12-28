@@ -3,7 +3,7 @@
  * تُستعمل في قسم «تعديلاتي» وفي تنبيه المهمة الجديدة.
  */
 import React from 'react';
-import { CheckCircle2, Hourglass, RotateCcw } from 'lucide-react';
+import { CheckCircle2, Hourglass, RotateCcw } from '../icons';
 import { noteStatus, setModeratorNoteStatus, type ModeratorNote, type ModeratorNotesDoc, type NoteStatus } from '../firebase/moderatorNotes';
 
 interface Props {

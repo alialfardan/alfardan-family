@@ -5,7 +5,7 @@
  */
 import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ClipboardList, Crown, X } from 'lucide-react';
+import { ClipboardList, Crown, X } from '../icons';
 import { getDocs, collection } from 'firebase/firestore';
 import { db } from '../firebase/config';
 import { loadOwnerProfile, type OwnerProfile } from '../firebase/ownerProfile';

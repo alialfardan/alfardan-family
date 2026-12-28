@@ -1,5 +1,5 @@
 import React from 'react';
-import { X, HeartHandshake, ShieldAlert } from 'lucide-react';
+import { X, HeartHandshake, ShieldAlert } from '../icons';
 
 interface WelcomeDisclaimerModalProps {
   isOpen: boolean;

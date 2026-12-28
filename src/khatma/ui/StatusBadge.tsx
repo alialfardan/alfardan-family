@@ -2,7 +2,7 @@
  * حالات القراءة الموحّدة للأجزاء والسور والصفحات: لون + علامة + نص (لا لون وحده).
  */
 import React from 'react';
-import { Check, CircleDashed, Clock, Lock, Bookmark } from 'lucide-react';
+import { Check, CircleDashed, Clock, Lock, Bookmark } from '../../icons';
 import type { GroupState } from '../segments';
 
 export const STATE_TEXT: Record<GroupState, string> = {

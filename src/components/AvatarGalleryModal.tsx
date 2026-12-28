@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { X, Search, Check, Upload, Images, AlertCircle, RefreshCw, Trash2 } from 'lucide-react';
+import { X, Search, Check, Upload, Images, AlertCircle, RefreshCw, Trash2 } from '../icons';
 import { apiFetch } from '../utils/apiClient';
 import { sanitizeAvatarUrl, getDefaultAvatarDataUri, markAvatarUrlFailed } from './MemberAvatar';
 

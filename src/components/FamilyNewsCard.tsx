@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import {
   Megaphone, Baby, Flower2, PlayCircle, Sparkles, Newspaper, Pin, Lock, Globe,
   Pencil, Trash2, Plus, X, ChevronRight, ChevronLeft, ExternalLink
-} from 'lucide-react';
+} from '../icons';
 import {
   FamilyNewsItem, FamilyNewsType, FamilyNewsVisibility,
   subscribeFamilyNews, saveFamilyNews, isNewsExpired, newNewsId, isSafeNewsLink,

@@ -5,7 +5,7 @@
  *  - لم أقرأ: إلغاء الحجز.
  */
 import React, { useMemo, useState } from 'react';
-import { Check } from 'lucide-react';
+import { Check } from '../../icons';
 import { HeritageButton, HeritageModal } from '../../design-system';
 import { SEGS, pagesOfSegs } from '../segments';
 import { pagesWord } from '../describe';

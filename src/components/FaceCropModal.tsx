@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
-import { X, ZoomIn, ZoomOut, RotateCw, Check, Move, Sparkles, User, RefreshCw, Loader2 } from 'lucide-react';
+import { X, ZoomIn, ZoomOut, RotateCw, Check, Move, Sparkles, User, RefreshCw, Loader2 } from '../icons';
 
 interface FaceCropModalProps {
   isOpen: boolean;

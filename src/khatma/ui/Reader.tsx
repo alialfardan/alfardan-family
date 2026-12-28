@@ -5,7 +5,7 @@
  * فتح الصفحات أو مرور الوقت لا يُعدّ إتماماً: القارئ يؤكد بنفسه بزر «أتممتُ القراءة».
  */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AlertTriangle, Check, ChevronLeft, ChevronRight, X, ZoomIn, ZoomOut } from 'lucide-react';
+import { AlertTriangle, Check, ChevronLeft, ChevronRight, X, ZoomIn, ZoomOut } from '../../icons';
 import { HeritageButton, OVERLAY_CLASS } from '../../design-system';
 import { juzOfPage, pageImageUrl, surahOfPage } from '../quranData';
 import { pagesOfSegs } from '../segments';

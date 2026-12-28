@@ -3,7 +3,7 @@
  * يُرسل مرة واحدة لكل ختمة (معرّف ثابت)، ويصل للهواتف المشتركة والموقع مغلق.
  */
 import React, { useEffect, useState } from 'react';
-import { Bell, Check } from 'lucide-react';
+import { Bell, Check } from '../icons';
 import { HeritageAlert, HeritageButton, HeritageCard } from '../design-system';
 import { isModeratorMode } from '../firebase/role';
 import { announceOnce, wasAnnounced } from '../services/notificationService';

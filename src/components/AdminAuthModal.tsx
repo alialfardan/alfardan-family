@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { X, Lock, Unlock, Shield, ShieldCheck, KeyRound, AlertCircle, LogOut } from 'lucide-react';
+import { X, Lock, Unlock, Shield, ShieldCheck, KeyRound, AlertCircle, LogOut } from '../icons';
 import { signInWithEmailAndPassword, signOut } from 'firebase/auth';
 import { auth } from '../firebase/config';
 

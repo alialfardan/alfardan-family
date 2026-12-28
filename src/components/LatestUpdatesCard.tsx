@@ -6,7 +6,7 @@
  * بلا أي قراءة إضافية من Firebase: البيانات محمّلة أصلاً في الصفحة.
  */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Images, CirclePlay, Newspaper, Flower2, ChevronLeft } from 'lucide-react';
+import { Images, CirclePlay, Newspaper, Flower2, ChevronLeft } from '../icons';
 import type { ArchivalPhoto, FamilyVideo, FamilyTreeProcessed, ProcessedPerson } from '../types/family';
 import { FamilyNewsCard } from './FamilyNewsCard';
 import { MemberAvatar } from './MemberAvatar';

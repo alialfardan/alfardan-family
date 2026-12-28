@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Rose } from 'lucide-react';
+import { Rose } from '../icons';
 import { normalizeForGenealogySearch, searchFamilyMembers } from '../data/treeManager';
 import { BackButton, PageHeader, HeritageButton as Button, HeritageSearch, HeritageCard } from '../design-system';
 import { PersonRow, ResultsPanel } from './PersonRow';

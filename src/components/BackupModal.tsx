@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { X, Download, Upload, RotateCcw, ShieldCheck, Github, Globe, CheckCircle2, AlertCircle, Loader2, KeyRound } from 'lucide-react';
+import { X, Download, Upload, RotateCcw, ShieldCheck, Github, Globe, CheckCircle2, AlertCircle, Loader2, KeyRound } from '../icons';
 import { FamilyState } from '../types/family';
 import { apiFetch, getAuthHeaders, isStaticProductionHost } from '../utils/apiClient';
 import { MigrationPanel } from './MigrationPanel';

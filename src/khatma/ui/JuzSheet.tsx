@@ -5,7 +5,7 @@
  * كل اختيار يتحول إلى «مقاطع» فلا يُحسب شيء مرتين.
  */
 import React, { useMemo, useState } from 'react';
-import { BookOpen, Check } from 'lucide-react';
+import { BookOpen, Check } from '../../icons';
 import { HeritageAlert, HeritageButton, HeritageModal, HeritageTabs } from '../../design-system';
 import { SURAHS } from '../quranData';
 import { countSegs, groupState, pagesOfSegs, segsOfJuz, segsOfPage, surahAyahCount, surahsInJuz, type SegMark } from '../segments';

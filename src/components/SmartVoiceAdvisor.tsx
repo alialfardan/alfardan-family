@@ -11,7 +11,7 @@ import {
 } from '../data/voiceGenealogyAdvisor';
 import {
   Mic,
-  Square,
+  SquareFill,
   Volume2,
   VolumeX,
   Sparkles,
@@ -26,7 +26,7 @@ import {
   RotateCcw,
   Settings2,
   Keyboard
-} from 'lucide-react';
+} from '../icons';
 
 interface SmartVoiceAdvisorProps {
   registry: FamilyTreeProcessed;
@@ -1125,7 +1125,7 @@ export const SmartVoiceAdvisor: React.FC<SmartVoiceAdvisorProps> = ({
           >
             {mode === 'listening' && <span className="absolute inset-0 rounded-full bg-rose-400/40 animate-ping" />}
             {mode === 'listening' ? (
-              <Square className="w-11 h-11 text-white relative" fill="currentColor" />
+              <SquareFill className="w-11 h-11 text-white relative" />
             ) : mode === 'speaking' ? (
               <VolumeX className="w-14 h-14 text-slate-950 relative" />
             ) : (

@@ -1,10 +1,10 @@
 import React from 'react';
-import { X, Info, AlertTriangle, ShieldAlert } from 'lucide-react';
-import type { LucideIcon } from 'lucide-react';
+import { X, Info, AlertTriangle, ShieldAlert } from '../../icons';
+import type { AppIcon } from '../../icons';
 import { cx } from './cx';
 
 /** تنبيه داخل الصفحة: info (زمردي)، gold (تنبيه هادئ)، danger (خطأ أو حذف). */
-export const HeritageAlert: React.FC<{ tone?: 'info' | 'gold' | 'danger'; icon?: LucideIcon; className?: string; children: React.ReactNode }> = ({
+export const HeritageAlert: React.FC<{ tone?: 'info' | 'gold' | 'danger'; icon?: AppIcon; className?: string; children: React.ReactNode }> = ({
   tone = 'info',
   icon,
   className,
@@ -23,7 +23,7 @@ export interface HeritageModalProps {
   open: boolean;
   onClose: () => void;
   title: React.ReactNode;
-  icon?: LucideIcon;
+  icon?: AppIcon;
   children: React.ReactNode;
   footer?: React.ReactNode;
   /** أقصى عرض للنافذة */

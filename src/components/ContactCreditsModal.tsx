@@ -22,7 +22,7 @@ import {
   Bell,
   Send,
   Megaphone
-} from 'lucide-react';
+} from '../icons';
 import { ContactInfo } from '../types/family';
 import { DEFAULT_CONTACT_INFO, resolveContactInfo } from '../data/treeManager';
 import { TermsOfUseModal } from './TermsOfUseModal';

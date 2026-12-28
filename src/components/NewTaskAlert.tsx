@@ -4,7 +4,7 @@
  */
 import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { BellRing } from 'lucide-react';
+import { BellRing } from '../icons';
 import type { ModeratorNote, ModeratorNotesDoc } from '../firebase/moderatorNotes';
 import { loadOwnerProfile, type OwnerProfile } from '../firebase/ownerProfile';
 import { MemberAvatar } from './MemberAvatar';

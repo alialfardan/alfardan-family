@@ -19,7 +19,7 @@ import {
   Edit3,
   Trash2,
   Plus
-} from 'lucide-react';
+} from '../icons';
 import { PersonPhotoLightboxModal } from './PersonPhotoLightboxModal';
 
 interface SearchResultsModalProps {

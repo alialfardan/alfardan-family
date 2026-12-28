@@ -390,7 +390,7 @@ async function main() {
     await page.waitForTimeout(4000);
     // نوافذ الترحيب بعد الدخول (المالك/المشرف): تُغلق قبل المتابعة
     for (let i = 0; i < 5; i++) {
-      const btn = page.locator('.fixed.inset-0 button[aria-label="إغلاق"], .fixed.inset-0 button:has(svg.lucide-x)');
+      const btn = page.locator('.fixed.inset-0 button[aria-label="إغلاق"], .fixed.inset-0 button:has(svg[data-icon=X])');
       if (await btn.count()) await btn.last().click({ timeout: 2000 }).catch(() => {});
       for (const t of ['متابعة', 'ابدأ', 'حسناً', 'فهمت']) {
         const l = page.getByRole('button', { name: t, exact: true });

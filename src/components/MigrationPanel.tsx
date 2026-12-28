@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { DatabaseZap, Loader2, CheckCircle2, AlertCircle } from 'lucide-react';
+import { DatabaseZap, Loader2, CheckCircle2, AlertCircle } from '../icons';
 import { migrateLegacyStateToPeople, MigrationResult } from '../firebase/peopleTreeService';
 
 /**

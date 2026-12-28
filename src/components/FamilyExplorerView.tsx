@@ -1,5 +1,6 @@
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import './home-pattern.css';
+import { HomeBell } from '../bits/HomeBell';
 import { HomeButton } from '../fardan3d/home/HomeButton';
 import { displayTitle } from '../utils/personTitle';
 import { createPortal } from 'react-dom';
@@ -12,8 +13,6 @@ import {
   ChevronRight,
   ArrowRight,
   ArrowUp,
-  Bell,
-  BellRing,
   User,
   Users,
   Search,
@@ -34,10 +33,10 @@ import {
   Trash2,
   Lock,
   Unlock,
-  GitBranch,
+  TreeIcon as GitBranch,
   Images, CirclePlay,
   Flower2,
-} from 'lucide-react';
+} from '../icons';
 import { KinshipFinder } from './KinshipFinder';
 import { SmartVoiceAdvisor } from './SmartVoiceAdvisor';
 import LatestUpdatesCard from './LatestUpdatesCard';
@@ -449,28 +448,10 @@ export const FamilyExplorerView: React.FC<FamilyExplorerViewProps> = ({
 
         {/* Hero Section with Official Logo */}
         <div className="relative pt-6 sm:pt-8 pb-8 sm:pb-10 px-3 sm:px-4 text-center z-30">
-          {/* جرس الإشعارات (أعلى يسار الواجهة): متوهج يدعو للتفعيل، وبعد التفعيل ذهبي باهت هادئ لا يلفت النظر */}
+          {/* جرس الإشعارات (أعلى يسار الواجهة): زمردي يدعو للتفعيل، وبعد التفعيل ذهبي */}
           {onEnableNotifications && (
-            <button
-              type="button"
-              onClick={() => (isNotificationsGranted ? onShowToast?.('الإشعارات مفعّلة على هذا الجهاز ✓') : onEnableNotifications())}
-              aria-label={isNotificationsGranted ? 'الإشعارات مفعّلة' : 'تفعيل إشعارات العائلة'}
-              title={isNotificationsGranted ? 'الإشعارات مفعّلة' : 'تفعيل الإشعارات'}
-              className={`absolute top-3 left-3 sm:top-4 sm:left-4 z-10 w-12 h-12 rounded-full flex items-center justify-center cursor-pointer border-2 motion-safe:transition-all active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-500 ${
-                isNotificationsGranted
-                  ? 'bg-white/60 border-amber-200/70 dark:bg-transparent dark:border-amber-300/40 opacity-70 hover:opacity-100'
-                  : 'bg-gradient-to-br from-amber-300 to-amber-500 border-amber-200 shadow-[0_0_18px_rgba(245,158,11,0.65)]'
-              }`}
-            >
-              {isNotificationsGranted ? (
-                <BellRing className="w-6 h-6 text-amber-500/70" />
-              ) : (
-                <>
-                  <span aria-hidden className="absolute inset-0 rounded-full bg-amber-400/50 motion-safe:animate-ping" />
-                  <Bell className="relative w-6 h-6 text-[var(--hds-gold-ink)] fill-[var(--hds-gold-ink)]/15" />
-                </>
-              )}
-            </button>
+            <HomeBell granted={!!isNotificationsGranted}
+              onPress={() => (isNotificationsGranted ? onShowToast?.('الإشعارات مفعّلة على هذا الجهاز ✓') : onEnableNotifications())} />
           )}
           <div className="max-w-2xl mx-auto space-y-4">
             {/* Logo with Golden Glow */}

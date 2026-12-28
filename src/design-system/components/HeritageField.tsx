@@ -1,5 +1,5 @@
 import React from 'react';
-import { Search } from 'lucide-react';
+import { Search } from '../../icons';
 import { cx } from './cx';
 
 /** حقل إدخال رسمي (نص، بريد، رقم...). */

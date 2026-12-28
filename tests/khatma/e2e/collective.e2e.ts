@@ -93,7 +93,7 @@ async function login(page: any, email: string) {
   await page.locator('input[type=password]').press('Enter');
   await page.waitForTimeout(4000);
   for (let i = 0; i < 5; i++) {
-    const btn = page.locator('.fixed.inset-0 button[aria-label="إغلاق"], .fixed.inset-0 button:has(svg.lucide-x)');
+    const btn = page.locator('.fixed.inset-0 button[aria-label="إغلاق"], .fixed.inset-0 button:has(svg[data-icon=X])');
     if (await btn.count()) await btn.last().click({ timeout: 2000 }).catch(() => {});
     await page.keyboard.press('Escape');
     await page.waitForTimeout(300);

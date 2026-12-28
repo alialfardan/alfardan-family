@@ -82,7 +82,7 @@ import {
 } from './services/notificationService';
 import { enablePush, isPushEnabled, pushHash, refreshPushIfDue, requestPush } from './services/pushService';
 import { WelcomeDisclaimerModal } from './components/WelcomeDisclaimerModal';
-import { CheckCircle2, AlertTriangle } from 'lucide-react';
+import { CheckCircle2, AlertTriangle } from './icons';
 import { onAuthStateChanged, signOut } from 'firebase/auth';
 import { auth } from './firebase/config';
 import { setAdminRole, isModeratorMode, onModeratorDirectSave } from './firebase/role';
