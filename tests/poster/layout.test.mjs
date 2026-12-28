@@ -2,7 +2,7 @@
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
 import { indexTree, select, all, limit } from '../../src/poster/model.ts';
-import { arrange, checkLayout, fitName, MIN_FONT, W } from '../../src/poster/layout.ts';
+import { arrange, checkLayout, fitName, jointOf, MIN_FONT, W } from '../../src/poster/layout.ts';
 
 const NAMES = 'محمد حسين علي حسن أحمد جاسم سلمان عبدالكريم خالد يوسف جعفر ناصر صالح رضا زاهر مهدي'.split(' ');
 const measure = (t, size) => [...t].length * size * 0.44;
@@ -66,3 +66,33 @@ test('الأسماء المركبة تُقسم على سطرين ولا تُقص
   assert.equal(fitName('اسم'.repeat(30), 60, measure, 30), null);
 });
 test('حد الخمسين ثابت', () => assert.equal(limit, 50));
+test('نمو طبيعي: لا يرتد غصن إلى الخلف، وكل عُقدة من غصن أبيها', async () => {
+  for (const seed of [3, 11, 29]) {
+    const s = tree(46, 4, seed);
+    const l = await arrange(s, measure);
+    const into = new Map(l.limbs.map((e) => [e.to, e]));
+    const dir = (e) => Math.atan2(e.pts.at(-1).y - e.pts[0].y, e.pts.at(-1).x - e.pts[0].x);
+    for (const e of l.limbs) {
+      const father = into.get(e.from);
+      if (!father || !into.get(father.from)) continue;
+      const v = dir(e) - dir(father);
+      assert.ok(Math.abs(Math.atan2(Math.sin(v), Math.cos(v))) < 1.9, 'ارتداد');
+    }
+  }
+});
+test('الأب كثير الأبناء: كلهم منسوبون إليه وحده عبر عُقده', async () => {
+  const map = new Map([['a', { key: 'a', name: 'فردان', parentKey: null, gender: 'm', childrenKeys: ['b'] }], ['b', { key: 'b', name: 'علي', parentKey: 'a', gender: 'm', childrenKeys: [] }]]);
+  for (let i = 0; i < 12; i++) {
+    map.get('b').childrenKeys.push('c' + i);
+    map.set('c' + i, { key: 'c' + i, name: NAMES[i], parentKey: 'b', gender: 'm', childrenKeys: [] });
+  }
+  const s = select(indexTree(map, 'a', true), 'a', { path: ['a'], depth: all, custom: [] });
+  const l = await arrange(s, measure);
+  assert.equal(checkLayout(l, s), '');
+  assert.equal(l.medals.length, 14);
+  assert.ok(l.limbs.some((e) => jointOf(e.to) !== e.to), 'عُقد');
+  for (const e of l.limbs.filter((e) => e.to.startsWith('c'))) assert.equal(jointOf(e.from), 'b');
+  const k = l.limbs.findIndex((e) => jointOf(e.from) !== e.from);
+  const from = l.limbs[k].from.replace(/[^~]+$/, 'c3');
+  assert.equal(checkLayout({ ...l, limbs: l.limbs.map((e, i) => (i === k ? { ...e, from } : e)) }, s), 'روابط');
+});

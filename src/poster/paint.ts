@@ -2,7 +2,7 @@
  * رسم اللوحة من التوزيع الجاهز. الورقة عاجية دائماً حتى في الوضع الليلي.
  * الجذع واللحاء والأوراق والزوايا مأخوذة من الصورة المعتمدة من المالك، والأسماء والعلاقات من السجل وحده.
  */
-import { CX, H, QR_BOX, W, limbHalf, type Layout, type Limb, type Measure, type Medal, type Point } from './layout';
+import { CX, H, QR_BOX, W, jointOf, limbHalf, type Layout, type Limb, type Measure, type Medal, type Point } from './layout';
 
 export const FONT = 'Amiri Poster';
 const INK = 'rgb(35,17,12)';
@@ -90,8 +90,8 @@ export async function paint(canvas: HTMLCanvasElement, l: Layout, { scale = 1, b
     for (const t of extra) limb(g, a.bark, t);
     // الأغصان الرفيعة أولاً والأصول بعدها، فيبدو كل فرع خارجاً من أصله
     const tip = l.medals.filter((m) => !m.owner).at(-1)?.person.id;
-    for (const e of [...l.limbs].sort((x, y) => x.a - y.a)) limb(g, a.bark, e, e.from === tip);
-    crown(g, a, l, scale);
+    for (const e of [...l.limbs].sort((x, y) => x.a - y.a)) limb(g, a.bark, e);
+    crown(g, a, l, l.limbs.filter((e) => e.from === tip), scale);
     for (const m of l.medals) medal(g, m, scale);
   }
   g.direction = 'rtl';
@@ -159,27 +159,34 @@ function paper(g: CanvasRenderingContext2D, a: Art) {
 const ROOT_W = 862;
 const GROUND = 2078;
 
-function trunk(g: CanvasRenderingContext2D, a: Art, l: Layout) {
+function trunk(g: CanvasRenderingContext2D, a: Art, l: Layout, from = 0) {
   const i = a.root;
   const k = i.width / ROOT_W;
   const joint = 0.56 * i.height;
   const jointY = GROUND - (i.height - joint) / k;
   g.drawImage(i, 0, joint, i.width, i.height - joint, CX - ROOT_W / 2, jointY, ROOT_W, (i.height - joint) / k);
-  // الجزء الأعلى يمتد إلى موضع التفرّع ويضيق بلطف قبله
-  const top = l.fork.y + 8;
-  const rows = Math.ceil((jointY - top) / 3);
+  // الجزء الأعلى يمتد إلى حيث ينقسم الجذع أغصاناً. قبل اختيار الأغصان يعلو أكثر وينتهي بقبة
+  const rise = l.limbs.length ? l.fork.y - 40 : l.fork.y + 8;
+  const start = from || (l.limbs.length ? l.fork.root - 70 : rise);
+  const rows = Math.ceil((jointY - rise) / 3);
   for (let r = 0; r < rows; r++) {
-    const y = top + ((jointY - top) * r) / rows;
-    const dome = Math.min(1, (y - top + 2) / 64);
-    const f = Math.min(1, 0.72 + ((y - top) / 200) * 0.28) * Math.sqrt(1 - (1 - dome) ** 2);
-    const h = (jointY - top) / rows;
+    const y = rise + ((jointY - rise) * r) / rows;
+    if (y < start) continue;
+    const dome = Math.min(1, (y - rise + 2) / 64);
+    const f = l.limbs.length ? 1 : Math.min(1, 0.72 + ((y - rise) / 200) * 0.28) * Math.sqrt(1 - (1 - dome) ** 2);
+    const h = (jointY - rise) / rows;
     g.drawImage(i, 0, (joint * r) / rows, i.width, joint / rows, CX - (ROOT_W / 2) * f, y, ROOT_W * f, h + 0.8);
   }
 }
 
 /** غصن بلحاء حقيقي ملفوف على المسار شريحةً شريحة. */
-function limb(g: CanvasRenderingContext2D, bark: HTMLImageElement, l: Limb, base = false) {
-  const pts = l.pts;
+function limb(g: CanvasRenderingContext2D, bark: HTMLImageElement, l: Limb) {
+  // عند العُقدة يمتد الأصل قليلاً ويظهر الفرع فوقه بالتدريج، فلا يبدو بينهما وصل
+  const end = l.pts[l.pts.length - 1];
+  const prev = l.pts[l.pts.length - 2];
+  const far = Math.hypot(end.x - prev.x, end.y - prev.y) || 1;
+  const soft = l.taper ? 24 : jointOf(l.from) !== l.from ? 46 : 0;
+  const pts = jointOf(l.to) !== l.to ? [...l.pts, { x: end.x + ((end.x - prev.x) / far) * 34, y: end.y + ((end.y - prev.y) / far) * 34 }] : l.pts;
   const len = [0];
   for (let i = 1; i < pts.length; i++) len.push(len[i - 1] + Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y));
   const total = len[len.length - 1];
@@ -200,12 +207,12 @@ function limb(g: CanvasRenderingContext2D, bark: HTMLImageElement, l: Limb, base
     const a = Math.atan2(q.y - p.y, q.x - p.x);
     return { x: p.x + (q.x - p.x) * t - Math.sin(a) * sway, y: p.y + (q.y - p.y) * t + Math.cos(a) * sway, a };
   };
-  const r = (d: number) => limbHalf(l, d / total) * (1 + 0.06 * Math.sin(d / 26 + p2) + 0.03 * Math.sin(d / 11 + p1)) * (base ? Math.min(1, 0.45 + d / 150) : 1);
+  const r = (d: number) => limbHalf(l, d / total) * (1 + 0.06 * Math.sin(d / 26 + p2) + 0.03 * Math.sin(d / 11 + p1)) * (l.taper ? Math.min(1, 0.8 + d / 400) : 1) * (pts === l.pts || d < total - 34 ? 1 : Math.sqrt(Math.max(0.02, 1 - ((d - total + 34) / 34) ** 2)));
   // حافة داكنة ناعمة تحت اللحاء
   g.beginPath();
-  const n = Math.ceil(total / 6);
+  const n = Math.ceil((total - soft) / 6);
   const edge = (side: number, i: number) => {
-    const d = (total * i) / n;
+    const d = soft + ((total - soft) * i) / n;
     const c = at(d);
     const w = r(d) + 0.9;
     g.lineTo(c.x - Math.sin(c.a) * w * side, c.y + Math.cos(c.a) * w * side);
@@ -228,6 +235,7 @@ function limb(g: CanvasRenderingContext2D, bark: HTMLImageElement, l: Limb, base
     if (src + dir * need < 0 || src + dir * need > bark.height - need) dir = -dir;
     src = Math.max(0, Math.min(bark.height - need, src + dir * need));
     g.save();
+    if (soft) g.globalAlpha = Math.min(1, d / soft);
     g.translate(c.x, c.y);
     g.rotate(c.a + Math.PI / 2);
     g.scale(flip, 1);
@@ -237,24 +245,42 @@ function limb(g: CanvasRenderingContext2D, bark: HTMLImageElement, l: Limb, base
   }
 }
 
-/** موضع التفرّع: لحاء الجذع يتلاشى صاعداً فوق بدايات الأغصان، فتبدو نابعة منه بلا قطع ولا عقدة. */
-function crown(g: CanvasRenderingContext2D, a: Art, l: Layout, scale: number) {
-  if (!l.fork) return;
-  const w = 260;
-  const top = l.fork.y - 20;
-  const h = 210;
+/** ملتقى الجذع بالأغصان: لحاء الجذع يصعد متلاشياً داخل حدود الأغصان نفسها، فيبدو الجذع هو الذي انقسم. */
+function crown(g: CanvasRenderingContext2D, a: Art, l: Layout, bases: Limb[], scale: number) {
+  if (!bases.length) return;
+  const w = 420;
+  const top = l.fork.y - 60;
+  const h = l.fork.root - l.fork.y + 130;
   const c = document.createElement('canvas');
   c.width = w * scale;
   c.height = h * scale;
   const k = c.getContext('2d')!;
   k.scale(scale, scale);
   k.translate(w / 2 - CX, -top);
-  trunk(k, a, l);
+  k.save();
+  k.beginPath();
+  for (const e of bases) {
+    const n = e.pts.length - 1;
+    const side = (d: number, i: number) => {
+      const p = e.pts[Math.max(0, i - 1)];
+      const q = e.pts[Math.min(n, i + 1)];
+      const t = Math.atan2(q.y - p.y, q.x - p.x);
+      const r = limbHalf(e, i / n) * 0.97 * Math.min(1, 0.8 + (e.pts[0].y - e.pts[i].y) / 400);
+      return [e.pts[i].x - Math.sin(t) * r * d, e.pts[i].y + Math.cos(t) * r * d] as const;
+    };
+    for (let i = 0; i <= n; i++) k[i ? 'lineTo' : 'moveTo'](...side(1, i));
+    for (let i = n; i >= 0; i--) k.lineTo(...side(-1, i));
+    k.closePath();
+  }
+  k.rect(CX - 130, l.fork.root - 2, 260, 80);
+  k.clip();
+  trunk(k, a, l, l.fork.y - 39);
+  k.restore();
   k.globalCompositeOperation = 'destination-in';
-  const v = k.createLinearGradient(0, top + 46, 0, top + h);
+  const v = k.createLinearGradient(0, l.fork.y - 10, 0, l.fork.root + 40);
   v.addColorStop(0, 'rgba(0,0,0,0)');
-  v.addColorStop(0.62, 'rgba(0,0,0,1)');
-  v.addColorStop(0.9, 'rgba(0,0,0,1)');
+  v.addColorStop(0.7, 'rgba(0,0,0,1)');
+  v.addColorStop(0.86, 'rgba(0,0,0,1)');
   v.addColorStop(1, 'rgba(0,0,0,0)');
   k.fillStyle = v;
   k.fillRect(0, top, W, h);
