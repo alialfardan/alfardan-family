@@ -30,13 +30,30 @@ function save(blob: Blob, name: string) {
 }
 const png = (c: HTMLCanvasElement) => new Promise<Blob>((ok, no) => c.toBlob((b) => (b ? ok(b) : no(Error('تعذّر حفظ الصورة.'))), 'image/png'));
 
+/** ملف أعدّه المالك للشجرة كاملة، يُنزَّل كما هو ولا يتغير باختيارات المصمّم */
+const FullTree = () => (
+  <HeritageCard className="p-4 md:p-5 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+    <div className="space-y-1">
+      <h2 className="font-bold">شجرة عائلة الفردان كاملة</h2>
+      <p className="text-sm">من الجد فردان، في ملف واحد جاهز للطباعة. PDF بحجم 20 ميغابايت.</p>
+    </div>
+    <a className="hds-btn hds-btn--gold flex-shrink-0" href={`${import.meta.env.BASE_URL}poster/fardan-full-tree.pdf`} download="شجرة-عائلة-الفردان-كاملة.pdf">
+      <FileDown className="w-5 h-5" />
+      تنزيل الشجرة كاملة
+    </a>
+  </HeritageCard>
+);
+
 export default function Poster(props: Props) {
   return (
     <section dir="rtl" className="max-w-7xl mx-auto p-3 md:p-6 space-y-4 pb-32">
       <BackButton label="الشجرة التفاعلية" onClick={props.back} />
       <PageHeader title="صمّم لوحة شجرة عائلتك" subtitle="اختر فرع عائلتك، ورتّب أغصانه، ثم نزّله لوحة جاهزة للطباعة." />
       {props.allowed ? (
-        <Studio registry={props.registry} root={props.root} />
+        <>
+          <FullTree />
+          <Studio registry={props.registry} root={props.root} />
+        </>
       ) : (
         <HeritageCard className="p-5 space-y-4">
           <p>هذه اللوحات لأفراد العائلة. افتح وضع العائلة لعرض اللوحة أو تصميمها.</p>
