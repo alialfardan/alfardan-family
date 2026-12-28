@@ -66,25 +66,33 @@ test('الأسماء المركبة تُقسم على سطرين ولا تُقص
   assert.equal(fitName('اسم'.repeat(30), 60, measure, 30), null);
 });
 test('حد الخمسين ثابت', () => assert.equal(limit, 50));
-test('كل ورقة شخص، ولا ورقة ولا عُقدة زائدة، والتاج داخل محيطه', async () => {
-  for (const seed of [3, 17]) {
-    const s = tree(48, 4, seed, 9);
+test('نمو طبيعي: لا يرتد غصن إلى الخلف، وكل عُقدة من غصن أبيها', async () => {
+  for (const seed of [3, 11, 29]) {
+    const s = tree(46, 4, seed);
     const l = await arrange(s, measure);
-    const all = new Map(l.medals.map((m) => [m.person.id, m]));
-    assert.equal(all.size, 48);
-    for (const m of l.medals) assert.equal(!!m.leaf, !!m.owner && !m.person.children.length);
-    // كل شخص خارج الجذع له غصن واحد ينتهي إليه، والعُقد تحمل معرّف الأب نفسه
-    const ends = l.limbs.filter((e) => jointOf(e.to) === e.to).map((e) => e.to);
-    assert.equal(new Set(ends).size, 44);
-    assert.equal(ends.length, 44);
-    for (const e of l.limbs) assert.ok(all.has(jointOf(e.from)) && all.has(jointOf(e.to)));
-    // نسب عُقدة إلى أب آخر يُكشف
-    const k = l.limbs.findIndex((e) => jointOf(e.from) !== e.from);
-    if (k >= 0) {
-      const other = l.medals.find((m) => m.owner && m.person.id !== jointOf(l.limbs[k].from)).person.id;
-      const from = l.limbs[k].from.replace(/[^~]+$/, other);
-      const forged = l.limbs.map((e) => (e.from === l.limbs[k].from ? { ...e, from } : e));
-      assert.notEqual(checkLayout({ ...l, limbs: forged }, s), '');
+    const into = new Map(l.limbs.map((e) => [e.to, e]));
+    const dir = (e) => Math.atan2(e.pts.at(-1).y - e.pts[0].y, e.pts.at(-1).x - e.pts[0].x);
+    for (const e of l.limbs) {
+      const father = into.get(e.from);
+      if (!father || !into.get(father.from)) continue;
+      const v = dir(e) - dir(father);
+      assert.ok(Math.abs(Math.atan2(Math.sin(v), Math.cos(v))) < 1.9, 'ارتداد');
     }
   }
+});
+test('الأب كثير الأبناء: كلهم منسوبون إليه وحده عبر عُقده', async () => {
+  const map = new Map([['a', { key: 'a', name: 'فردان', parentKey: null, gender: 'm', childrenKeys: ['b'] }], ['b', { key: 'b', name: 'علي', parentKey: 'a', gender: 'm', childrenKeys: [] }]]);
+  for (let i = 0; i < 12; i++) {
+    map.get('b').childrenKeys.push('c' + i);
+    map.set('c' + i, { key: 'c' + i, name: NAMES[i], parentKey: 'b', gender: 'm', childrenKeys: [] });
+  }
+  const s = select(indexTree(map, 'a', true), 'a', { path: ['a'], depth: all, custom: [] });
+  const l = await arrange(s, measure);
+  assert.equal(checkLayout(l, s), '');
+  assert.equal(l.medals.length, 14);
+  assert.ok(l.limbs.some((e) => jointOf(e.to) !== e.to), 'عُقد');
+  for (const e of l.limbs.filter((e) => e.to.startsWith('c'))) assert.equal(jointOf(e.from), 'b');
+  const k = l.limbs.findIndex((e) => jointOf(e.from) !== e.from);
+  const from = l.limbs[k].from.replace(/[^~]+$/, 'c3');
+  assert.equal(checkLayout({ ...l, limbs: l.limbs.map((e, i) => (i === k ? { ...e, from } : e)) }, s), 'روابط');
 });
