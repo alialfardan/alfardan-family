@@ -44,6 +44,7 @@ import {
 } from './firebase/avatarStore';
 import { BackButton, OVERLAY_CLASS, PAGE_CLASS } from './design-system';
 import { Navbar } from './components/Navbar';
+const Poster = React.lazy(() => import('./poster/Poster'));
 import { TreeCanvas } from './components/TreeCanvas';
 import { BranchLegend } from './components/BranchLegend';
 import { PersonDetailDrawer } from './components/PersonDetailDrawer';
@@ -628,7 +629,14 @@ export default function App() {
   }, [registry.people]);
 
   // Navigation State - defaults to 'home'
-  const [currentTab, setCurrentTab] = useState<ActiveTab>('home');
+  const [currentTab, setCurrentTab] = useState<ActiveTab>(() => location.hash.startsWith('#poster=') ? 'poster' : 'home');
+  // لوحة الشجرة: رابط مشارك يُفتح والموقع مفتوح، والعودة إليها بعد «أنا من العائلة»
+  const posterWantedRef = useRef(false);
+  useEffect(() => {
+    const open = () => location.hash.startsWith('#poster=') && setCurrentTab('poster');
+    window.addEventListener('hashchange', open);
+    return () => window.removeEventListener('hashchange', open);
+  }, []);
   const [explorerPersonKey, setExplorerPersonKey] = useState<string>('home');
 
   const [memoriesOrigin, setMemoriesOrigin] = useState<'home' | 'heritage'>('home');
@@ -1019,6 +1027,8 @@ export default function App() {
       localStorage.setItem('alfardan_family_unlocked', 'true');
     } catch (_) {}
     setIsFamilyMember(true);
+    if (posterWantedRef.current || location.hash.startsWith('#poster=')) setCurrentTab('poster');
+    posterWantedRef.current = false;
     showToast('مرحباً بك في وضع العائلة الكامل — تم إظهار كافة البيانات والأسماء 🔓', 'success');
   }, [showToast]);
 
@@ -3174,10 +3184,21 @@ export default function App() {
           </div>
         )}
 
+        {currentTab === 'poster' && (
+          <div className={`${PAGE_CLASS} w-full h-full overflow-y-auto`}>
+            <React.Suspense fallback={<p className="p-6">جارٍ تجهيز اللوحة…</p>}>
+              <Poster registry={registry} root={mainFardanKey} allowed={isFamilyMember || isAuthorized}
+                women={showFemales && !isPrivacyRestricted}
+                unlock={() => { posterWantedRef.current = true; handleTabChange('home'); setFamilyGateRequest(n=>n+1); }}
+                back={() => handleTabChange('tree')} />
+            </React.Suspense>
+          </div>
+        )}
         {currentTab === 'tree' && (
           <div className="hds-skin relative w-full h-full">
             {/* Tree Canvas */}
             <TreeCanvas
+              onPoster={() => { setIsDrawerOpen(false); handleTabChange('poster'); }}
               registry={registry}
               selectedKey={selectedKey}
               onSelectPerson={handleSelectPerson}
