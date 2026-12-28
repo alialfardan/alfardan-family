@@ -27,7 +27,8 @@ export type Spot = {
   angle: number;
   font: number;
 };
-export type Limb = { child: number; father: number; c: number[]; w: number };
+/** c المنحنى الأصلي من الأب إلى الابن، وq مسار الغصن المعرّج كما يُرسم ويُفحص */
+export type Limb = { child: number; father: number; c: number[]; q: Pt[]; w: number };
 export type Fault = { kind: 'اسمان' | 'غصن واسم' | 'غصنان' | 'الحدود' | 'الجذع'; a: number; b: number };
 export type Layout = { spots: Spot[]; limbs: Limb[]; trunk: number; base: number; scale: number; plate: number; faults: Fault[]; exact: boolean };
 
@@ -593,7 +594,7 @@ export function trunkPlan(k: number) {
   return { plate, gap, base: Math.min(1410, 1700 - (k - 1) * gap) };
 }
 
-export function arrange(job: Job, note: (tries: number) => void = () => {}, budget = 16000, first = 0): Layout {
+export function arrange(job: Job, note: (tries: number) => void = () => {}, budget = 24000, first = 0): Layout {
   const n = job.nodes.length, { plate, gap, base } = trunkPlan(job.trunk);
   const preset = first ? null : approved(job);
   const t0 = performance.now();
@@ -644,7 +645,7 @@ export function arrange(job: Job, note: (tries: number) => void = () => {}, budg
     if (!best || l.faults.length < best.faults.length) best = l;
     if (!l.faults.length || performance.now() - t0 > budget) break;
   }
-  return best!;
+  return wind(best!);
 }
 
 function finish(g: Grove): Layout {
@@ -659,7 +660,7 @@ function finish(g: Grove): Layout {
     };
   });
   const limbs: Limb[] = [];
-  for (let i = k; i < g.n; i++) limbs.push({ child: i, father: g.father(i), c: g.curve(i), w: g.wide[i] });
+  for (let i = k; i < g.n; i++) limbs.push({ child: i, father: g.father(i), c: g.curve(i), q: along(g.curve(i), 18), w: g.wide[i] });
   const l: Layout = { spots, limbs, trunk: k, base, scale: s, plate, faults: [], exact: g.exact };
   l.faults = inspect(l);
   return l;
@@ -713,7 +714,7 @@ export function inspect(l: Pick<Layout, 'spots' | 'limbs' | 'trunk' | 'base'>): 
     return { q, b: bounds(q, 1) };
   });
   const arms = limbs.map((e) => {
-    const q = along(e.c, 18);
+    const q = e.q;
     return { e, q, b: bounds(q, e.w * 0.6) };
   });
   const near = (q: Pt[], p: Pt[], closed: boolean) => {
@@ -739,7 +740,7 @@ export function inspect(l: Pick<Layout, 'spots' | 'limbs' | 'trunk' | 'base'>): 
   arms.forEach(({ e, q, b }, i) => {
     for (let c = 0; c < spots.length; c++) {
       if (c === e.child || c === e.father || (c < trunk && e.father === trunk - 1) || !meet(b, cards[c].b)) continue;
-      if (near(q, cards[c].q, true) < e.w * 0.5 || inside(cards[c].q, q[9][0], q[9][1])) faults.push({ kind: 'غصن واسم', a: e.child, b: c });
+      if (near(q, cards[c].q, true) < e.w * 0.5 || inside(cards[c].q, ...q[q.length >> 1])) faults.push({ kind: 'غصن واسم', a: e.child, b: c });
     }
     for (let j = 0; j < i; j++) {
       const o = arms[j];
@@ -749,6 +750,110 @@ export function inspect(l: Pick<Layout, 'spots' | 'limbs' | 'trunk' | 'base'>): 
     if (q.some(([x, y]) => y > FLOOR || x < rimAt(y) || x > W - rimAt(y))) faults.push({ kind: 'الحدود', a: e.child, b: e.father });
   });
   return faults;
+}
+
+/**
+ * الأغصان معرّجة كأغصان الشجر، لا خطوطاً ممدودة. تتلوّى كل عقدة في الغصن بقدر الفسحة حولها،
+ * فلا يقترب غصن من اسم أو غصن آخر أكثر مما سمح به التوزيع. لا تتغير مواضع الأسماء.
+ */
+export function wind(l: Layout): Layout {
+  const { spots, trunk } = l, s = Math.max(0.6, Math.min(1, l.scale));
+  const cards = spots.map(outline), base = l.limbs.map((e) => along(e.c, Math.max(14, Math.ceil(Math.hypot(e.c[6] - e.c[0], e.c[7] - e.c[1]) / (9 * s)))));
+  const limbs = l.limbs.map((e, i) => ({ ...e, q: base[i] }));
+  const gap = (x: number, y: number, p: Pt[], closed: boolean) => {
+    let d = Infinity;
+    for (let j = closed ? 0 : 1; j < p.length; j++) {
+      const [ax, ay] = p[(j || p.length) - 1], ex = p[j][0] - ax, ey = p[j][1] - ay;
+      const t = Math.max(0, Math.min(1, ((x - ax) * ex + (y - ay) * ey) / (ex * ex + ey * ey || 1)));
+      d = Math.min(d, (x - ax - t * ex) ** 2 + (y - ay - t * ey) ** 2);
+    }
+    return Math.sqrt(d);
+  };
+  const order = limbs.map((_, i) => i).sort((a, b) => limbs[b].w - limbs[a].w);
+  for (const round of [0, 1])
+    for (const i of order) {
+      const e = limbs[i], b = base[i], n = b.length - 1, rnd = random(e.child * 31 + 5);
+      const f = spots[e.father], c = spots[e.child];
+      const len = Math.hypot(c.x - f.x, c.y - f.y), from = (e.father < trunk ? f.ry : f.rx) / len, to = 1 - (c.role === 'm' ? c.ry : c.rx) / len;
+      const seen = (to - from) * len;
+      if (seen < 16 * s) continue;
+      const tight = e.w * 0.5, reach = 60 * s + e.w, [x0, y0, x1, y1] = bounds(b, reach);
+      const box = [x0, y0, x1, y1];
+      const names = cards.flatMap((q, j) => (j === e.child || j === e.father || (j < trunk && e.father === trunk - 1) || !meet(box, bounds(q, 0)) ? [] : [q]));
+      const arms = limbs.flatMap((o, j) => (j === i || !meet(box, bounds(o.q, o.w * 0.5)) ? [] : [{ q: o.q, was: base[j], need: (e.w + o.w) * 0.5 + 5 * s, kin: o.father === e.father || o.child === e.father || o.father === e.child }]));
+      // نصيب كل نقطة من الفسحة لا يقل عما كان في المنحنى الأصلي
+      const room = b.map(([x, y]) => ({ names: names.map((q) => Math.min(tight + 6 * s, gap(x, y, q, true))), arms: arms.map((o) => Math.min(o.need, gap(x, y, o.was, false) * (o.kin ? 0.65 : 1))) }));
+      const across = b.map((_, j) => {
+        const [ax, ay] = b[Math.max(0, j - 1)], [bx, by] = b[Math.min(n, j + 1)], h = Math.hypot(bx - ax, by - ay) || 1;
+        return [-(by - ay) / h, (bx - ax) / h];
+      });
+      const full = Math.min(30 * s, 6 * s + seen * 0.17);
+      let best: Pt[] = b, score = -1;
+      // جهتان، ثم مواضع أخرى للعقد إن ضاقت الفسحة
+      for (const [turn, side] of [1, -1, 1, -1, 1, -1].entries()) {
+        if (turn > 1 && score > full * 0.45) break;
+        // آخر محاولتين تقبلان فسحة أضيق، ولا تصلان إلى التلامس
+        const ease = (need: number, floor: number) => (turn < 4 ? need : Math.min(need, Math.max(floor, need - 4 * s))) - 0.3;
+        const bends = Math.max(1, Math.min(9, Math.round(seen / (92 * s) + 0.1)));
+        const knots = Array.from({ length: bends }, (_, j) => from + ((to - from) * (j + 0.5 + (rnd() - 0.5) * (bends > 1 ? 0.5 : 0.3))) / bends);
+        const sway = knots.map((_, j) => side * (j % 2 ? -1 : 1) * full * (0.6 + rnd() * 0.65));
+        const draw = (): Pt[] => {
+          const ks = [from * 0.6, ...knots, 1 - (1 - to) * 0.6], vs = [0, ...sway, 0];
+          return b.map(([x, y], j): Pt => {
+            const t = j / n;
+            let k = ks.findIndex((v) => v >= t);
+            if (k <= 0) return [x, y];
+            const u = (t - ks[k - 1]) / (ks[k] - ks[k - 1]), v = vs[k - 1] + (vs[k] - vs[k - 1]) * (u * u * (3 - 2 * u));
+            return [x + across[j][0] * v, y + across[j][1] * v];
+          }).map((p: Pt, j: number, all: Pt[]): Pt => {
+            // تنعيم العقد: التواء خشب لا زاوية
+            if (!j || j === n) return p;
+            let x = 0, y = 0, sum = 0;
+            for (let k = -3; k <= 3; k++) {
+              const o = all[j + k], h = 4 - Math.abs(k);
+              if (!o || !all[j - k]) continue;
+              x += o[0] * h;
+              y += o[1] * h;
+              sum += h;
+            }
+            return [x / sum, y / sum];
+          });
+        };
+        let q = draw(), clean = false;
+        for (let step = 0; step < 12 && !clean; step++) {
+          const hurt = new Set<number>();
+          q.forEach(([x, y], j) => {
+            const t = j / n;
+            if (t < from || t > to) return;
+            if (!(y > TOP - 30 && y < FLOOR && x > rimAt(y) + tight + 3 && x < W - rimAt(y) - tight - 3) || names.some((o, m) => gap(x, y, o, true) < ease(room[j].names[m], tight + 1.5)) || arms.some((o, m) => gap(x, y, o.q, false) < ease(room[j].arms[m], o.need - 4 * s))) {
+              let k = 0;
+              knots.forEach((v, m) => { if (Math.abs(v - t) < Math.abs(knots[k] - t)) k = m; });
+              hurt.add(k);
+            }
+          });
+          clean = !hurt.size;
+          // العقدة المزاحمة تنكمش حتى تتسع لها الفسحة
+          hurt.forEach((k) => (sway[k] *= step > 8 ? 0 : 0.72));
+          if (!clean) q = draw();
+        }
+        const sum = sway.reduce((a, v) => a + Math.abs(v), 0) / bends;
+        if (clean && sum > score) {
+          score = sum;
+          best = q;
+        }
+      }
+      if (round === 0 || score > 0) limbs[i] = { ...e, q: best };
+    }
+  const out = { ...l, limbs };
+  // الفحص المستقل هو الحكم: أي غصن أحدث تلامساً يعود إلى منحناه الأصلي
+  for (let t = 0; t < 5; t++) {
+    out.faults = inspect(out);
+    const fresh = out.faults.filter((x) => !l.faults.some((o) => o.kind === x.kind && o.a === x.a && o.b === x.b));
+    if (!fresh.length) break;
+    const back = new Set(fresh.flatMap((x) => [x.a, x.b]));
+    out.limbs = out.limbs.map((e, i) => (back.has(e.child) ? { ...e, q: base[i] } : e));
+  }
+  return out;
 }
 
 /** توازن التاج: الأسماء يميناً ويساراً، ونسبة الخانات الفارغة في كل جانب داخل محيط التاج */
@@ -764,7 +869,7 @@ export function balance(l: Layout) {
     for (let x = from; x <= to; x += cell) {
       const side = x < CX ? 0 : 1;
       cells[side]++;
-      const full = crown.some((p) => Math.hypot(p.x - x, p.y - y) < cell * 0.75) || l.limbs.some((e) => along(e.c, 8).some(([u, v]) => Math.hypot(u - x, v - y) < cell * 0.5));
+      const full = crown.some((p) => Math.hypot(p.x - x, p.y - y) < cell * 0.75) || l.limbs.some((e) => e.q.some(([u, v]) => Math.hypot(u - x, v - y) < cell * 0.5));
       if (!full) gaps[side]++;
     }
   }

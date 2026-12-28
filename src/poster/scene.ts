@@ -3,7 +3,7 @@
  * الألوان والخامات من حزمة التصميم المعتمدة، وثابتة في الوضعين النهاري والليلي.
  */
 import { circle, move, type Grads, type Op } from './ink';
-import { along, CX, H, W, type Layout, type Limb, type Spot } from './layout';
+import { CX, H, W, type Layout, type Limb, type Spot } from './layout';
 
 const INK = 'rgb(37,24,15)', LEGEND = 'rgb(26,68,51)';
 const RIM: [number, string][] = [[0, 'rgb(128,81,20)'], [0.18, 'rgb(220,165,56)'], [0.28, 'rgb(255,248,187)'], [0.5, 'rgb(169,105,18)'], [0.68, 'rgb(255,232,135)'], [0.82, 'rgb(177,122,21)'], [1, 'rgb(105,64,17)']];
@@ -64,7 +64,7 @@ const f1 = (n: number) => (Math.round(n * 10) / 10).toString();
 /** غصن خشبي حقيقي: لحاء وألياف وضوء وظل، يرقّ من الأصل إلى الطرف */
 function wood(e: Limb): Op {
   const rnd = random(e.child), r = e.w * 0.5, c = e.c;
-  const len = Math.hypot(c[6] - c[0], c[7] - c[1]), n = Math.max(6, Math.ceil(len / 9)), pts = along(c, n), phase = rnd() * 6;
+  const len = Math.hypot(c[6] - c[0], c[7] - c[1]), pts = e.q, n = pts.length - 1, phase = rnd() * 6;
   const s = pts.map(([x, y], i) => {
     const [ax, ay] = pts[Math.max(0, i - 1)], [bx, by] = pts[Math.min(n, i + 1)], a = Math.atan2(by - ay, bx - ax), t = i / n, l = t * len;
     const size = r * (1.18 - 0.5 * t + 0.055 * Math.sin(l / 17 + phase) + 0.055 * rnd());
@@ -111,7 +111,7 @@ function sprigs(l: Layout): Op[] {
     return hits;
   };
   for (const e of l.limbs) {
-    const pts = along(e.c, 20), len = Math.hypot(e.c[6] - e.c[0], e.c[7] - e.c[1]);
+    const pts = Array.from({ length: 21 }, (_, j) => e.q[Math.round((j / 20) * (e.q.length - 1))]), len = Math.hypot(e.c[6] - e.c[0], e.c[7] - e.c[1]);
     if (len < 60 * l.scale) continue;
     const spots = len > 200 ? [0.3, 0.46, 0.62, 0.76] : len > 110 ? [0.42, 0.66] : [0.5];
     spots.forEach((t, j) => {
