@@ -1,3 +1,0 @@
-/* ألوان خط النسب بأسلوب Agent Relay، من ألوان الموقع */
-:root { --rl-line: #144532; --rl-knob: #144532; --rl-pulse: #C5A059; --rl-idle: #cfd5cb; }
-html.dark { --rl-line: #E6CC8C; --rl-knob: #1B5A41; --rl-pulse: #FFD974; --rl-idle: #3f5a4c; }
