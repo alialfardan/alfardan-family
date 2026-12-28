@@ -9,7 +9,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import { X, Search, LocateFixed, MapPin, Navigation, Eye, EyeOff } from 'lucide-react';
+import { X, Search, LocateFixed, MapPin, Navigation, Eye, EyeOff } from '../icons';
 import type { ProcessedPerson } from '../types/family';
 import { BRANCH_COLORS } from '../data/treeManager';
 import { formatGregorianAr, formatHijriAr } from '../utils/hijri';

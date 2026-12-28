@@ -40,7 +40,7 @@ import {
   Heart,
   ExternalLink,
   Maximize2
-} from 'lucide-react';
+} from '../icons';
 import { AddEditSpouseModal } from './AddEditSpouseModal';
 import { AddEditMotherModal } from './AddEditMotherModal';
 import { PersonPhotoLightboxModal } from './PersonPhotoLightboxModal';

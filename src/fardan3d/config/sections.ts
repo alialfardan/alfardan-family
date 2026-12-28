@@ -1,5 +1,5 @@
 import type { ComponentType } from 'react';
-import { Box, type LucideIcon } from 'lucide-react';
+import { Box, type AppIcon } from '../../icons';
 import type { FamilyTreeProcessed } from '../../types/family';
 import { FEATURES } from './features';
 
@@ -16,7 +16,7 @@ interface Section3D {
   id: string;
   title: string;
   description: string;
-  icon: LucideIcon;
+  icon: AppIcon;
   enabled: boolean;
   /** تحميل عند الفتح فقط: لا مكتبة رسوم ولا خامات قبل ذلك */
   load: () => Promise<{ default: ComponentType<Section3DProps> }>;

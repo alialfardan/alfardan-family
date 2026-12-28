@@ -9,7 +9,7 @@ import {
   Maximize2,
   User,
   Move
-} from 'lucide-react';
+} from '../icons';
 import { HISTORICAL_ROOTS_LINE, hasHistoricalRootsSubtitle } from '../data/treeManager';
 
 interface PersonPhotoLightboxModalProps {

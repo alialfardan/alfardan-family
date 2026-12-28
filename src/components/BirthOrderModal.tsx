@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ArrowDown, ArrowUp, GripVertical, ListOrdered, Minus, Plus, AlertTriangle } from 'lucide-react';
+import { ArrowDown, ArrowUp, GripVertical, ListOrdered, Minus, Plus, AlertTriangle } from '../icons';
 import { HeritageModal, HeritageButton, HeritageAlert } from '../design-system';
 import { MemberAvatar } from './MemberAvatar';
 import type { FamilyTreeProcessed, ProcessedPerson } from '../types/family';

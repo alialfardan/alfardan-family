@@ -22,7 +22,7 @@ import {
   GitBranch,
   UserCheck,
   FileText
-} from 'lucide-react';
+} from '../icons';
 import { NotableFigure, NotableManuscript } from '../types/family';
 import { FamilyTreeProcessed, DEFAULT_NOTABLE_FIGURES, formatLineageString, normalizeArabic, HISTORICAL_ROOTS_LINE, hasHistoricalRootsSubtitle } from '../data/treeManager';
 import { MemberAvatar } from './MemberAvatar';

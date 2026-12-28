@@ -1,3 +1,4 @@
+import { RollNumber } from '../bits/RollNumber';
 import React, { useState, useMemo } from 'react';
 import { FamilyTreeProcessed, ProcessedPerson } from '../types/family';
 import { BRANCH_COLORS, getArabicInitial, getQuadLineageName, normalizeArabic, standardizeArabicSpelling } from '../data/treeManager';
@@ -31,7 +32,7 @@ import {
   Hash,
   Crown,
   Filter
-} from 'lucide-react';
+} from '../icons';
 import { PageHeader, HeritageButton, HeritageBadge } from '../design-system';
 
 /**
@@ -294,7 +295,7 @@ export const AboutAndAnalyticsView: React.FC<AboutAndAnalyticsViewProps> = ({
         <div className="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-sm text-center">
           <Users className="w-6 h-6 text-emerald-600 mx-auto mb-2" />
           <span className="block text-2xl font-bold font-['Alexandria'] text-slate-900">
-            {registry.stats.totalCount}
+            <RollNumber value={registry.stats.totalCount} />
           </span>
           <span className="text-xs text-slate-500 font-medium">إجمالي الأفراد المسجلين</span>
         </div>
@@ -302,7 +303,7 @@ export const AboutAndAnalyticsView: React.FC<AboutAndAnalyticsViewProps> = ({
         <div className="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-sm text-center">
           <Layers className="w-6 h-6 text-blue-600 mx-auto mb-2" />
           <span className="block text-2xl font-bold font-['Alexandria'] text-slate-900">
-            {registry.stats.totalGenerations}
+            <RollNumber value={registry.stats.totalGenerations} />
           </span>
           <span className="text-xs text-slate-500 font-medium">أجيال موثقة</span>
         </div>
@@ -310,7 +311,7 @@ export const AboutAndAnalyticsView: React.FC<AboutAndAnalyticsViewProps> = ({
         <div className="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-sm text-center">
           <Sparkles className="w-6 h-6 text-amber-600 mx-auto mb-2" />
           <span className="block text-2xl font-bold font-['Alexandria'] text-slate-900">
-            {registry.stats.addedCount}
+            <RollNumber value={registry.stats.addedCount} />
           </span>
           <span className="text-xs text-slate-500 font-medium">أفراد أُضيفوا حديثاً</span>
         </div>
@@ -318,7 +319,7 @@ export const AboutAndAnalyticsView: React.FC<AboutAndAnalyticsViewProps> = ({
         <div className="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-sm text-center">
           <Award className="w-6 h-6 text-purple-600 mx-auto mb-2" />
           <span className="block text-2xl font-bold font-['Alexandria'] text-slate-900">
-            {registry.stats.photosCount}
+            <RollNumber value={registry.stats.photosCount} />
           </span>
           <span className="text-xs text-slate-500 font-medium">صور عائلية مؤرشفة</span>
         </div>

@@ -11,7 +11,7 @@ import {
   AlertCircle,
   ChevronDown,
   UserCheck
-} from 'lucide-react';
+} from '../icons';
 
 interface AddEditSpouseModalProps {
   isOpen: boolean;

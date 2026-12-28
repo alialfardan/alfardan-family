@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Clapperboard, Play, X, ExternalLink, Lock } from 'lucide-react';
+import { Clapperboard, Play, X, ExternalLink, Lock } from '../icons';
 import { FamilyVideo } from '../types/family';
 import { subscribeToFamilyVideos } from '../firebase/videosService';
 

@@ -1,6 +1,6 @@
 import React from 'react';
 import { FamilyTreeProcessed } from '../types/family';
-import { Users, RotateCcw, Eye, EyeOff } from 'lucide-react';
+import { Users, RotateCcw, Eye, EyeOff } from '../icons';
 
 interface BranchLegendProps {
   registry: FamilyTreeProcessed;

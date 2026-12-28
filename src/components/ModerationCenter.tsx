@@ -22,7 +22,7 @@ import {
   NotebookPen,
   CheckCircle2,
   ListOrdered
-} from 'lucide-react';
+} from '../icons';
 import type { FamilyTreeProcessed } from '../types/family';
 import type { PendingChange, ModeratorRole } from '../firebase/moderation';
 import { rejectChange, withdrawChange, subscribeModerators, saveModerator, setModeratorTreeFull, setModeratorActive, setModeratorOwner, loadChangeHistory } from '../firebase/moderation';

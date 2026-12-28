@@ -5,10 +5,10 @@ import { isStaticProductionHost } from '../utils/apiClient';
 import { isDarkActive, setThemePref, watchSystemTheme } from '../utils/theme';
 import {
   Plus,
-  GitBranch,
+  TreeIcon as GitBranch,
   BookOpen,
   BarChart3,
-  Users,
+  HouseIcon as Users,
   Download,
   FileText,
   Lock,
@@ -22,7 +22,7 @@ import {
   Eye,
   EyeOff,
   ClipboardCheck
-} from 'lucide-react';
+} from '../icons';
 
 interface NavbarProps {
   currentTab: ActiveTab;

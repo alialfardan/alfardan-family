@@ -1,5 +1,5 @@
 import React from 'react';
-import { BookOpen, BarChart3, Flower2 } from 'lucide-react';
+import { BookOpen, BarChart3, Flower2 } from '../icons';
 import { PageHeader, NavCard } from '../design-system';
 import { enabledSections3D } from '../fardan3d/config/sections';
 import { FamilyTreeProcessed, ActiveTab } from '../types/family';

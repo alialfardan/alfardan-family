@@ -1,9 +1,9 @@
 import React from 'react';
-import type { LucideIcon } from 'lucide-react';
+import type { AppIcon } from '../../icons';
 import { cx } from './cx';
 
 /** مربّع أيقونة تراثي: زمردي ملكي، إطار ذهبي مزدوج بزوايا مقطوعة (مثل أزرار الرئيسية). */
-export const IconTile: React.FC<{ icon: LucideIcon; size?: 'sm' | 'md' | 'lg'; className?: string }> = ({
+export const IconTile: React.FC<{ icon: AppIcon; size?: 'sm' | 'md' | 'lg'; className?: string }> = ({
   icon: Icon,
   size = 'md',
   className,

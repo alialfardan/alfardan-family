@@ -4,7 +4,7 @@
  */
 import React, { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Bell, Copy, Check, Download, Loader2, X } from 'lucide-react';
+import { Bell, Copy, Check, Download, Loader2, X } from '../icons';
 import { isModeratorMode } from '../firebase/role';
 import { announceOnce, wasAnnounced } from '../services/notificationService';
 import { todayYMD } from '../utils/hijri';

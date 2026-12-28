@@ -7,7 +7,7 @@
  */
 import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { CheckCircle2, Hourglass, NotebookPen, ShieldCheck, X } from 'lucide-react';
+import { CheckCircle2, Hourglass, NotebookPen, ShieldCheck, X } from '../icons';
 import { loadModeratorNotes, setModeratorNoteStatus, noteStatus, EMPTY_NOTES, type ModeratorNotesDoc, type NoteStatus } from '../firebase/moderatorNotes';
 import { formatGregorianAr, formatHijriAr } from '../utils/hijri';
 import { MemberAvatar } from './MemberAvatar';

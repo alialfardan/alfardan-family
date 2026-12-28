@@ -31,7 +31,7 @@ import { MushafIcon } from '../khatma/ui/MushafIcon';
 import { openKhatmaList } from '../khatma/nav';
 import { buildMemorialInfo } from '../utils/memorialInfo';
 import type { MemorialInfo } from '../utils/memorialShare';
-import { Search, X, Camera, Image as ImageIcon, ZoomIn, MapPinned } from 'lucide-react';
+import { Search, X, Camera, Image as ImageIcon, ZoomIn, MapPinned } from '../icons';
 import { isLazyGraveUrl, loadGravePhoto, deleteGravePhoto, parseGraveUrl, saveGravePhoto } from '../firebase/gravePhotoStore';
 
 /**

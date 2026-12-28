@@ -1,5 +1,5 @@
 import React from 'react';
-import { Rose } from 'lucide-react';
+import { Rose } from '../icons';
 import { MemberAvatar } from '../components/MemberAvatar';
 import { BRANCH_COLORS } from '../data/treeManager';
 import type { ProcessedPerson } from '../types/family';

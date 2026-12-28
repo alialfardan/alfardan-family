@@ -5,7 +5,7 @@
  * - لا يحذف أي صورة من Firestore؛ تبقى نسخة احتياطية.
  */
 import React, { useState } from 'react';
-import { CloudUpload, Loader2, CheckCircle2, AlertCircle } from 'lucide-react';
+import { CloudUpload, Loader2, CheckCircle2, AlertCircle } from '../icons';
 import type { FamilyState } from '../types/family';
 import { loadPhotoManifest, photoUrl } from '../firebase/photoManifest';
 import { uploadPhotoToR2, type R2PhotoKind } from '../firebase/r2Photos';

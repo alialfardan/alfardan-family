@@ -41,7 +41,7 @@ const dismiss = async (page) => {
   // نوافذ الترحيب والتنبيه: قد تحتاج أكثر من إغلاق (تحية ثم النافذة نفسها)
   for (let i = 0; i < 5; i++) {
     // زر إغلاق نافذة النسخ الاحتياطي بلا اسم وصفي، فيُطابق بأيقونة X
-    const closeBtn = page.locator('.fixed.inset-0 button[aria-label="إغلاق"], .fixed.inset-0 button[title="إغلاق"], .fixed.inset-0 button:has(svg.lucide-x)');
+    const closeBtn = page.locator('.fixed.inset-0 button[aria-label="إغلاق"], .fixed.inset-0 button[title="إغلاق"], .fixed.inset-0 button:has(svg[data-icon=X])');
     let clicked = false;
     const n = await closeBtn.count();
     for (let k = n - 1; k >= 0; k--) if (await closeBtn.nth(k).isVisible()) { await closeBtn.nth(k).click({ timeout: 2000 }).catch(() => {}); clicked = true; break; }

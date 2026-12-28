@@ -16,7 +16,7 @@ import {
   AlertCircle,
   Users,
   UserPlus,
-} from 'lucide-react';
+} from '../icons';
 import { FamilyVideo, FamilyTreeProcessed, ProcessedPerson } from '../types/family';
 import { extractYouTubeId, VIDEO_PEOPLE_MAX } from '../firebase/videosService';
 import { searchFamilyMembers, getQuadLineageName } from '../data/treeManager';

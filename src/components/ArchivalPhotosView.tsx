@@ -26,7 +26,7 @@ import {
   ZoomOut,
   RotateCcw,
   Upload
-} from 'lucide-react';
+} from '../icons';
 import { normalizeArabic } from '../data/treeManager';
 import { getFallbackImageUrl } from '../utils/imageDownload';
 

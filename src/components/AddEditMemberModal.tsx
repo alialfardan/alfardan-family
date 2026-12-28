@@ -1,7 +1,8 @@
+import HoldButton from '../bits/HoldButton';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { ProcessedPerson, FamilyTreeProcessed, MotherInfo } from '../types/family';
 import { normalizeArabic, getArabicInitial, getQuadLineageName } from '../data/treeManager';
-import { X, Search, Camera, Trash, UserPlus, Check, Sparkles, Heart } from 'lucide-react';
+import { X, Search, Camera, Trash, UserPlus, Check, Sparkles, Heart } from '../icons';
 import { FaceCropModal } from './FaceCropModal';
 import { fastCompressAvatar } from '../utils/imageDownload';
 import { sanitizeAvatarUrl, markAvatarUrlFailed, clearFailedAvatarUrl, getSilhouetteDataUri } from './MemberAvatar';
@@ -605,17 +606,10 @@ export const AddEditMemberModal: React.FC<AddEditMemberModalProps> = ({
                       >
                         تراجع
                       </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          onDelete(targetKey);
-                          onClose();
-                        }}
-                        className="px-3.5 py-1.5 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-bold shadow-xs cursor-pointer flex items-center gap-1"
-                      >
-                        <Trash className="w-3.5 h-3.5" />
-                        <span>تأكيد الحذف النهائي</span>
-                      </button>
+                      <HoldButton size="lg" fillDirection="up" holdTime={1300} doneLabel="تم التأكيد"
+                        onHold={() => { onDelete(targetKey); onClose(); }}>
+                        اضغط مطوّلاً للحذف
+                      </HoldButton>
                     </div>
                   </div>
                 )}

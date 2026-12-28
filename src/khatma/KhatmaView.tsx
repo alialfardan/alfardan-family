@@ -6,7 +6,7 @@
  */
 import React, { useEffect, useMemo, useState } from 'react';
 import { onAuthStateChanged } from 'firebase/auth';
-import { BookOpen, Check, ChevronLeft, Lock, MapPin, RotateCcw, Share2, ShieldCheck, Unlock } from 'lucide-react';
+import { BookOpen, Check, ChevronLeft, Lock, MapPin, RotateCcw, Share2, ShieldCheck, Unlock } from '../icons';
 import type { FamilyTreeProcessed } from '../types/family';
 import { buildMemorialInfo } from '../utils/memorialInfo';
 import { getGraveMapLink } from '../data/treeManager';

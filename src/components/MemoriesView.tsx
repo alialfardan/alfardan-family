@@ -5,10 +5,11 @@ import { createPortal } from 'react-dom';
  * والإضافة والتعديل والحذف تمر بالمسار نفسه (والمشرفون عبر الموافقة).
  */
 import React, { useEffect, useMemo, useState } from 'react';
+import { MemoryLayoutSwitch, MemoryPile, MIN_PILE, type MemoryLayout } from '../bits/MemoryPile';
 import PhotoWatermark from './PhotoWatermark';
 import { PageHeader, BackButton } from '../design-system';
 import { usePinchZoom } from '../hooks/usePinchZoom';
-import { CirclePlay, Search, Lock, Images, Plus, X, Pencil, Trash2, MapPin, CalendarDays, Users, ChevronRight, ChevronLeft } from 'lucide-react';
+import { CirclePlay, Search, Lock, Images, Plus, X, Pencil, Trash2, MapPin, CalendarDays, Users, ChevronRight, ChevronLeft } from '../icons';
 import type { ArchivalPhoto, FamilyTreeProcessed } from '../types/family';
 import { isMemoryPhoto, videoThumbnail } from '../utils/memories';
 
@@ -89,6 +90,9 @@ const Gallery: React.FC<Props & { actions: GalleryActions }> = ({
     (!category || (v.category || 'مناسبات') === category) &&
     (!search || matches([v.title, v.year, v.description, ...actions.linkedPeople(v).map(x => x.name)]))
   );
+  // التقليب للتصفح الحر فقط: عند البحث أو التصفية أو المرئيات يبقى المعرض
+  const [layout, setLayout] = useState<MemoryLayout>('grid');
+  const canPile = tab !== 'videos' && !search && !category && shown.length >= MIN_PILE;
   const items = [
     ...shown.map((photo, index) => ({ photo, index, time: photo.createdAt || 0 })),
     ...clips.map(video => ({ video, time: video.createdAt || 0 }))
@@ -152,7 +156,8 @@ const Gallery: React.FC<Props & { actions: GalleryActions }> = ({
       {!items.length && <p role="status" className="p-8 text-center text-slate-500 text-sm">
         {search || category ? 'لا توجد نتائج مطابقة' : 'لا توجد ذكريات في هذا القسم بعد'}
       </p>}
-      <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+      {canPile && <MemoryLayoutSwitch value={layout} onChange={setLayout} />}
+      {canPile && layout === 'pile' ? <MemoryPile photos={shown} /> : <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
         {items.map(item => {
           const video = 'video' in item ? item.video : null;
           const media = 'photo' in item ? item.photo : item.video;
@@ -177,7 +182,7 @@ const Gallery: React.FC<Props & { actions: GalleryActions }> = ({
             </article>
           );
         })}
-      </div>
+      </div>}
 
       {open && createPortal(
         <div className="hds-overlay fixed inset-0 sa-x z-[100000] bg-slate-950 flex flex-col" dir="rtl" onClick={() => setOpenIndex(null)}>

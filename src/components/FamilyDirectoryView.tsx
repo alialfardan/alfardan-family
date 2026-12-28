@@ -2,7 +2,7 @@ import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { displayTitle } from '../utils/personTitle';
 import { FamilyTreeProcessed, ProcessedPerson } from '../types/family';
 import { normalizeArabic, BRANCH_COLORS, getArabicInitial, searchFamilyMembers, getQuadLineageName, formatLineageString, HISTORICAL_ROOTS_LINE, hasHistoricalRootsSubtitle } from '../data/treeManager';
-import { Search, Filter, ArrowUpDown, ChevronRight, User, Eye, Camera, FileText, X, Edit3, Trash2, Plus, BookOpen } from 'lucide-react';
+import { Search, Filter, ArrowUpDown, ChevronRight, User, Eye, Camera, FileText, X, Edit3, Trash2, Plus, BookOpen } from '../icons';
 import { PageHeader, HeritageButton } from '../design-system';
 import { MemberAvatar } from './MemberAvatar';
 

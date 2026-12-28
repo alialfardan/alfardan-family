@@ -1,5 +1,5 @@
 import React from 'react';
-import type { LucideIcon } from 'lucide-react';
+import type { AppIcon } from '../../icons';
 import { cx } from './cx';
 import { OrnamentDivider } from './OrnamentDivider';
 import { IconTile } from './IconTile';
@@ -7,7 +7,7 @@ import { IconTile } from './IconTile';
 export interface PageHeaderProps {
   title: React.ReactNode;
   subtitle?: React.ReactNode;
-  icon?: LucideIcon;
+  icon?: AppIcon;
   /** شارة صغيرة فوق العنوان */
   eyebrow?: React.ReactNode;
   /** أزرار أو عناصر تحت النص (مثل «إضافة») */

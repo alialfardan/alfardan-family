@@ -7,7 +7,7 @@
  */
 import React, { useEffect, useState } from 'react';
 import { collection, getDocs, limit, orderBy, query } from 'firebase/firestore';
-import { Archive, ShieldCheck } from 'lucide-react';
+import { Archive, ShieldCheck } from '../icons';
 import type { FamilyTreeProcessed } from '../types/family';
 import { buildMemorialInfo } from '../utils/memorialInfo';
 import { formatBothAr } from '../utils/hijri';

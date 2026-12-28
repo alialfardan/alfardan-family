@@ -1,5 +1,6 @@
+import GlareHover from '../../bits/GlareHover';
 import React, { useEffect, useRef } from 'react';
-import { ArrowLeft, RotateCcw } from 'lucide-react';
+import { ArrowLeft, RotateCcw } from '../../icons';
 import { FEATURES } from '../config/features';
 import './home-button.css';
 
@@ -139,6 +140,7 @@ export function HomeButton({ onOpen }: { onOpen: () => void }) {
       }}
     >
       <span className="f3-plate">
+        <GlareHover className="f3-glare" width="100%" height="100%" background="transparent" borderColor="transparent" borderRadius="22px" glareColor="var(--hds-gold)" glareOpacity={0.6} intro />
         <span className="f3-turn" aria-hidden="true"><RotateCcw size={20} /></span>
         <span className="f3-text">
           <span className="f3-name"><span className="f3-word">الفردان</span> <bdi dir="ltr">3D</bdi></span>

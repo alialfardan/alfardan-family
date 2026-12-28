@@ -28,7 +28,7 @@ import {
   VolumeX,
   Lock,
   GitBranch
-} from 'lucide-react';
+} from '../icons';
 
 interface KinshipFinderProps {
   registry: FamilyTreeProcessed;

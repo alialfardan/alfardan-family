@@ -1,3 +1,4 @@
+import { DocumentLens } from '../bits/DocumentLens';
 import React, { useState, useMemo, useRef } from 'react';
 import PhotoWatermark from './PhotoWatermark';
 import { isMemoryPhoto, MEMORY_CATEGORIES } from '../utils/memories';
@@ -26,7 +27,7 @@ import {
   ChevronRight,
   ChevronLeft,
   Image as ImageIcon
-} from 'lucide-react';
+} from '../icons';
 import { normalizeArabic } from '../data/treeManager';
 import { getFallbackImageUrl } from '../utils/imageDownload';
 import { getDefaultAvatarDataUri } from './MemberAvatar';
@@ -469,6 +470,9 @@ export const DocumentArchiveView: React.FC<DocumentArchiveViewProps> = ({
     return photos.find(p => p && p.id === 'photo_classic_archive');
   }, [photos]);
 
+  // العدسة والتكبير لا يعملان معاً
+  const [lensOn, setLensOn] = useState(false);
+  React.useEffect(() => { if (docZoom > 1) setLensOn(false); }, [docZoom]);
   const primaryDocUrl =
     mainDocPhoto?.url && mainDocPhoto.url !== '/assets/aistudio/original_252a7942.jpg'
       ? mainDocPhoto.url
@@ -722,6 +726,13 @@ export const DocumentArchiveView: React.FC<DocumentArchiveViewProps> = ({
 
         {/* Interactive Zoomable Document Area (Supports 2-Finger Pinch-to-Zoom 1x-5x, 1-Finger Pan, Double-Tap) */}
         <div className="space-y-3">
+          <button type="button" aria-pressed={lensOn} onClick={() => { if (!lensOn) { setDocZoom(1); setDocPan({ x: 0, y: 0 }); } setLensOn(!lensOn); }}
+            className="min-h-[44px] px-4 rounded-2xl bg-white border border-slate-200 text-emerald-800 text-sm font-bold flex items-center gap-2 cursor-pointer">
+            <ZoomIn size={20} />{lensOn ? 'إيقاف العدسة' : 'القراءة بالعدسة'}
+          </button>
+          {lensOn ? (
+            <DocumentLens src={primaryDocUrl} alt="وثيقة شجرة نسب عائلة الفردان الأصلية" onError={e => handleImageError(e, primaryDocUrl)} />
+          ) : (
           <div
             onTouchStart={handleDocTouchStart}
             onTouchMove={handleDocTouchMove}
@@ -762,6 +773,7 @@ export const DocumentArchiveView: React.FC<DocumentArchiveViewProps> = ({
               <PhotoWatermark />
             </div>
           </div>
+          )}
 
           {/* Fullscreen Original Document Portal Modal (Covers Top Header & Right Sidebar 100% on all Mobile & PWA screens) */}
           {isFullscreen &&

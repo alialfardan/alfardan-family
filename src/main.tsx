@@ -4,6 +4,8 @@ import './index.css';
 import './page-pattern.css';
 import './mobile-nav.css';
 import './safe-area.css';
+import './look.css';
+import './look.ts';
 import { unregisterServiceWorkersAndClearCaches, registerServiceWorker } from './pwa/registerServiceWorker';
 
 unregisterServiceWorkersAndClearCaches();

@@ -2,7 +2,7 @@ import React, { useState, useRef } from 'react';
 import { displayTitle } from '../utils/personTitle';
 import { FamilyTreeProcessed, ProcessedPerson } from '../types/family';
 import { getLineageChain, getQuadLineageName, searchFamilyMembers, HISTORICAL_ROOTS_LINE, hasHistoricalRootsSubtitle, isHistoricalRootPerson, formatLineageString } from '../data/treeManager';
-import { Printer, Award, X, Search, Shield, Type, Check, Space, Sparkles, Loader2 } from 'lucide-react';
+import { Printer, Award, X, Search, Shield, Type, Check, Space, Sparkles, Loader2 } from '../icons';
 import confetti from 'canvas-confetti';
 import html2canvas from 'html2canvas-pro';
 import { jsPDF } from 'jspdf';

@@ -2,7 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { ProcessedPerson, FamilyTreeProcessed, MotherInfo } from '../types/family';
 import { BRANCH_COLORS, getArabicInitial, getQuadLineageName, normalizeArabic } from '../data/treeManager';
 import { MemberAvatar } from './MemberAvatar';
-import { X, Search, Heart, User, Sparkles, Check, ChevronDown } from 'lucide-react';
+import { X, Search, Heart, User, Sparkles, Check, ChevronDown } from '../icons';
 
 interface AddEditMotherModalProps {
   isOpen: boolean;

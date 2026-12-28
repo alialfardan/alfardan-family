@@ -13,7 +13,7 @@ import {
   Search,
   Loader2,
   Download
-} from 'lucide-react';
+} from '../icons';
 import { getQuadLineageName, searchFamilyMembers } from '../data/treeManager';
 import { compressImageFile, downloadImageSmoothly } from '../utils/imageDownload';
 

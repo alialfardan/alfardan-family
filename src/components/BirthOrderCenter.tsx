@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { ListOrdered, Search } from 'lucide-react';
+import { ListOrdered, Search } from '../icons';
 import type { FamilyTreeProcessed, ProcessedPerson } from '../types/family';
 import { birthOrderStatus, spouseOrderStatus, type BirthOrderStatus } from '../utils/birthOrder';
 import { BirthOrderModal } from './BirthOrderModal';

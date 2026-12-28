@@ -13,7 +13,7 @@ import {
   getChildrenOfSpouse,
   resolveMainFardanKey
 } from '../data/treeManager';
-import { ZoomIn, ZoomOut, RotateCcw, Target, Maximize2, Minimize2, Plus, Search, X, Users, Eye, EyeOff, Network } from 'lucide-react';
+import { ZoomIn, ZoomOut, RotateCcw, Target, Maximize2, Minimize2, Plus, Search, X, Users, Eye, EyeOff, Network } from '../icons';
 import { MemberAvatar, sanitizeAvatarUrl, markAvatarUrlFailed, getSilhouetteDataUri } from './MemberAvatar';
 
 interface TreeCanvasProps {

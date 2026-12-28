@@ -1,5 +1,5 @@
 import React from 'react';
-import { X, ShieldCheck } from 'lucide-react';
+import { X, ShieldCheck } from '../icons';
 
 interface TermsOfUseModalProps {
   isOpen: boolean;

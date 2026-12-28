@@ -1,6 +1,6 @@
 import React from 'react';
-import type { LucideIcon } from 'lucide-react';
-import { ArrowLeft } from 'lucide-react';
+import type { AppIcon } from '../../icons';
+import { ArrowLeft } from '../../icons';
 import { cx } from './cx';
 import { IconTile } from './IconTile';
 
@@ -13,7 +13,7 @@ export const HeritageCard: React.FC<React.HTMLAttributes<HTMLDivElement> & { war
 }) => <div className={cx('hds-card', warm && 'hds-card--warm', framed && 'hds-frame', className)} {...rest} />;
 
 export interface NavCardProps {
-  icon: LucideIcon;
+  icon: AppIcon;
   title: React.ReactNode;
   description?: React.ReactNode;
   onClick: () => void;
