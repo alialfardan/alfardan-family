@@ -2,7 +2,7 @@
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
 import { indexTree, select, all, limit } from '../../src/poster/model.ts';
-import { arrange, checkLayout, fitName, MIN_FONT, W } from '../../src/poster/layout.ts';
+import { arrange, checkLayout, fitName, jointOf, MIN_FONT, W } from '../../src/poster/layout.ts';
 
 const NAMES = 'محمد حسين علي حسن أحمد جاسم سلمان عبدالكريم خالد يوسف جعفر ناصر صالح رضا زاهر مهدي'.split(' ');
 const measure = (t, size) => [...t].length * size * 0.44;
@@ -66,3 +66,25 @@ test('الأسماء المركبة تُقسم على سطرين ولا تُقص
   assert.equal(fitName('اسم'.repeat(30), 60, measure, 30), null);
 });
 test('حد الخمسين ثابت', () => assert.equal(limit, 50));
+test('كل ورقة شخص، ولا ورقة ولا عُقدة زائدة، والتاج داخل محيطه', async () => {
+  for (const seed of [3, 17]) {
+    const s = tree(48, 4, seed, 9);
+    const l = await arrange(s, measure);
+    const all = new Map(l.medals.map((m) => [m.person.id, m]));
+    assert.equal(all.size, 48);
+    for (const m of l.medals) assert.equal(!!m.leaf, !!m.owner && !m.person.children.length);
+    // كل شخص خارج الجذع له غصن واحد ينتهي إليه، والعُقد تحمل معرّف الأب نفسه
+    const ends = l.limbs.filter((e) => jointOf(e.to) === e.to).map((e) => e.to);
+    assert.equal(new Set(ends).size, 44);
+    assert.equal(ends.length, 44);
+    for (const e of l.limbs) assert.ok(all.has(jointOf(e.from)) && all.has(jointOf(e.to)));
+    // نسب عُقدة إلى أب آخر يُكشف
+    const k = l.limbs.findIndex((e) => jointOf(e.from) !== e.from);
+    if (k >= 0) {
+      const other = l.medals.find((m) => m.owner && m.person.id !== jointOf(l.limbs[k].from)).person.id;
+      const from = l.limbs[k].from.replace(/[^~]+$/, other);
+      const forged = l.limbs.map((e) => (e.from === l.limbs[k].from ? { ...e, from } : e));
+      assert.notEqual(checkLayout({ ...l, limbs: forged }, s), '');
+    }
+  }
+});
