@@ -69,8 +69,15 @@ html.dark .mu-pile h2 { color: var(--hds-gold); }
 .mu-bell button { --bt-h: 44px !important; --bt-px: 11px !important; }
 .mu-lens button:focus-visible { outline: 3px solid var(--hds-gold); outline-offset: 2px; }
 .mu-views[data-pile] + div { display: none !important; }
-.mu-switch { display: inline-flex; gap: 4px; padding: 4px; border-radius: 16px; background: var(--hds-surface); border: 1px solid color-mix(in srgb, var(--hds-gold) 45%, transparent); }
-.mu-switch button { min-height: 44px; min-width: 104px; padding: 0 16px; border-radius: 12px; display: flex; align-items: center; justify-content: center; gap: 8px; font: 700 15px var(--hds-font-display); color: var(--hds-text-secondary); cursor: pointer; }
-.mu-switch button[aria-pressed='true'] { background: var(--hds-gold-light); color: #3f2f0c; }
-.mu-switch button:focus-visible { outline: 3px solid var(--hds-gold); outline-offset: 2px; }
 .mu-pile { padding-top: 22px; }
+/* الزر الذي اختاره المالك: المنزلق المطاطي */
+.mu-views { text-align: center; --seg-track: #EFE4C8; --seg-thumb: #144532; --seg-ink: #334155; --seg-on: #F6E7C1; }
+html.dark .mu-views { --seg-track: #142E21; --seg-thumb: #E6CC8C; --seg-ink: #F1E9D2; --seg-on: #2f240a; }
+.mu-seg-label { display: flex; align-items: center; gap: 10px; font: 700 17px var(--hds-font-display); }
+.mu-mi { width: 25px; height: 25px; overflow: visible; }
+.mu-mi rect { fill: currentColor; transform-box: fill-box; transform-origin: center; transition: transform .5s cubic-bezier(.3, 1.6, .5, 1), opacity .3s; }
+.mu-mi[data-pile] rect:nth-child(1) { transform: translate(2px, 3px) rotate(-16deg) scale(1.45, 1.7); opacity: .4; }
+.mu-mi[data-pile] rect:nth-child(2) { transform: translate(-5px, 3px) rotate(14deg) scale(1.45, 1.7); opacity: .4; }
+.mu-mi[data-pile] rect:nth-child(3) { transform: translate(6px, -7px) scale(1.45, 1.8); }
+.mu-mi[data-pile] rect:nth-child(4) { transform: translate(-7px, -7px) scale(1.45, 1.8); opacity: 0; }
+@media (prefers-reduced-motion: reduce) { .mu-mi rect { transition: none; } }

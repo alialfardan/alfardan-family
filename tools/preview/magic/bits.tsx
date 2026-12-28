@@ -6,7 +6,8 @@ import FocusLens from '@bits/FocusLens';
 import GlareHover from '@bits/GlareHover';
 import HoldButton from '@bits/HoldButton';
 import StackCards from '@bits/Stack';
-import { Bell, Images, LayoutGrid, ZoomIn } from 'lucide-react';
+import RubberSegment from '@bits/RubberSegment';
+import { Bell, ZoomIn } from 'lucide-react';
 
 export const RollNumber = ({ n }) => <bdi dir="ltr"><CountUp key={n} to={n} mode="roll" duration={1.4} /></bdi>;
 
@@ -29,16 +30,18 @@ export const DocLens = ({ src, alt }) => {
   </div>;
 };
 
+// أربعة مربعات تتجمع رزمةً عند اختيار «تقليب»
+const ViewLabel = ({ text, pile }) => <span className="mu-seg-label"><svg className="mu-mi" data-pile={pile || undefined} viewBox="0 0 24 24" aria-hidden="true">
+  <rect x="2" y="2" width="8.6" height="8.6" rx="2.4" /><rect x="13.4" y="2" width="8.6" height="8.6" rx="2.4" /><rect x="2" y="13.4" width="8.6" height="8.6" rx="2.4" /><rect x="13.4" y="13.4" width="8.6" height="8.6" rx="2.4" /></svg>{text}</span>;
+
 // المعرض أولاً للوصول المباشر إلى أي صورة، والتقليب اختيار ثانٍ
 export const MemoryStack = ({ photos }) => {
   const [pile, setPile] = useState(false);
   const cards = useMemo(() => photos.slice(0, 12).map((p) => <figure key={p.id} className="mu-shot"><img src={p.url} alt={p.title} draggable={false} /><figcaption dir="rtl">{p.title}</figcaption></figure>), [photos]);
   if (cards.length < 3) return null;
   return <div className="mu-views" data-pile={pile || undefined}>
-    <div className="mu-switch" role="group" aria-label="طريقة العرض">
-      <button type="button" aria-pressed={!pile} onClick={() => setPile(false)}><LayoutGrid size={20} />معرض</button>
-      <button type="button" aria-pressed={pile} onClick={() => setPile(true)}><Images size={20} />تقليب</button>
-    </div>
+    <RubberSegment className="mu-seg" items={[{ value: 'grid', label: <ViewLabel text="معرض" /> }, { value: 'pile', label: <ViewLabel text="تقليب" pile={pile} /> }]} value={pile ? 'pile' : 'grid'} onChange={(v) => setPile(v === 'pile')}
+      size="lg" radius={20} inset={5} trackColor="var(--seg-track)" thumbColor="var(--seg-thumb)" textColor="var(--seg-ink)" activeTextColor="var(--seg-on)" aria-label="طريقة العرض" />
     {pile && <section className="mu-pile" aria-label="تقليب الذكريات"><p>أحدث {cards.length} صور. اسحب الصورة العليا أو اضغطها لترى التالية</p><div dir="ltr"><StackCards cards={cards} layout="pile" radius={18} frame={8} frameColor="#FFFDF7" sendToBackOnClick /></div></section>}
   </div>;
 };
