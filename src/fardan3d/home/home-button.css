@@ -34,7 +34,9 @@ html.dark .f3-name { color: var(--hds-text); }
 .f3-tree {
   position: absolute; inset-inline-start: 4px; bottom: 12px; width: 148px; aspect-ratio: 1; pointer-events: none;
   background: url(/fardan3d/button-first.webp) 0 0 / 100% 100% no-repeat; filter: drop-shadow(var(--hds-shadow-btn));
-  --f3-fade: radial-gradient(ellipse 47% 23% at 50% 80%, black 82%, transparent), linear-gradient(black 70%, transparent 78%);
+  /* إزاحة تضع الجذع في مركز الدائرة (تتغير مع الدوران من HomeButton)، والتلاشي يبقى حول المركز */
+  --f3-shift: 4.8%; transform: translateX(var(--f3-shift));
+  --f3-fade: radial-gradient(ellipse 47% 23% at calc(50% - var(--f3-shift)) 80%, black 82%, transparent), linear-gradient(black 70%, transparent 78%);
   -webkit-mask: var(--f3-fade); mask: var(--f3-fade);
 }
 .f3-tree.is-ready { background-image: url(/fardan3d/button-spin.webp); background-size: 600% 600%; }

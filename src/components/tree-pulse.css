@@ -1,0 +1,13 @@
+/* خط النسب في الشجرة التفاعلية ونبضته (اعتمده المالك 28 ديسمبر 2026): كل الألوان من متغيرات الهوية */
+.tc-bg {
+  --tp-line: var(--hds-emerald);
+  --tp-fill: var(--hds-emerald-from);
+  --tp-pulse: var(--hds-gold);
+  --tp-idle: color-mix(in srgb, var(--hds-emerald) 20%, var(--hds-canvas));
+}
+html.dark .tc-bg {
+  --tp-line: var(--hds-gold-light);
+  --tp-fill: var(--hds-emerald-from);
+  --tp-pulse: color-mix(in srgb, var(--hds-gold-light) 60%, white);
+  --tp-idle: color-mix(in srgb, var(--hds-gold-light) 26%, var(--hds-canvas));
+}

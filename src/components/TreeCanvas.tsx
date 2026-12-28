@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState, useMemo, useCallback } from 'react';
 import { displayTitle } from '../utils/personTitle';
 import './tree-canvas-bg.css';
+import { PulseLink, PulseRing, PulseAvatar } from './TreePulse';
 import * as d3 from 'd3';
 import { ProcessedPerson, FamilyTreeProcessed } from '../types/family';
 import {
@@ -425,7 +426,7 @@ export const TreeCanvas: React.FC<TreeCanvasProps> = ({
     };
   }, [selectedKey, registry, nodes]);
 
-  // Layer links and nodes so the active black lineage path always renders cleanly on top
+  // Layer links and nodes so the active lineage path always renders cleanly on top
   const { regularLinks, lineageLinks, regularNodes, lineageNodes } = useMemo(() => {
     const regLinks: d3.HierarchyLink<any>[] = [];
     const linLinks: d3.HierarchyLink<any>[] = [];
@@ -463,6 +464,10 @@ export const TreeCanvas: React.FC<TreeCanvasProps> = ({
       lineageNodes: linNodes,
     };
   }, [links, nodes, ancestorD3Nodes, ancestorPersonKeys]);
+
+  // نبضة خط النسب: تبدأ من أول بطاقة في الخط (قد لا تكون جذر الشجرة لأبناء البنات)
+  const pulse = { run: selectedKey, total: lineageLinks.length };
+  const lineageTopDepth = lineageLinks.length > 0 ? Math.min(...lineageLinks.map(l => l.source.depth)) : Math.min(...lineageNodes.map(n => n.depth));
 
   // Center view on a specific person
   const centerOnKey = useCallback((targetKey: string, scale?: number) => {
@@ -619,7 +624,7 @@ export const TreeCanvas: React.FC<TreeCanvasProps> = ({
             <feDropShadow dx="0" dy="4" stdDeviation="6" floodColor="#059669" floodOpacity="0.25" />
           </filter>
           <filter id="card-shadow-lineage" x="-15%" y="-20%" width="130%" height="150%">
-            <feDropShadow dx="0" dy="3" stdDeviation="4.5" floodColor="#000000" floodOpacity="0.28" />
+            <feDropShadow dx="0" dy="3" stdDeviation="4.5" floodColor="var(--hds-emerald)" floodOpacity="0.2" />
           </filter>
           <linearGradient id="gold-node-gradient" x1="100%" y1="0%" x2="0%" y2="100%">
             <stop offset="0%" stopColor="#fefce8" />
@@ -640,14 +645,14 @@ export const TreeCanvas: React.FC<TreeCanvasProps> = ({
         </defs>
 
         <g ref={zoomGRef}>
-          {/* Links: non-lineage links first, active black lineage path links on top */}
+          {/* Links: non-lineage links first, active lineage path (with its pulse) on top */}
           <g className="links">
             {regularLinks.map((link, idx) => (
               <path
                 key={`link-reg-${link.source.data.key}-${link.target.data.key}-${idx}`}
                 d={generateLinkPath(link)}
                 fill="none"
-                stroke="#cbd5e1"
+                stroke="var(--tp-idle)"
                 strokeWidth={1.5}
                 className="transition-all duration-200"
               />
@@ -655,29 +660,12 @@ export const TreeCanvas: React.FC<TreeCanvasProps> = ({
             {lineageLinks.map((link, idx) => {
               const d = generateLinkPath(link);
               return (
-                <g key={`link-lineage-${link.source.data.key}-${link.target.data.key}-${idx}`}>
-                  <path
-                    d={d}
-                    fill="none"
-                    stroke="#f4f6f1"
-                    strokeOpacity={0.92}
-                    strokeWidth={6.5}
-                    strokeLinecap="round"
-                  />
-                  <path
-                    d={d}
-                    fill="none"
-                    stroke="#000000"
-                    strokeWidth={4}
-                    strokeLinecap="round"
-                    className="transition-all duration-200"
-                  />
-                </g>
+                <PulseLink key={`link-lineage-${link.target.data.key}`} d={d} step={idx} {...pulse} />
               );
             })}
           </g>
 
-          {/* Nodes: unrelated nodes first, active black lineage path nodes on top */}
+          {/* Nodes: unrelated nodes first, active lineage path nodes on top */}
           <g className="nodes">
             {[...regularNodes, ...lineageNodes].map(node => {
               const isGroupNode = !!node.data.isGroup;
@@ -703,6 +691,7 @@ export const TreeCanvas: React.FC<TreeCanvasProps> = ({
                       handleToggleGroup(group.key);
                     }}
                   >
+                    {isNodeOnLineage && <PulseRing width={cardWidth} height={cardHeight} radius={12} step={node.depth - lineageTopDepth} {...pulse} />}
                     {/* Background card */}
                     <rect
                       x={-cardWidth / 2}
@@ -711,8 +700,8 @@ export const TreeCanvas: React.FC<TreeCanvasProps> = ({
                       height={cardHeight}
                       rx={12}
                       fill={isSons ? '#f0fdf4' : '#fff1f2'}
-                      stroke={isNodeOnLineage ? '#000000' : isSons ? '#10b981' : '#f43f5e'}
-                      strokeWidth={isNodeOnLineage ? 2.8 : 1.8}
+                      stroke={isNodeOnLineage ? 'var(--tp-line)' : isSons ? '#10b981' : '#f43f5e'}
+                      strokeWidth={isNodeOnLineage ? 2 : 1.8}
                       filter={isNodeOnLineage ? 'url(#card-shadow-lineage)' : 'url(#card-shadow)'}
                       className="transition-all duration-200 group-hover:scale-[1.02]"
                     />
@@ -794,8 +783,8 @@ export const TreeCanvas: React.FC<TreeCanvasProps> = ({
                         cx="0"
                         cy="0"
                         r="9"
-                        fill={isExpanded ? (isNodeOnLineage ? '#09090b' : isSons ? '#065f46' : '#881337') : '#ffffff'}
-                        stroke={isNodeOnLineage ? '#000000' : isSons ? '#10b981' : '#f43f5e'}
+                        fill={isExpanded ? (isNodeOnLineage ? 'var(--tp-fill)' : isSons ? '#065f46' : '#881337') : '#ffffff'}
+                        stroke={isNodeOnLineage ? 'var(--tp-line)' : isSons ? '#10b981' : '#f43f5e'}
                         strokeWidth={isNodeOnLineage ? '1.8' : '1.5'}
                       />
                       <text
@@ -858,6 +847,7 @@ export const TreeCanvas: React.FC<TreeCanvasProps> = ({
                 : person.childrenKeys.length;
               const hasChildren = visibleChildrenCount > 0;
               const isExpanded = expandedKeys.has(person.key);
+              const portColor = isSibtLineage ? (isFemale ? '#f43f5e' : '#0d9488') : isFemale ? '#f43f5e' : branchInfo.accent;
 
               // Position coordinates: RTL flip
               const { x: posX, y: posY } = posOf(node);
@@ -875,20 +865,8 @@ export const TreeCanvas: React.FC<TreeCanvasProps> = ({
                     onSelectPerson(person.key, { reveal: true });
                   }}
                 >
-                  {/* Subtle outer black ring for nodes on the active ancestral lineage path */}
-                  {isNodeOnLineage && (
-                    <rect
-                      x={-cardWidth / 2 - 3.5}
-                      y={-cardHeight / 2 - 3.5}
-                      width={cardWidth + 7}
-                      height={cardHeight + 7}
-                      rx={17}
-                      fill="none"
-                      stroke="#000000"
-                      strokeWidth={isSelected ? 1.8 : 1.4}
-                      strokeOpacity={isSelected ? 0.35 : 0.25}
-                    />
-                  )}
+                  {/* إطار النبضة حول بطاقات خط النسب */}
+                  {isNodeOnLineage && <PulseRing width={cardWidth} height={cardHeight} radius={14} step={node.depth - lineageTopDepth} {...pulse} selected={isSelected} />}
 
                   {/* Card Background */}
                   <rect
@@ -901,7 +879,7 @@ export const TreeCanvas: React.FC<TreeCanvasProps> = ({
                       isSibtLineage
                         ? 'url(#gold-node-gradient)'
                         : isSelected
-                        ? '#09090b'
+                        ? 'var(--tp-fill)'
                         : isFemale
                         ? '#fff1f2'
                         : mainBranch === 'ayoub'
@@ -914,7 +892,7 @@ export const TreeCanvas: React.FC<TreeCanvasProps> = ({
                     }
                     stroke={
                       isNodeOnLineage
-                        ? '#000000'
+                        ? 'var(--tp-line)'
                         : isSibtLineage
                         ? (isFemale ? '#fb7185' : '#14b8a6')
                         : isFemale
@@ -936,11 +914,7 @@ export const TreeCanvas: React.FC<TreeCanvasProps> = ({
                         : '#e2e8f0'
                     }
                     strokeWidth={
-                      isSelected
-                        ? 3.2
-                        : isAncestorOnPath
-                        ? 3
-                        : isSibtLineage
+                      isNodeOnLineage || isSibtLineage
                         ? 2
                         : isFemale
                         ? 3
@@ -954,16 +928,20 @@ export const TreeCanvas: React.FC<TreeCanvasProps> = ({
                     }`}
                   />
 
-                  {/* Branch / Gender Color Accent Stripe (Right edge in RTL) */}
+                  {/* نقطة وصل بلون الفرع حيث يدخل الخط: يمين البطاقة أفقياً، وأعلاها عمودياً */}
                   <path
-                    d={`M ${cardWidth / 2} ${-cardHeight / 2 + 10} A 10 10 0 0 1 ${cardWidth / 2} ${cardHeight / 2 - 10}`}
-                    stroke={isSibtLineage ? (isFemale ? '#f43f5e' : '#0d9488') : isFemale ? '#f43f5e' : branchInfo.accent}
+                    d={isVertical
+                      ? `M -10 ${-cardHeight / 2} A 10 10 0 0 1 10 ${-cardHeight / 2}`
+                      : `M ${cardWidth / 2} ${-cardHeight / 2 + 10} A 10 10 0 0 1 ${cardWidth / 2} ${cardHeight / 2 - 10}`}
+                    fill={portColor}
+                    stroke={portColor}
                     strokeWidth={3.5}
                     strokeLinecap="round"
                   />
 
                   {/* Avatar / Photo Container */}
                   <g transform={`translate(${cardWidth / 2 - 24}, 0)`}>
+                    <PulseAvatar step={node.depth - lineageTopDepth} {...pulse} active={isNodeOnLineage} selected={isSelected}>
                     <circle
                       cx="0"
                       cy="0"
@@ -1001,6 +979,7 @@ export const TreeCanvas: React.FC<TreeCanvasProps> = ({
                         />
                       );
                     })()}
+                    </PulseAvatar>
                   </g>
 
                   {/* Person Name & Subtitle */}
@@ -1072,7 +1051,7 @@ export const TreeCanvas: React.FC<TreeCanvasProps> = ({
                         cy="0"
                         r="10"
                         fill="#09090b"
-                        stroke={isSelected ? '#38bdf8' : '#ffffff'}
+                        stroke={isSelected ? 'var(--tp-pulse)' : '#ffffff'}
                         strokeWidth="1.8"
                       />
                       <circle
@@ -1086,6 +1065,7 @@ export const TreeCanvas: React.FC<TreeCanvasProps> = ({
                     </g>
                   )}
 
+                  {isSelected && !person.isDeceased && <circle cx={-cardWidth / 2 + 19} cy={0} r={4.5} fill="var(--tp-pulse)" />}
                   {/* Expand / Collapse Button (Left side in RTL) */}
                   {hasChildren && (
                     <g
@@ -1100,8 +1080,8 @@ export const TreeCanvas: React.FC<TreeCanvasProps> = ({
                         cx="0"
                         cy="0"
                         r="11"
-                        fill={isExpanded ? (isNodeOnLineage ? '#000000' : '#121714') : '#ffffff'}
-                        stroke={isNodeOnLineage ? '#000000' : isFemale ? '#fb7185' : '#94a3b8'}
+                        fill={isExpanded ? (isNodeOnLineage ? 'var(--tp-fill)' : '#121714') : '#ffffff'}
+                        stroke={isNodeOnLineage ? 'var(--tp-line)' : isFemale ? '#fb7185' : '#94a3b8'}
                         strokeWidth={isNodeOnLineage ? '2' : '1.5'}
                       />
                       <text

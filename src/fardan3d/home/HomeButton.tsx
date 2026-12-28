@@ -6,6 +6,11 @@ import './home-button.css';
 const FRAMES = 36; // زوايا الدوران في button-spin.webp (شبكة 6×6)
 const SPIN = '/fardan3d/button-spin.webp';
 const REST_MS = 9000; // بين كل دورة تلقائية وأخرى
+/** الجذع ليس في وسط الصور ويدور حوله: إزاحة (٪ من عرض الصورة) تُبقي الشجرة في مركز الدائرة في كل زاوية */
+const centerShift = (frame: number) => {
+  const a = (frame * 2 * Math.PI) / FRAMES;
+  return 4.8 * Math.cos(a) + 0.8 * Math.sin(a);
+};
 
 /**
  * زر «الفردان 3D» في الصفحة الرئيسية (اعتمده المالك 24 ديسمبر 2026).
@@ -29,6 +34,7 @@ export function HomeButton({ onOpen }: { onOpen: () => void }) {
       if (ready) {
         const k = ((Math.round(pos) % FRAMES) + FRAMES) % FRAMES;
         img.style.backgroundPosition = `${(k % 6) * 20}% ${Math.floor(k / 6) * 20}%`;
+        img.style.setProperty('--f3-shift', `${centerShift(k).toFixed(2)}%`);
       }
       el.style.setProperty('--turn', `${pos * (360 / FRAMES)}deg`);
     };
