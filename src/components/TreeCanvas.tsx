@@ -1,3 +1,4 @@
+import { HeritageButton as PosterButton } from '../design-system';
 import React, { useEffect, useRef, useState, useMemo, useCallback } from 'react';
 import { displayTitle } from '../utils/personTitle';
 import './tree-canvas-bg.css';
@@ -33,6 +34,7 @@ interface TreeCanvasProps {
   showFemales?: boolean;
   onToggleFemales?: () => void;
   isAuthorized?: boolean;
+  onPoster?: () => void;
   onOpenSearchResults?: (query: string) => void;
   isPrivacyRestricted?: boolean;
 }
@@ -142,6 +144,7 @@ export const TreeCanvas: React.FC<TreeCanvasProps> = ({
   onResetTree,
   isFamilyMember,
   isAuthorized = false,
+  onPoster,
   onOpenSearchResults,
   isPrivacyRestricted = false,
   showFemales = true,
@@ -1265,6 +1268,7 @@ export const TreeCanvas: React.FC<TreeCanvasProps> = ({
               </div>
             </div>
 
+            {onPoster && !isQuickSearchOpen && <PosterButton variant="gold" size="sm" className="mt-2" onClick={onPoster}>صمّم لوحة شجرة عائلتك</PosterButton>}
             {/* Quick Search Autocomplete Dropdown */}
             {isQuickSearchOpen && quickSearchQuery.trim().length > 0 && (
               <div className="absolute top-full right-0 left-0 mt-2 bg-white rounded-2xl shadow-2xl border border-slate-200 max-h-80 overflow-y-auto z-40 p-1.5 animate-in fade-in">

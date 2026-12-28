@@ -220,4 +220,4 @@ export interface FamilyVideo {
   people?: string[];
 }
 
-export type ActiveTab = 'home' | 'tree' | Section3DId | 'record' | 'directory' | 'heritage' | 'notables' | 'videos' | 'memories' | 'photos' | 'doc' | 'graves' | 'about' | 'certificate' | 'contact';
+export type ActiveTab = 'poster' | 'home' | 'tree' | Section3DId | 'record' | 'directory' | 'heritage' | 'notables' | 'videos' | 'memories' | 'photos' | 'doc' | 'graves' | 'about' | 'certificate' | 'contact';

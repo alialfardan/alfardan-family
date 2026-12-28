@@ -24,6 +24,7 @@
     "jspdf": "^4.2.1",
     "leaflet": "1.9.4",
     "motion": "15.0.3",
+    "qrcode.react": "4.2.0",
     "react": "^19.0.1",
     "react-dom": "^19.0.1",
     "three": "0.180.0",
