@@ -1,587 +1,780 @@
 /**
- * توزيع الأسماء على ورقة اللوحة: حساب هندسي خالص بلا رسم ولا بيانات خارجية، فيُختبر وحده.
- *
- * ١) توزيع شعاعي أولي يعطي كل فرع زاوية بقدر ذريته (لا تتقاطع فيه الخطوط).
- * ٢) إرخاء بالقوى يملأ الفراغات ويباعد البطاقات، ويرفض أي حركة تُحدث تقاطعاً.
- *    ومعه قواعد نمو الشجر: الغصن يكمل اتجاه أصله ولا يرتد إلى الخلف، ويرقّ كلما ابتعد.
- * ٣) منحنيات الأغصان، ثم فحص المسار المنحني نفسه مقابل كل البطاقات وكل المسارات الأخرى.
- * إن لم ينجح التوزيع نصغّر البطاقات حتى حد الوضوح، ثم ننتقل من ورقة A2 إلى A1، ولا نحذف أحداً.
+ * توزيع لوحة المجلس. هندسة فقط: لا أسماء ولا معرّفات، والروابط ثابتة لا تتغير.
+ *  1) لكل فرع قطاع من التاج بقدر ذريته (من محرك الحزمة المعتمدة).
+ *  2) تحسين متدرّج يحرّك الأسماء والفروع حتى يزول كل تصادم، وتبقى المسافات متوازنة.
+ *  3) `inspect` فحص مستقل على الأشكال الحقيقية: حدود الأوراق والميداليات ومسارات الأغصان المنحنية.
  */
-import type { Branch, select } from './model';
+import { PRESET } from './preset';
 
-export type Selection = ReturnType<typeof select>;
-export type Point = { x: number; y: number };
-export type Medal = Point & {
-  person: Branch;
-  /** معرّف الغصن الأول الذي ينتمي إليه الاسم، وفارغ لأسماء الجذع */
-  owner: string;
-  w: number;
-  h: number;
-  lines: string[];
-  size: number;
+export const W = 1400;
+export const H = 1980;
+export const CX = 700;
+export const TEXT = 23;
+export const PLATE_TEXT = 36;
+export type Order = 'balance' | 'rtl' | 'ltr';
+/** `w` عرض الاسم بحجم TEXT */
+export type Job = { nodes: { father: number; w: number }[]; trunk: number; order: Order };
+export type Spot = {
+  x: number;
+  y: number;
+  father: number;
+  /** a جذع، p أب له فرع ظاهر، m طرف غصن */
+  role: 'a' | 'p' | 'm';
+  /** نصف العرض ونصف الارتفاع. للورقة: نصف عرضها ونصف طولها */
+  rx: number;
+  ry: number;
+  /** اتجاه الورقة بالراديان، صفر للأعلى */
+  angle: number;
+  font: number;
 };
-/** طرف الغصن معرّف شخص، أو عُقدة على غصن أب كثير الأبناء يتوزع أبناؤه على جانبيها (انظر jointOf) */
-export type Limb = { from: string; to: string; owner: string; pts: Point[]; a: number; b: number; /** سرعة ترقّق قاعدة الغصن الملتحمة بالجذع */ taper?: number };
-/** موضع التفرّع، و root ارتفاع التحام الأغصان بالجذع تحته (خلف آخر ميدالية) */
-export type Fork = Point & { root: number };
-export type Layout = { medals: Medal[]; limbs: Limb[]; fork: Fork; paper: 'a2' | 'a1' };
-/** عرض السطر بوحدات الورقة عند حجم خط معيّن */
-export type Measure = (text: string, size: number) => number;
+export type Limb = { child: number; father: number; c: number[]; w: number };
+export type Fault = { kind: 'اسمان' | 'غصن واسم' | 'غصنان' | 'الحدود' | 'الجذع'; a: number; b: number };
+export type Layout = { spots: Spot[]; limbs: Limb[]; trunk: number; base: number; scale: number; plate: number; faults: Fault[]; exact: boolean };
 
-export const W = 1600;
-export const H = 2263;
-export const CX = W / 2;
-const TOP = 372;
-const BOTTOM = 1830;
-const SIDE = 66;
-const BASE = 1838;
-/** موضع الرمز على الورقة [يسار، أعلى، ضلع]: بجانب الجذور وفوق الزاوية الذهبية */
-export const QR_BOX = [206, 1906, 172] as const;
-/** أصغر خط مقبول بوحدات الورقة: نحو ٨ مم مطبوعة في الحالتين */
-export const MIN_FONT = { a2: 30, a1: 22 } as const;
+/** حافة زخرفة الإطار من اليسار عند كل ارتفاع، مقيسة من الصورة نفسها، وهي متماثلة يميناً */
+const RIM: [number, number][] = [[260, 246], [320, 212], [360, 193], [400, 150], [440, 126], [480, 96], [520, 86], [560, 74], [600, 62], [1980, 62]];
+export function rimAt(y: number) {
+  if (y <= RIM[0][0]) return RIM[0][1];
+  for (let i = 1; i < RIM.length; i++) if (y <= RIM[i][0]) return RIM[i - 1][1] + ((RIM[i][1] - RIM[i - 1][1]) * (y - RIM[i - 1][0])) / (RIM[i][0] - RIM[i - 1][0]);
+  return 62;
+}
+/** أعلى موضع للأوراق تحت العنوان، وأسفل موضع فوق مفتاح الرموز */
+export const TOP = 306;
+export const FLOOR = 1556;
 
-export const TOO_TIGHT = 'لا يتسع هذا التوزيع لكل الأسماء بخط واضح. قلّل أجيال أحد الأغصان أو اختر فرعاً أصغر.';
-
-const jointId = (n: number, father: string) => `~${n}~${father}`;
-/** معرّف الأب الذي تنتمي إليه العُقدة، أو المعرّف نفسه إن كان شخصاً */
-export const jointOf = (id: string) => (/^~\d+~/.test(id) ? id.replace(/^~\d+~/, '') : id);
-
-type Node = Point & {
-  /** فارغ للعُقد */
-  b: Branch | null;
-  id: string;
-  total: number;
-  parent: Node | null;
-  owner: string;
-  depth: number;
-  below: number;
-  weight: number;
-  w: number;
-  h: number;
-  lines: string[];
-  size: number;
-  r: number;
-  dx: number;
-  dy: number;
+const random = (seed: number) => {
+  let s = (seed * 48271 + 11) % 2147483647 || 7;
+  return () => (s = (s * 16807) % 2147483647) / 2147483647;
 };
+const bend = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 
-/** يختار سطراً إلى ثلاثة، ويوسّع البطاقة قليلاً للأسماء المركبة قبل تصغير الخط. لا يقص اسماً أبداً. */
-export function fitName(name: string, rx: number, measure: Measure, min: number) {
-  const text = name.trim().replace(/\s+/g, ' ');
-  const words = text.split(' ');
-  const options: { lines: string[]; w: number; size: number }[] = [];
-  const add = (lines: string[]) => {
-    const n = lines.length - 1;
-    const wide = Math.max(...lines.map((l) => measure(l, 100)));
-    for (const grow of [1, 1.12, 1.25, 1.4]) {
-      const w = rx * grow;
-      options.push({ lines, w, size: Math.min(rx * [0.6, 0.42, 0.33][n], (w * [1.52, 1.26, 1.14][n] * 100) / wide) });
-    }
-  };
-  const join = (a: number, b?: number) => words.slice(a, b).join(' ');
-  add([text]);
-  for (let i = 1; i < words.length; i++) {
-    add([join(0, i), join(i)]);
-    for (let j = i + 1; j < words.length; j++) add([join(0, i), join(i, j), join(j)]);
+/** أقصر مسافة بين قطعتين مستقيمتين */
+function apart(ax: number, ay: number, bx: number, by: number, cx: number, cy: number, dx: number, dy: number) {
+  const ux = bx - ax, uy = by - ay, vx = dx - cx, vy = dy - cy, wx = ax - cx, wy = ay - cy;
+  const den = ux * vy - uy * vx;
+  if (den !== 0) {
+    const s = (vx * wy - vy * wx) / den, t = (ux * wy - uy * wx) / den;
+    if (s >= 0 && s <= 1 && t >= 0 && t <= 1) return 0;
   }
-  options.sort((a, b) => b.size - b.w * 0.06 - (a.size - a.w * 0.06));
-  return options.find((o) => o.size >= min) ?? null;
+  const far = (px: number, py: number, qx: number, qy: number, ex: number, ey: number) => {
+    const l = ex * ex + ey * ey;
+    let t = l ? ((px - qx) * ex + (py - qy) * ey) / l : 0;
+    t = t < 0 ? 0 : t > 1 ? 1 : t;
+    const x = px - qx - t * ex, y = py - qy - t * ey;
+    return x * x + y * y;
+  };
+  return Math.sqrt(Math.min(far(ax, ay, cx, cy, vx, vy), far(bx, by, cx, cy, vx, vy), far(cx, cy, ax, ay, ux, uy), far(dx, dy, ax, ay, ux, uy)));
 }
 
-function cross(a: Point, b: Point, c: Point, d: Point) {
-  if (Math.max(a.x, b.x) < Math.min(c.x, d.x) || Math.max(c.x, d.x) < Math.min(a.x, b.x) || Math.max(a.y, b.y) < Math.min(c.y, d.y) || Math.max(c.y, d.y) < Math.min(a.y, b.y)) return false;
-  const o = (p: Point, q: Point, r: Point) => (q.x - p.x) * (r.y - p.y) - (q.y - p.y) * (r.x - p.x);
-  return o(a, b, c) * o(a, b, d) < 0 && o(c, d, a) * o(c, d, b) < 0;
-}
-
-function near(p: Point, q: Point, n: Point) {
-  const dx = q.x - p.x;
-  const dy = q.y - p.y;
-  const t = Math.max(0, Math.min(1, ((n.x - p.x) * dx + (n.y - p.y) * dy) / (dx * dx + dy * dy || 1)));
-  return { t, x: p.x + t * dx, y: p.y + t * dy };
-}
-
-function trunkPlan(s: Selection, measure: Measure, min: number) {
-  const n = s.trunk.length;
-  const highest = n <= 7 ? 1130 : Math.max(760, 1130 - (n - 7) * 62);
-  const gap = n === 1 ? 0 : Math.min(156, (BASE - highest) / (n - 1));
-  const medals: Medal[] = [];
-  for (let i = 0; i < n; i++) {
-    const h = Math.min(i === 0 ? 76 : 70, n === 1 ? 76 : gap * 0.45);
-    const w = h * 1.52;
-    const fit = fitName(s.trunk[i].name, w, measure, min);
-    if (!fit) return null;
-    medals.push({ x: CX, y: BASE - i * gap, person: s.trunk[i], owner: '', w: fit.w, h, lines: fit.lines, size: Math.min(fit.size, h * 0.9) });
-    if (medals[i].size < min) return null;
+/** مقاسات الورقة والميدالية بقدر الاسم: الاسم الطويل يأخذ ورقة أطول بدل تصغير خطه */
+export function sizeOf(w: number, leaf: boolean) {
+  if (leaf) {
+    const k = Math.min(1.42, Math.max(1, w / 58));
+    return { rx: 21.8 * k ** 0.35, ry: 44 * k, font: TEXT * Math.min(1, (58 * k) / w) };
   }
-  const tip = medals[n - 1];
-  const y = n === 1 ? 1385 : tip.y - tip.h - 104;
-  const fork: Fork = { x: CX, y, root: n === 1 ? y + 170 : tip.y - tip.h * 0.12 };
-  return { medals, fork };
+  const rx = Math.min(54, Math.max(32.4, w / 2 + 6.5));
+  return { rx, ry: rx > 34 ? 34.4 : 32.4, font: TEXT * Math.min(1, (2 * rx - 12) / w) };
 }
 
-function curve(p: Point, c1: Point, c2: Point, q: Point, steps = 26) {
-  const pts: Point[] = [];
-  for (let i = 0; i <= steps; i++) {
-    const t = i / steps;
-    const u = 1 - t;
-    pts.push({
-      x: u * u * u * p.x + 3 * u * u * t * c1.x + 3 * u * t * t * c2.x + t * t * t * q.x,
-      y: u * u * u * p.y + 3 * u * u * t * c1.y + 3 * u * t * t * c2.y + t * t * t * q.y,
-    });
+const SEG = 5;
+
+class Grove {
+  n: number;
+  k: number;
+  tip: number;
+  x: Float64Array;
+  y: Float64Array;
+  hx: Float64Array;
+  hy: Float64Array;
+  kids: number[][] = [];
+  size: number[];
+  leaf: boolean[];
+  dims: ReturnType<typeof sizeOf>[];
+  wide: Float64Array;
+  /** كبسولة البطاقة: طرفاها ونصف قطرها */
+  card: Float64Array;
+  /** نقاط محور الغصن */
+  line: Float64Array;
+  box: Float64Array;
+  mark: Uint8Array;
+  hard = 0;
+  readonly job: Job;
+  readonly s: number;
+  readonly base: number;
+  readonly plate: number;
+  readonly exact: boolean;
+  constructor(job: Job, s: number, base: number, plate: number, exact: boolean) {
+    this.job = job;
+    this.s = s;
+    this.base = base;
+    this.plate = plate;
+    this.exact = exact;
+    const n = (this.n = job.nodes.length);
+    this.k = job.trunk;
+    this.tip = job.trunk - 1;
+    this.x = new Float64Array(n);
+    this.y = new Float64Array(n);
+    this.hx = new Float64Array(n);
+    this.hy = new Float64Array(n);
+    this.card = new Float64Array(n * 5);
+    this.line = new Float64Array(n * (SEG + 1) * 2);
+    this.box = new Float64Array(n * 4);
+    this.wide = new Float64Array(n);
+    this.mark = new Uint8Array(n);
+    this.kids = job.nodes.map(() => []);
+    job.nodes.forEach((p, i) => i && this.kids[p.father].push(i));
+    this.size = job.nodes.map(() => 1);
+    for (let i = n - 1; i > 0; i--) this.size[job.nodes[i].father] += this.size[i];
+    this.leaf = job.nodes.map((_, i) => i > this.tip && !this.kids[i].length);
+    this.dims = job.nodes.map((p, i) => sizeOf(p.w, this.leaf[i]));
+    for (let i = this.k; i < n; i++) this.wide[i] = s * (this.leaf[i] ? 7.6 : Math.min(29, 8 + 4.1 * Math.sqrt(this.size[i])));
   }
-  return pts;
-}
-
-/** نصف عرض الجذع في أعلاه */
-const TRUNK_HALF = 84;
-
-const unit = (x: number, y: number): Point => {
-  const l = Math.hypot(x, y) || 1;
-  return { x: x / l, y: y / l };
-};
-const turn = (u: Point, v: Point) => Math.atan2(u.x * v.y - u.y * v.x, u.x * v.x + u.y * v.y);
-const spin = (u: Point, a: number): Point => ({ x: u.x * Math.cos(a) - u.y * Math.sin(a), y: u.x * Math.sin(a) + u.y * Math.cos(a) });
-
-/** نصف سُمك الغصن عند نسبة من طوله */
-export const limbHalf = (l: Limb, t: number) => l.b + (l.a - l.b) * Math.pow(1 - t, l.taper ?? 1.35);
-
-function attempt(s: Selection, measure: Measure, min: number, rx: number, spread: number, reach: number, air: number, strict: boolean): Omit<Layout, 'paper'> | null {
-  const base = trunkPlan(s, measure, min);
-  if (!base) return null;
-  const { fork } = base;
-  const nodes: Node[] = [];
-  const kids = new Map<Node | null, Node[]>();
-  let joints = 0;
-  let fits = true;
-  const blank = { below: 0, weight: 0, r: 8, x: 0, y: 0, dx: 0, dy: 0 };
-  const person = (b: Branch, parent: Node | null, owner: string, depth: number): Node => {
-    const fit = fitName(b.name, rx, measure, min);
-    if (!fit) fits = false;
-    const n: Node = { ...blank, b, id: b.id, total: b.total, parent, owner: owner || b.id, depth, w: fit?.w ?? rx, h: rx * 0.79, lines: fit?.lines ?? [], size: fit?.size ?? 0 };
-    nodes.push(n);
-    return grow(n, b.children, b.id);
-  };
-  const grow = (n: Node, list: Branch[], father: string) => {
-    const own = hang(list, n, father, n.owner, n.depth + 1);
-    kids.set(n, own);
-    n.below = own.reduce((m, k) => Math.max(m, k.below + 1), 0);
-    n.weight = Math.max(1, own.reduce((m, k) => m + k.weight, 0) + (own.length && n.b ? 0.12 : 0));
-    return n;
-  };
-  // الأب كثير الأبناء يمتد غصنه ويتوزع أبناؤه على جانبيه كما في الشجر، فلا يخرجون كلهم من نقطة واحدة
-  const hang = (list: Branch[], host: Node | null, father: string, owner: string, depth: number): Node[] => {
-    const [cap, side] = host ? [5, host.b ? 2 : 1] : [strict ? 20 : 9, 3];
-    if (list.length <= cap) return list.map((b) => person(b, host, owner, depth));
-    const first = list.slice(0, side).map((b) => person(b, host, owner, depth));
-    const inner = list.slice(side, -side);
-    const j: Node = { ...blank, b: null, id: jointId(joints++, father), total: inner.reduce((n, b) => n + b.total, 0), parent: host, owner, depth, w: 16, h: 16, lines: [], size: 0 };
-    nodes.push(j);
-    grow(j, inner, father);
-    return [...first, j, ...list.slice(-side).map((b) => person(b, host, owner, depth))];
-  };
-  // سُمك الغصن بقدر نصيبه من ذرية أصله، فتلتحم الأغصان بالجذع بحجم متناسق
-  const thick = (list: Node[], whole: number) => {
-    const sum = list.reduce((n, t) => n + t.total, 0);
-    for (const n of list) {
-      n.r = Math.max(6.5, Math.min(whole > 70 ? 56 : whole * 0.86, whole * Math.pow(n.total / sum, 0.5)));
-      thick(kids.get(n) ?? [], n.r);
-    }
-  };
-  const tops = hang(s.branches, null, s.tip.id, '', 1);
-  if (!fits) return null;
-  const lay = (): Omit<Layout, 'paper'> => ({ medals: base.medals, limbs: [], fork });
-  if (!nodes.length) return lay();
-
-  // ── ١) شعاعي: الزاوية بقدر الذرية، والأول من اليمين
-  const all = tops.reduce((n, t) => n + t.weight, 0);
-  const span = Math.min(strict ? 4.3 : 4.8, Math.max(tops.length > 1 ? 1.35 : 0.2, all * spread));
-  const deepest = Math.max(...nodes.map((n) => n.depth + n.below));
-  const limitAt = (a: number) => {
-    const dx = Math.sin(a);
-    const dy = -Math.cos(a);
-    const X = CX - SIDE - rx;
-    const Y = dy < 0 ? fork.y - TOP - rx * 0.79 : BOTTOM - fork.y;
-    return 1 / Math.pow(Math.pow(Math.abs(dx) / X, 2.6) + Math.pow(Math.abs(dy) / Math.max(120, Y), 2.6), 1 / 2.6);
-  };
-  thick(tops, 82);
-  const place = (list: Node[], from: number, width: number) => {
-    const sum = list.reduce((n, t) => n + t.weight, 0);
-    let a = from;
-    list.forEach((n, i) => {
-      const part = (width * n.weight) / sum;
-      const mid = a - part / 2 + (n.parent && list.length === 1 ? (n.depth % 2 ? 0.05 : -0.05) : 0);
-      const f = 0.5 * (n.depth / (n.depth + n.below)) + 0.5 * (n.depth / deepest);
-      const R = limitAt(mid) * (0.2 + 0.8 * f) * reach * (n.below || list.length < 4 ? 1 : i % 2 ? 0.86 : 1);
-      n.x = CX + Math.sin(mid) * R;
-      n.y = fork.y - Math.cos(mid) * R;
-      place(kids.get(n) ?? [], a, part);
-      a -= part;
-    });
-  };
-  place(tops, span / 2, span);
-
-  // ── ٢) إرخاء بالقوى دون أي تقاطع
-  const start = (n: Node): Point => n.parent ?? fork;
-  const up: Point = { x: 0, y: -1 };
-  const heading = (n: Node): Point => {
-    const p = start(n);
-    return unit(n.x - p.x, n.y - p.y);
-  };
-  /** زاوية انعطاف الغصن عن اتجاه أصله */
-  const veer = (n: Node) => turn(n.parent ? heading(n.parent) : up, heading(n));
-  const ideal = Math.max(rx * 2.15, Math.min(400, air * 0.92 * Math.sqrt(1_900_000 / nodes.length)));
-  const gapX = 16;
-  const steps = 230;
-  const under = new Map(nodes.map((n) => [n, [n, ...(kids.get(n) ?? [])]]));
-  const clash = (n: Node) => {
-    for (const e of under.get(n)!) {
-      const p = start(e);
-      const [l, r, t, b] = [Math.min(p.x, e.x), Math.max(p.x, e.x), Math.min(p.y, e.y), Math.max(p.y, e.y)];
-      for (const o of nodes) {
-        const q = o.parent ?? fork;
-        if ((o.x < l && q.x < l) || (o.x > r && q.x > r) || (o.y < t && q.y < t) || (o.y > b && q.y > b)) continue;
-        if (o === e || q === p || o.parent === e || e.parent === o) continue;
-        if (cross(p, e, q, o)) return true;
+  father(i: number) {
+    return this.job.nodes[i].father;
+  }
+  /** يعيد حساب شكل الاسم وغصنه من موضعه وموضع أبيه */
+  shape(i: number) {
+    const { x, y, s, card, line, box } = this;
+    const f = this.father(i), d = this.dims[i], o = i * 5, q = i * (SEG + 1) * 2;
+    const dx = x[i] - x[f], dy = y[i] - y[f], len = Math.hypot(dx, dy) || 0.01;
+    if (this.leaf[i]) {
+      const r = d.rx * 0.9 * s, h = d.ry * s - r;
+      card[o] = x[i] - (dx / len) * h;
+      card[o + 1] = y[i] - (dy / len) * h;
+      card[o + 2] = x[i] + (dx / len) * h;
+      card[o + 3] = y[i] + (dy / len) * h;
+      card[o + 4] = r;
+      for (let j = 0; j <= SEG; j++) {
+        line[q + j * 2] = x[f] + (dx * j) / SEG;
+        line[q + j * 2 + 1] = y[f] + (dy * j) / SEG;
+      }
+    } else {
+      const r = d.ry * s, h = Math.max(0, d.rx * s - r);
+      card[o] = x[i] - h;
+      card[o + 1] = card[o + 3] = y[i];
+      card[o + 2] = x[i] + h;
+      card[o + 4] = r;
+      const c = this.curve(i);
+      for (let j = 0; j <= SEG; j++) {
+        const t = j / SEG, u = 1 - t;
+        line[q + j * 2] = u * u * u * c[0] + 3 * u * u * t * c[2] + 3 * u * t * t * c[4] + t * t * t * c[6];
+        line[q + j * 2 + 1] = u * u * u * c[1] + 3 * u * u * t * c[3] + 3 * u * t * t * c[5] + t * t * t * c[7];
       }
     }
-    return false;
-  };
-  const guard = (n: Node) => {
-    n.x = Math.max(SIDE + n.w, Math.min(W - SIDE - n.w, n.x));
-    n.y = Math.max(TOP + n.h, Math.min(BOTTOM - n.h, n.y));
-    // تاج مستدير لا مربع: قبة في الأعلى واستدارة أخف في الأسفل
-    const up = n.y < fork.y;
-    const p = up ? 2.25 : 4;
-    const X = CX - SIDE - n.w;
-    const Y = up ? fork.y - TOP - n.h : BOTTOM - n.h - fork.y;
-    const e = Math.pow(Math.pow(Math.abs(n.x - CX) / X, p) + Math.pow(Math.abs(n.y - fork.y) / Math.max(60, Y), p), 1 / p);
-    if (e > 1) { n.x = CX + (n.x - CX) / e; n.y = fork.y + (n.y - fork.y) / e; }
-    // زوايا الورقة الذهبية، والجذع والجذور
-    const side = Math.sign(n.x - CX) || 1;
-    if (n.y > fork.y - 70) {
-      const keep = 150 + n.w + Math.max(0, (n.y - 1650) * 0.75);
-      if (Math.abs(n.x - CX) < keep) n.x = CX + side * Math.min(keep, CX - SIDE - n.w);
+    const pad = Math.max(card[o + 4], this.wide[i]) + 12 * s;
+    let a = Math.min(card[o], card[o + 2]) - pad, b = Math.min(card[o + 1], card[o + 3]) - pad, c = Math.max(card[o], card[o + 2]) + pad, e = Math.max(card[o + 1], card[o + 3]) + pad;
+    for (let j = 0; j <= SEG; j++) {
+      const u = line[q + j * 2], v = line[q + j * 2 + 1], w = this.wide[i] + 6;
+      if (u - w < a) a = u - w;
+      if (v - w < b) b = v - w;
+      if (u + w > c) c = u + w;
+      if (v + w > e) e = v + w;
     }
-  };
-  for (const n of nodes) guard(n);
-  const move = (n: Node, cap: number) => {
-    const l = Math.hypot(n.dx, n.dy);
-    if (l < 0.01) return;
-    const m = l > cap ? cap / l : 1;
-    const { x, y } = n;
-    const was = clash(n);
-    // إن أحدثت الحركة تقاطعاً نجرّب نصفها ثم كل محور وحده، فلا يعلق أحد في زاوية
-    for (const [fx, fy] of [[1, 1], [0.4, 0.4], [1, 0], [0, 1]]) {
-      n.x = x + n.dx * m * fx; n.y = y + n.dy * m * fy;
-      guard(n);
-      if (was || !clash(n)) return;
-      n.x = x; n.y = y;
+    box[i * 4] = a;
+    box[i * 4 + 1] = b;
+    box[i * 4 + 2] = c;
+    box[i * 4 + 3] = e;
+  }
+  /** الغصن يخرج مائلاً نحو اتجاه أصله ثم ينعطف برفق إلى ابنه */
+  curve(i: number) {
+    const f = this.father(i), { x, y } = this;
+    const dx = x[i] - x[f], dy = y[i] - y[f], len = Math.hypot(dx, dy) || 0.01;
+    if (this.leaf[i]) return [x[f], y[f], x[f] + dx * 0.4, y[f] + dy * 0.4, x[i] - dx * 0.25, y[i] - dy * 0.25, x[i], y[i]];
+    const to = Math.atan2(dy, dx), from = f <= this.tip ? -Math.PI / 2 : Math.atan2(y[f] - y[this.father(f)], x[f] - x[this.father(f)]);
+    const lean = Math.max(-0.42, Math.min(0.42, bend(from - to) * 0.36));
+    return [x[f], y[f], x[f] + Math.cos(to + lean) * len * 0.4, y[f] + Math.sin(to + lean) * len * 0.4, x[i] - Math.cos(to - lean * 0.45) * len * 0.3, y[i] - Math.sin(to - lean * 0.45) * len * 0.3, x[i], y[i]];
+  }
+  all() {
+    for (let i = this.k; i < this.n; i++) this.shape(i);
+  }
+  /** من مركز الأب إلى حافته */
+  inner(f: number) {
+    return f === this.tip ? 66 * this.plate + 12 * this.s : this.dims[f].rx * this.s;
+  }
+  /** كلفة الاسم وحده: الحدود، وطول الغصن، واتجاهه */
+  own(i: number) {
+    const { x, y, s, card } = this;
+    const f = this.father(i), o = i * 5, r = card[o + 4];
+    let cost = 0;
+    const out = (p: number) => {
+      if (p > 0) {
+        this.hard += p;
+        cost += 25 + (14 * p) / s;
+      }
+    };
+    for (const e of [o, o + 2]) {
+      const cx = card[e], cy = card[e + 1], room = Math.max(rimAt(cy - r), rimAt(cy)) + 9;
+      out(room - (cx - r));
+      out(cx + r - (W - room));
+      out(TOP - (cy - r));
+      out(cy + r - Math.min(FLOOR, this.base + 165));
+      // الجذع نفسه
+      if (cy + r > this.base - 20) out(92 + r - Math.abs(cx - CX));
     }
-  };
-  for (let k = 0; k < steps; k++) {
-    const heat = 1 - k / steps;
-    for (const n of nodes) n.dx = n.dy = 0;
-    for (let i = 0; i < nodes.length; i++) {
-      const n = nodes[i];
-      for (let j = i + 1; j < nodes.length; j++) {
-        const o = nodes[j];
-        const dx = o.x - n.x || 0.01;
-        const dy = o.y - n.y;
-        if (Math.abs(dx) > 1.55 * (n.w + o.w + gapX) || Math.abs(dy) > 1.55 * (n.h + o.h + gapX)) continue;
-        const u = Math.hypot(dx / (n.w + o.w + gapX), dy / (n.h + o.h + gapX));
-        if (u < 1.55) {
-          const f = (u < 1.06 ? 0.5 : 0.09) * (1.55 - u) * rx;
-          const d = Math.hypot(dx, dy) || 1;
-          n.dx -= (f * dx) / d; n.dy -= (f * dy) / d;
-          o.dx += (f * dx) / d; o.dy += (f * dy) / d;
+    // لوحات الجذع: لا يلامسها اسم، ولا يمر بها غصن من غير أصحابها
+    const { plate, base, k } = this, half = 54 * plate, thick = 45 * plate, low = base + (k - 1) * (k > 4 ? 71 : 91);
+    if (Math.max(card[o + 1], card[o + 3]) + r > base - thick - 8) out(thick + r + 5 * s - apart(card[o], card[o + 1], card[o + 2], card[o + 3], CX - half, base, CX + half, base));
+    if (f !== this.tip) {
+      const q = i * (SEG + 1) * 2;
+      for (let u = 0; u < SEG; u++) out(92 + this.wide[i] - apart(this.line[q + u * 2], this.line[q + u * 2 + 1], this.line[q + u * 2 + 2], this.line[q + u * 2 + 3], CX, base, CX, low + 200));
+    }
+    const dx = x[i] - x[f], dy = y[i] - y[f], len = Math.hypot(dx, dy);
+    const inner = this.inner(f);
+    if (this.exact) return cost + (0.35 * Math.hypot(x[i] - this.hx[i], y[i] - this.hy[i])) / s;
+    const home = Math.hypot(x[i] - this.hx[i], y[i] - this.hy[i]) / s;
+    if (this.leaf[i]) {
+      const best = inner + this.dims[i].ry * s + 13 * s;
+      const off = (len - best) / s;
+      cost += off < 0 ? 0.6 * -off : 0.13 * off + (off > 45 ? 0.3 * (off - 45) : 0);
+    } else {
+      const least = inner + this.dims[i].rx * s + 20 * s;
+      cost += (len < least ? (0.7 * (least - len)) / s : 0) + 0.045 * home;
+    }
+    const from = f <= this.tip ? -Math.PI / 2 : Math.atan2(y[f] - y[this.father(f)], x[f] - x[this.father(f)]);
+    const veer = Math.abs(bend(Math.atan2(dy, dx) - from)), free = this.leaf[i] ? 2.1 : f <= this.tip ? 1.6 : 1.15;
+    if (veer > free) cost += (this.leaf[i] ? 16 : 34) * (veer - free) ** 2;
+    return cost;
+  }
+  /** ترتيب الإخوة كما في السجل، من يمين أو يسار */
+  row(f: number) {
+    const kids = this.kids[f];
+    if (this.job.order === 'balance' || kids.length < 2) return 0;
+    const back = f <= this.tip ? -Math.PI / 2 : Math.atan2(this.y[f] - this.y[this.father(f)], this.x[f] - this.x[this.father(f)]);
+    let last = -9, cost = 0;
+    for (const c of this.job.order === 'rtl' ? [...kids].reverse() : kids) {
+      const a = bend(Math.atan2(this.y[c] - this.y[f], this.x[c] - this.x[f]) - back);
+      if (a < last) {
+        cost += 60 + 60 * (last - a);
+        this.hard += 1;
+      }
+      last = Math.max(last, a);
+    }
+    return cost;
+  }
+  hit(p: number, comfort: number) {
+    const { s } = this;
+    if (p > 0) {
+      this.hard += p;
+      return 22 + (11 * p) / s;
+    }
+    const c = comfort + p;
+    return c > 0 ? (0.2 * c * c) / (comfort * s) : 0;
+  }
+  pair(a: number, b: number) {
+    const { card, line, wide, s } = this;
+    const fa = this.father(a), fb = this.father(b), A = a * 5, B = b * 5;
+    let cost = 0;
+    const d = apart(card[A], card[A + 1], card[A + 2], card[A + 3], card[B], card[B + 1], card[B + 2], card[B + 3]);
+    cost += this.hit(card[A + 4] + card[B + 4] + 4 * s - d, 12 * s);
+    if (fb !== a) cost += this.reach(b, a);
+    if (fa !== b) cost += this.reach(a, b);
+    if (fa !== fb && fa !== b && fb !== a) {
+      let near = 1e9;
+      const p = a * (SEG + 1) * 2, q = b * (SEG + 1) * 2;
+      const su = this.leaf[a] ? SEG : 1, sv = this.leaf[b] ? SEG : 1;
+      for (let u = 0; u < SEG; u += su)
+        for (let v = 0; v < SEG; v += sv) {
+          const e = apart(line[p + u * 2], line[p + u * 2 + 1], line[p + (u + su) * 2], line[p + (u + su) * 2 + 1], line[q + v * 2], line[q + v * 2 + 1], line[q + (v + sv) * 2], line[q + (v + sv) * 2 + 1]);
+          if (e < near) near = e;
+        }
+      cost += this.hit((wide[a] + wide[b]) * 0.5 + 3 * s - near, 8 * s);
+      if (!near) {
+        // غصنان متقاطعان: الكلفة بقدر ما يلزم لفكّ التقاطع، فيعرف التحسين إلى أين يتجه
+        const end = SEG * 2;
+        const far = (u: number, v: number) => apart(line[u], line[u + 1], line[u], line[u + 1], line[v], line[v + 1], line[v + end], line[v + end + 1]);
+        cost += 30 + (1.2 * Math.min(far(p, q), far(p + end, q), far(q, p), far(q + end, p))) / s;
+      }
+    }
+    return cost;
+  }
+  /** غصن e قرب بطاقة c ليست طرفاً له */
+  reach(e: number, c: number) {
+    const { card, line } = this;
+    const q = e * (SEG + 1) * 2, C = c * 5, step = this.leaf[e] ? SEG : 1;
+    let near = 1e9;
+    for (let u = 0; u < SEG; u += step) {
+      const d = apart(line[q + u * 2], line[q + u * 2 + 1], line[q + (u + step) * 2], line[q + (u + step) * 2 + 1], card[C], card[C + 1], card[C + 2], card[C + 3]);
+      if (d < near) near = d;
+    }
+    return this.hit(card[C + 4] + this.wide[e] * 0.56 + 3.5 * this.s - near, 8 * this.s);
+  }
+  /** كلفة مجموعة مع كل ما حولها */
+  cost(set: number[]) {
+    const { mark } = this;
+    this.hard = 0;
+    let c = 0;
+    for (const a of set) mark[a] = 1;
+    for (const a of set) {
+      c += this.own(a);
+      const { box } = this, i = a * 4, x0 = box[i], y0 = box[i + 1], x1 = box[i + 2], y1 = box[i + 3];
+      for (let b = this.k, j = b * 4; b < this.n; b++, j += 4)
+        if (x0 <= box[j + 2] && box[j] <= x1 && y0 <= box[j + 3] && box[j + 1] <= y1 && b !== a && !(mark[b] && b < a)) c += this.pair(a, b);
+    }
+    for (const a of set) mark[a] = 0;
+    if (this.job.order !== 'balance') for (const f of new Set(set.flatMap((a) => [this.father(a), a]))) c += this.row(f);
+    return c;
+  }
+  /** ما يتغير شكله حين يتحرك i: هو وأبناؤه، وأغصان أحفاده لأنها تتبع اتجاه آبائهم */
+  touched(i: number) {
+    const set = [i];
+    for (const c of this.kids[i]) {
+      set.push(c);
+      for (const g of this.kids[c]) if (!this.leaf[g]) set.push(g);
+    }
+    return set;
+  }
+  under(i: number) {
+    const set = [i];
+    for (let j = 0; j < set.length; j++) set.push(...this.kids[set[j]]);
+    return set;
+  }
+}
+
+/** قطاع من التاج لكل فرع بقدر ذريته، كما في محرك الحزمة */
+function seat(g: Grove, seed: number, extent: number) {
+  const { n, k, tip, base, s, kids, size, x, y } = g;
+  const M = n - k;
+  if (!M) return;
+  type P = { x: number; y: number };
+  const pts: P[] = [], rx = 586 * extent, ry = (base - 270) * 0.496 * extent;
+  for (let i = 0; pts.length < M; i++) {
+    const a = i * 2.399963229728653 + 1.71 + seed * 1.037, r = Math.sqrt((i + 0.48) / (M + Math.ceil(M * 0.042)));
+    const py = base + 67 - ry + ry * r * Math.sin(a), px = CX + rx * r * Math.cos(a) * (1 + 0.15 * r * Math.sin(a));
+    if (py > base - 72 * s && Math.abs(px - CX) < 120) continue;
+    pts.push({ x: px, y: py });
+  }
+  const fan = (f: number, pool: P[]) => {
+    if (!pool.length) return;
+    const dir = f === tip ? -Math.PI / 2 : Math.atan2(y[f] - y[g.father(f)], x[f] - x[g.father(f)]);
+    const at = (p: P) => bend(Math.atan2(p.y - y[f], p.x - x[f]) - dir);
+    pool.sort((a, b) => at(a) - at(b));
+    let row = [...kids[f]];
+    if (g.job.order === 'balance') {
+      // الثقيل في الوسط والخفيف على الجانبين، والحملان متعادلان
+      const left: number[] = [], right: number[] = [];
+      let sum = seed % 2 ? 0.5 : 0;
+      for (const c of row.sort((a, b) => size[b] - size[a])) {
+        if (sum <= 0) {
+          left.unshift(c);
+          sum += size[c];
+        } else {
+          right.push(c);
+          sum -= size[c];
         }
       }
-      // طول الغصن
-      const p = start(n);
-      const ex = n.x - p.x;
-      const ey = n.y - p.y;
-      const d = Math.hypot(ex, ey) || 1;
-      const want = (n.parent ? ideal : ideal * 1.05 + rx) * (n.b ? 1 : 0.8);
-      const pull = ((want - d) / d) * (d > want ? 0.045 : 0.1);
-      n.dx += ex * pull; n.dy += ey * pull;
-      if (n.parent) { n.parent.dx -= ex * pull * 0.6; n.parent.dy -= ey * pull * 0.6; }
-      // ميل خفيف للخارج يملأ التاج
-      const rX = n.x - CX;
-      const rY = n.y - fork.y;
-      const rd = Math.hypot(rX, rY) || 1;
-      n.dx += (rX / rd) * 1.9 * air; n.dy += ((rY / rd) * 1.9 - 0.8) * air;
-      // الأغصان الفرعية تلتف حول الجذع وموضع التفرّع ولا تمر أمامهما
-      if (n.parent) {
-        const q = near(n.parent, n, { x: CX, y: fork.y });
-        const deep = 128 + n.r - Math.abs(q.x - CX);
-        if (deep > 0 && q.y > fork.y - 95 - n.r) {
-          const f = Math.min(14, (q.y - (fork.y - 95 - n.r)) * 0.16);
-          n.dy -= f; n.parent.dy -= f * 0.7;
+      row = [...left, ...right];
+    } else if (g.job.order === 'rtl') row.reverse();
+    for (const c of row) {
+      const part = pool.splice(0, size[c]);
+      const mx = part.reduce((t, p) => t + p.x, 0) / part.length, my = part.reduce((t, p) => t + p.y, 0) / part.length;
+      const aim = kids[c].length === 1 ? 0.51 : 0.8;
+      let best = 0, low = Infinity;
+      part.forEach((p, i) => {
+        const e = Math.hypot(p.x - x[f] - (mx - x[f]) * aim, p.y - y[f] - (my - y[f]) * aim);
+        if (e < low) {
+          best = i;
+          low = e;
+        }
+      });
+      const p = part.splice(best, 1)[0];
+      x[c] = p.x;
+      y[c] = p.y;
+      fan(c, part);
+    }
+  };
+  fan(tip, pts);
+}
+
+/** محاولات التحريك: لا يبقى تغيير إلا إن حسّن اللوحة أو كاد (بقدر الحرارة) */
+class Mover {
+  backup: Float64Array;
+  readonly g: Grove;
+  readonly rnd: () => number;
+  constructor(g: Grove, rnd: () => number) {
+    this.g = g;
+    this.rnd = rnd;
+    this.backup = new Float64Array(g.n * 2);
+  }
+  try(move: number[], change: () => void, heat: number) {
+    const { g, backup } = this, { x, y } = g;
+    const set = move.length === 1 ? g.touched(move[0]) : move;
+    const before = g.cost(set);
+    for (const i of move) {
+      backup[i * 2] = x[i];
+      backup[i * 2 + 1] = y[i];
+    }
+    change();
+    for (const i of set) g.shape(i);
+    if (g.cost(set) > before - heat * Math.log(this.rnd() || 1e-9)) {
+      for (const i of move) {
+        x[i] = backup[i * 2];
+        y[i] = backup[i * 2 + 1];
+      }
+      for (const i of set) g.shape(i);
+    }
+  }
+  shift(move: number[], step: number, heat: number) {
+    const { x, y } = this.g, a = this.rnd() * Math.PI * 2, d = step * this.rnd(), u = Math.cos(a) * d, v = Math.sin(a) * d;
+    this.try(move, () => {
+      for (const j of move) {
+        x[j] += u;
+        y[j] += v;
+      }
+    }, heat);
+  }
+  turn(move: number[], pivot: number, a: number, heat: number) {
+    const { x, y } = this.g;
+    this.try(move, () => spin(this.g, move, x[pivot], y[pivot], a), heat);
+  }
+  /** الورقة قرب أبيها في أي جهة */
+  leaf(i: number, a: number, heat: number) {
+    const { g } = this, f = g.father(i), len = g.inner(f) + (g.dims[i].ry + 13 + this.rnd() ** 2 * 60) * g.s;
+    this.try([i], () => {
+      g.x[i] = g.x[f] + Math.cos(a) * len;
+      g.y[i] = g.y[f] + Math.sin(a) * len;
+    }, heat);
+  }
+  /** أخوان يتبادلان موضعيهما مع ذريتيهما */
+  swap(i: number, j: number, heat: number) {
+    const { g } = this, f = g.father(i), { x, y } = g, a = g.under(i), b = g.under(j);
+    this.try([...a, ...b], () => {
+      const d = bend(Math.atan2(y[j] - y[f], x[j] - x[f]) - Math.atan2(y[i] - y[f], x[i] - x[f]));
+      spin(g, a, x[f], y[f], d);
+      spin(g, b, x[f], y[f], -d);
+    }, heat);
+  }
+}
+function spin(g: Grove, move: number[], px: number, py: number, a: number) {
+  const cos = Math.cos(a), sin = Math.sin(a);
+  for (const j of move) {
+    const u = g.x[j] - px, v = g.y[j] - py;
+    g.x[j] = px + u * cos - v * sin;
+    g.y[j] = py + u * sin + v * cos;
+  }
+}
+
+/** تحسين متدرّج: خطوات واسعة أولاً ثم دقيقة */
+function settle(g: Grove, seed: number, sweeps: number, until: number, from = 0) {
+  const rnd = random(seed + 3), { k, n, x, y, s, exact } = g, m = new Mover(g, rnd);
+  const cramped = n > 170;
+  const list = Array.from({ length: n - k }, (_, i) => i + k);
+  const forest = exact ? [] : list.filter((i) => g.kids[i].length && g.size[i] <= 70);
+  for (let round = 0; round < sweeps; round++) {
+    const t = from + ((1 - from) * round) / sweeps, heat = exact ? 0.02 : 4 * (1 - t) ** 2.4 + 0.01, step = (exact ? 9 : 75 * (1 - t) ** 1.7 + 4) * s;
+    for (const i of list) {
+      const f = g.father(i), roll = rnd();
+      if (!exact && g.leaf[i] && roll < 0.45) m.leaf(i, roll < 0.2 ? rnd() * Math.PI * 2 : Math.atan2(y[i] - y[f], x[i] - x[f]) + (rnd() - 0.5) * 1.3, heat);
+      else m.shift([i], step, heat);
+    }
+    for (const i of forest) {
+      // الفرع كله ينتقل أو يدور
+      if (rnd() < 0.5) m.shift(g.under(i), step, heat);
+      else m.turn(g.under(i), rnd() < 0.5 ? g.father(i) : i, (rnd() - 0.5) * (0.9 * (1 - t) + 0.08), heat);
+    }
+    if (cramped && !exact && g.job.order === 'balance' && t < 0.6 && round % 3 === 0)
+      // أخوان يتبادلان الجهة: يفكّ تشابكاً لا يحله التحريك اليسير
+      for (const i of forest) {
+        const mates = g.kids[g.father(i)];
+        const o = mates[Math.floor(rnd() * mates.length)];
+        if (o !== i && g.size[o] + g.size[i] < 90) m.swap(i, o, heat);
+      }
+    if (round % 8 === 7 && performance.now() > until) break;
+  }
+}
+/** ينزع غصناً متشابكاً كله ثم يعيد إنباته اسماً اسماً في أوسع موضع حول أبيه */
+function regrow(g: Grove, top: number, rnd: () => number) {
+  const set = g.under(top), { x, y, s, box } = g;
+  for (const i of set) box.fill(1e9, i * 4, i * 4 + 4);
+  // الآباء أولاً، ثم الأوراق في ما بقي من فسحة
+  for (const i of [...set.filter((j) => !g.leaf[j]), ...set.filter((j) => g.leaf[j])]) {
+    const f = g.father(i), d = g.dims[i], near = g.inner(f) + (g.leaf[i] ? d.ry + 13 : d.rx + 20) * s;
+    let low = Infinity, u = 0, v = 0;
+    const turns = g.leaf[i] ? 26 : 30, shift = rnd() * 6.283;
+    for (const far of g.leaf[i] ? [0, 26, 60] : [0, 35, 85, 150, 230])
+      for (let t = 0; t < turns; t++) {
+        const a = shift + (t * 6.283) / turns, r = near + (far + rnd() * 12) * s;
+        x[i] = x[f] + Math.cos(a) * r;
+        y[i] = y[f] + Math.sin(a) * r;
+        g.shape(i);
+        const c = g.cost([i]) + rnd() * 3;
+        if (c < low) {
+          low = c;
+          u = x[i];
+          v = y[i];
         }
       }
-      // نمو طبيعي: الغصن يكمل اتجاه أصله، فإن مال كثيراً دار إليه ودار أصله نحوه
-      const v = veer(n);
-      const over = Math.abs(v) - (n.parent ? (n.below ? 0.7 : 1.05) : n.below ? 1.15 : 1.45);
-      if (over > 0) {
-        const f = Math.min(1, over) * Math.min(d, 260) * (strict ? 0.17 : 0.07) * Math.sign(v);
-        const h = heading(n);
-        n.dx += h.y * f; n.dy -= h.x * f;
-        if (n.parent) { n.parent.dx -= h.y * f * 0.55; n.parent.dy += h.x * f * 0.55; }
-      }
-      // لا غصن تحت بطاقة شخص آخر
-      for (const e of nodes) {
-        if (e === n || e.parent === n) continue;
-        const s0 = start(e);
-        const rim = (n.w + e.r + 14) * 1.13;
-        if (Math.min(s0.x, e.x) - rim > n.x || Math.max(s0.x, e.x) + rim < n.x || Math.min(s0.y, e.y) - rim > n.y || Math.max(s0.y, e.y) + rim < n.y) continue;
-        const q = near(s0, e, n);
-        if (q.t > 0.98) continue;
-        const dx = n.x - q.x || 0.01;
-        const dy = n.y - q.y;
-        const room = 14 + e.r;
-        const u = Math.hypot(dx / (n.w + room), dy / (n.h + room));
-        if (u < 1.12) {
-          const f = (1.12 - u) * rx * 0.55;
-          const l = Math.hypot(dx, dy) || 1;
-          n.dx += (f * dx) / l; n.dy += (f * dy) / l;
-          e.dx -= (0.5 * f * dx) / l; e.dy -= (0.5 * f * dy) / l;
+    x[i] = u;
+    y[i] = v;
+    g.shape(i);
+  }
+}
+/** إصلاح موضعي لما بقي من تصادم: المتصادمون وآباؤهم وإخوتهم وحدهم */
+function repair(g: Grove, faults: Fault[], seed: number, rounds: number, until: number) {
+  const rnd = random(seed * 31 + 5), m = new Mover(g, rnd), { x, y, s, k } = g;
+  let best = faults, keep = [g.x.slice(), g.y.slice()];
+  for (let r = 0; r < rounds && best.length && performance.now() < until; r++) {
+    const near = new Set<number>();
+    for (const e of best)
+      for (const i of [e.a, e.b])
+        for (let j = i, up = 0; j >= k && up < 3; j = g.father(j), up++) {
+          near.add(j);
+          if (!up) for (const c of g.kids[j].concat(g.kids[g.father(j)])) near.add(c);
+        }
+    const list = [...near];
+    if (r % 2 && g.job.order === 'balance')
+      for (const e of best) {
+        // أحد طرفي التلامس، أو أصل قريب له لا تكثر ذريته
+        let i = rnd() < 0.5 ? e.a : e.b;
+        if (i < k) i = e.a + e.b - i;
+        if (i < k) continue;
+        for (let up = Math.floor(rnd() * 5); up > 0 && g.father(i) >= k && g.size[g.father(i)] <= 26; up--) i = g.father(i);
+        if (g.size[i] <= 40) {
+          regrow(g, i, rnd);
+          for (const j of g.under(i)) near.add(j), list.push(j);
         }
       }
+    else for (let t = 0; t < 26; t++) {
+      const heat = 5 * (1 - t / 26) ** 2;
+      for (const i of list) {
+        const f = g.father(i), roll = rnd(), under = g.size[i] <= 90 ? g.under(i) : [i];
+        if (g.leaf[i] && roll < 0.5) m.leaf(i, rnd() * Math.PI * 2, heat);
+        else if (roll < 0.62) m.turn(under, f, (rnd() - 0.5) * 1.8, heat);
+        else if (roll < 0.7) m.turn(under, i, (rnd() - 0.5) * 2.4, heat);
+        else if (roll < 0.78 && g.kids[f].length > 1 && g.job.order === 'balance') {
+          const o = g.kids[f][Math.floor(rnd() * g.kids[f].length)];
+          if (o !== i && g.size[o] + g.size[i] < 120) m.swap(i, o, heat);
+        } else if (roll < 0.9) m.shift(under, 110 * s, heat);
+        else m.shift([i], 60 * s, heat);
+      }
     }
-    const cap = 5 + 26 * heat;
-    for (const n of nodes) move(n, cap);
+    settleSmall(g, m, list);
+    const now = finish(g).faults;
+    if (now.length <= best.length) {
+      best = now;
+      keep = [x.slice(), y.slice()];
+    } else if (r % 3 === 2) {
+      x.set(keep[0]);
+      y.set(keep[1]);
+      g.all();
+    }
   }
+  x.set(keep[0]);
+  y.set(keep[1]);
+  g.all();
+}
+function settleSmall(g: Grove, m: Mover, list: number[]) {
+  for (let t = 0; t < 14; t++) for (const i of list) m.shift([i], (26 - t * 1.6) * g.s, 0.01);
+}
 
-  // ── ٣) المسارات المنحنية
-  const swing = (n: Node) => Math.atan2(n.x - CX, fork.y - n.y);
-  const wild = () => strict && nodes.some((n) => Math.abs(veer(n)) > (n.below ? 1.35 : 1.8));
-  if (nodes.some(clash)) return null;
-  // ازدحام لا يصلحه الإرخاء الموضعي: لا نضيّع الوقت فيه
-  let packed = 0;
-  nodes.forEach((n, i) => { for (let j = 0; j < i; j++) if (Math.hypot((n.x - nodes[j].x) / (n.w + nodes[j].w), (n.y - nodes[j].y) / (n.h + nodes[j].h)) < 0.93) packed++; });
-  if (packed > 2 + nodes.length * 0.12) return null;
-  // اتجاه وصول الغصن إلى صاحبه: بين مساره واتجاه أبنائه، فيبدو الامتداد غصناً واحداً
-  const arrive = (n: Node): Point => {
-    const h = heading(n);
-    const own = kids.get(n) ?? [];
-    if (!own.length) return h;
-    const m = own.reduce((q, c) => { const u = heading(c); return { x: q.x + u.x * c.r, y: q.y + u.y * c.r }; }, { x: 0, y: 0 });
-    return spin(h, Math.max(-0.6, Math.min(0.6, turn(h, m) * 0.5)));
+/** هل بنية الشجرة هي بنية لوحة المجلس المعتمدة؟ تُعاد مواضعها مهما اختلف ترتيب الإخوة */
+function approved(job: Job): [number, number][] | null {
+  if (job.nodes.length !== PRESET.length || job.trunk !== 1 || job.order !== 'balance') return null;
+  const tree = (fathers: number[]) => {
+    const kids: number[][] = fathers.map(() => []);
+    fathers.forEach((f, i) => f >= 0 && kids[f].push(i));
+    const sign: string[] = [];
+    for (let i = fathers.length - 1; i >= 0; i--) sign[i] = '(' + kids[i].map((c) => sign[c]).sort().join('') + ')';
+    return { kids, sign };
   };
-  // الأغصان الأولى تتقاسم عرض الجذع كله من اليسار إلى اليمين، فالجذع نفسه هو الذي ينقسم
-  const row = [...tops].sort((p, q) => swing(p) - swing(q));
-  const whole = row.reduce((n, t) => n + t.r, 0);
-  const bed = new Map<Node, { x: number; a: number }>();
-  const wide = s.trunk.length > 1 ? TRUNK_HALF : 72; // الجذع بلا أسماء فوق فردان أنحف عند الانقسام
-  let edge = -wide;
-  for (const t of row) {
-    const half = (wide * t.r) / whole;
-    bed.set(t, { x: CX + (edge + half) * (row.length > 1 ? 0.94 : 1), a: Math.max(t.r * 0.8, half * (row.length > 1 ? 1.16 : 1)) });
-    edge += half * 2;
-  }
-  const make = (n: Node, bend: number): Limb => {
-    const end = arrive(n);
-    const b = Math.max(5.5, n.r * 0.82);
-    if (!n.parent) {
-      const root = bed.get(n)!;
-      const from = { x: root.x, y: fork.root };
-      const l = Math.hypot(n.x - from.x, n.y - from.y);
-      const t = swing(n);
-      // الجانبي ينفصل أخفض من الأوسط، وكلها تبدأ صاعدة مع الجذع
-      const out = Math.max(-0.5, Math.min(0.5, t * 0.3));
-      const go = Math.min(l * 0.5, Math.max(150, l * (0.46 - 0.1 * Math.abs(t)) * (0.7 + 0.3 * bend)));
-      const back = l * (0.24 + 0.1 * bend);
-      const c1 = { x: from.x + Math.sin(out) * go, y: from.y - Math.cos(out) * go };
-      const c2 = { x: n.x - end.x * back, y: n.y - end.y * back };
-      return { from: s.tip.id, to: n.id, owner: n.owner, a: root.a, b, taper: 1.9, pts: curve(from, c1, c2, n, 34) };
-    }
-    const p = n.parent;
-    const L = Math.hypot(n.x - p.x, n.y - p.y);
-    const flow = arrive(p);
-    const h = heading(n);
-    // يخرج مع اتجاه أصله ثم ينحني إلى جهته
-    const lead = spin(h, -turn(flow, h) * 0.62 * bend);
-    const c1 = { x: p.x + lead.x * L * 0.4, y: p.y + lead.y * L * 0.4 };
-    const c2 = { x: n.x - end.x * L * 0.34, y: n.y - end.y * L * 0.34 };
-    return { from: p.id, to: n.id, owner: n.owner, a: Math.min(n.r * 1.25, p.r * 0.84), b, pts: curve(p, c1, c2, n) };
+  const a = tree(job.nodes.map((p) => p.father)), b = tree(PRESET.map((p) => p[2] - 1));
+  if (a.sign[0] !== b.sign[0]) return null;
+  const at: [number, number][] = [];
+  const join = (i: number, j: number) => {
+    at[i] = [PRESET[j][0], PRESET[j][1]];
+    const left = [...b.kids[j]];
+    for (const c of a.kids[i]) join(c, left.splice(left.findIndex((d) => b.sign[d] === a.sign[c]), 1)[0]);
   };
-  // نرسم ونفحص، وما تصادم نزيحه هو وجاره قليلاً ثم نعيد، ولا نقبل إلا رسماً سليماً كله
-  let least = Infinity;
-  let stuck = 0;
-  for (let round = 0; round < 26; round++) {
-    const medals: Medal[] = [
-      ...base.medals,
-      ...nodes.filter((n) => n.b).map((n) => ({ x: n.x, y: n.y, person: n.b!, owner: n.owner, w: n.w, h: n.h, lines: n.lines, size: n.size })),
-    ];
-    const limbs: Limb[] = [];
-    const spots = new Map<string, Point>(nodes.filter((n) => !n.b).map((n) => [n.id, { x: n.x, y: n.y }]));
-    let bad = 0;
-    for (const n of nodes) {
-      let done: Limb | null = null;
-      for (const bend of [1, 0.6, 0.25]) {
-        const l = make(n, bend);
-        if (!limbProblem(l, limbs, medals, fork, spots)) { done = l; break; }
+  join(0, 0);
+  return at;
+}
+
+export function trunkPlan(k: number) {
+  const plate = k > 4 ? 0.78 : 1, gap = k > 4 ? 71 : 91;
+  return { plate, gap, base: Math.min(1410, 1700 - (k - 1) * gap) };
+}
+
+export function arrange(job: Job, note: (tries: number) => void = () => {}, budget = 16000, first = 0): Layout {
+  const n = job.nodes.length, { plate, gap, base } = trunkPlan(job.trunk);
+  const preset = first ? null : approved(job);
+  const t0 = performance.now();
+  const start = Math.min(1.2, Math.sqrt(100 / (n - job.trunk + 7)) * Math.sqrt(Math.min(1, (base - 250) / 1160)));
+  const plans: [number, number][] = preset ? [[1, 0]] : [];
+  for (const m of [1, 0.94, 0.88, 0.82, 0.76]) for (const seed of [0, 1]) plans.push([start * m, plans.length + seed + first * 97]);
+  let best: Layout | null = null;
+  for (const [i, [scale, seed]] of plans.entries()) {
+    const exact = !!preset && i === 0;
+    note(i);
+    const plant = (size: number, like?: Grove) => {
+      const g = new Grove(job, size, base, plate, exact);
+      for (let j = 0; j < job.trunk; j++) {
+        g.x[j] = CX;
+        g.y[j] = base + (job.trunk - 1 - j) * gap;
+        const fit = Math.min(1, 146 / ((job.nodes[j].w * PLATE_TEXT) / TEXT));
+        g.dims[j] = { rx: 96 * plate, ry: 42 * plate, font: PLATE_TEXT * fit * plate };
       }
-      if (!done) bad++;
-      limbs.push(done ?? make(n, 0.4));
+      if (like) {
+        g.x.set(like.x);
+        g.y.set(like.y);
+      } else if (exact) preset!.forEach(([px, py], j) => {
+        if (j) {
+          g.x[j] = px;
+          g.y[j] = py;
+        }
+      });
+      else seat(g, seed, Math.min(1.015, 0.72 + 0.27 * Math.sqrt(n / 140)));
+      g.hx.set(like ? like.hx : g.x);
+      g.hy.set(like ? like.hy : g.y);
+      g.all();
+      return g;
+    };
+    let g = plant(scale);
+    settle(g, seed, exact ? 120 : 200, t0 + budget);
+    let l = finish(g);
+    // ما بقي متلامساً: إصلاح موضعي، ثم تصغير يسير يفسح المكان مع إعادة تحريك اللوحة نفسها
+    for (let again = 0; l.faults.length && l.faults.length <= 6 + n / 12 && performance.now() - t0 < budget; again++) {
+      repair(g, l.faults, seed + again * 7, 12, t0 + budget);
+      const fixed = finish(g);
+      if (!best || fixed.faults.length < best.faults.length) best = fixed;
+      l = fixed;
+      if (!l.faults.length || again > 3) break;
+      g = plant(g.s * 0.975, g);
+      settle(g, seed + again + 11, 70, t0 + budget, again % 2 ? 0.3 : 0.45);
+      l = finish(g);
     }
-    const out = { medals, limbs, fork };
-    if (!bad && !checkLayout(out, s)) return wild() ? null : out;
-    if (bad < least) { least = bad; stuck = 0; } else if (++stuck > 7 || (round > 6 && bad > (strict ? 8 : 12))) return null;
-    for (const n of nodes) n.dx = n.dy = 0;
-    limbs.forEach((l, i) => {
-      const e = nodes[i];
-      const last = l.pts.length - 1;
-      for (const n of nodes) {
-        if (n === e || n === e.parent) continue;
-        let deep = 0;
-        let hit: Point | null = null;
-        l.pts.forEach((p, k) => {
-          const r = limbHalf(l, k / last) + 11;
-          const u = 1 - Math.hypot((p.x - n.x) / (n.w + r), (p.y - n.y) / (n.h + r));
-          if (u > deep) { deep = u; hit = p; }
-        });
-        if (!hit) continue;
-        const h = hit as Point;
-        const v = unit(n.x - h.x || 0.1, n.y - h.y || 0.1);
-        const f = 3 + deep * rx * 0.7;
-        n.dx += v.x * f; n.dy += v.y * f;
-        e.dx -= v.x * f * 0.6; e.dy -= v.y * f * 0.6;
-        if (e.parent) { e.parent.dx -= v.x * f * 0.3; e.parent.dy -= v.y * f * 0.3; }
-      }
-    });
-    for (let i = 0; i < nodes.length; i++)
-      for (let j = i + 1; j < nodes.length; j++) {
-        const n = nodes[i];
-        const o = nodes[j];
-        const u = Math.hypot((o.x - n.x) / (n.w + o.w + 10), (o.y - n.y) / (n.h + o.h + 10));
-        if (u >= 1) continue;
-        const v = unit(o.x - n.x || 0.1, o.y - n.y || 0.1);
-        const f = 2 + (1 - u) * rx;
-        n.dx -= v.x * f; n.dy -= v.y * f;
-        o.dx += v.x * f; o.dy += v.y * f;
-      }
-    for (const n of nodes) move(n, 24);
+    if (!best || l.faults.length < best.faults.length) best = l;
+    if (!l.faults.length || performance.now() - t0 > budget) break;
   }
-  return null;
+  return best!;
 }
 
-const boxes = new WeakMap<Limb, number[]>();
-/** حدود المسار [يسار، يمين، أعلى، أسفل] */
-function box(l: Limb) {
-  let b = boxes.get(l);
-  if (!b) {
-    b = [Infinity, -Infinity, Infinity, -Infinity];
-    for (const p of l.pts) b = [Math.min(b[0], p.x), Math.max(b[1], p.x), Math.min(b[2], p.y), Math.max(b[3], p.y)];
-    boxes.set(l, b);
-  }
-  return b;
+function finish(g: Grove): Layout {
+  const { s, k, plate, base } = g;
+  const spots: Spot[] = g.dims.map((d, i) => {
+    const f = g.father(i), at = i < k;
+    return {
+      x: g.x[i], y: g.y[i], father: f,
+      role: at ? 'a' : g.leaf[i] ? 'm' : 'p',
+      rx: d.rx * (at ? 1 : s), ry: d.ry * (at ? 1 : s), font: d.font * (at ? 1 : s),
+      angle: g.leaf[i] ? Math.atan2(g.x[i] - g.x[f], g.y[f] - g.y[i]) : 0,
+    };
+  });
+  const limbs: Limb[] = [];
+  for (let i = k; i < g.n; i++) limbs.push({ child: i, father: g.father(i), c: g.curve(i), w: g.wide[i] });
+  const l: Layout = { spots, limbs, trunk: k, base, scale: s, plate, faults: [], exact: g.exact };
+  l.faults = inspect(l);
+  return l;
 }
 
-/** مسار واحد مقابل كل البطاقات والمسارات المرسومة قبله. يعيد سبب الرفض أو فراغاً. */
-function limbProblem(l: Limb, others: Limb[], medals: Medal[], fork: Point, joints: Map<string, Point>): string {
-  const last = l.pts.length - 1;
-  // لا يمر غصن فرعي أمام الجذع أو موضع التفرّع فيبدو نابعاً منه
-  const trunkTip = medals.filter((m) => !m.owner).at(-1)?.person.id;
-  if (l.from !== trunkTip && l.pts.some((p) => Math.abs(p.x - CX) < 105 && p.y > fork.y - 70)) return 'الجذع';
-  for (const m of medals) {
-    if (m.person.id === l.from || m.person.id === l.to) continue;
-    for (let i = 0; i <= last; i++) {
-      const p = l.pts[i];
-      if (Math.abs(p.x - m.x) > m.w + 100 || Math.abs(p.y - m.y) > m.h + 100) continue;
-      const r = limbHalf(l, i / last) + 5;
-      if (((p.x - m.x) / (m.w + r)) ** 2 + ((p.y - m.y) / (m.h + r)) ** 2 < 1) return 'بطاقة';
-    }
+/* ——— الفحص المستقل ——— */
+type Pt = [number, number];
+/** حد الورقة المرسومة، بنصف عرض 70 ونصف طول 77.5 */
+const BLADE: Pt[] = (() => {
+  const side: Pt[] = [];
+  for (let i = 0; i <= 8; i++) {
+    const t = i / 8, u = 1 - t;
+    side.push([-(3 * u * u * t * 18 + 3 * u * t * t * 69 + t ** 3 * 70), -(u ** 3 * 86 + 3 * u * u * t * 60 + 3 * u * t * t * 45 + t ** 3 * 3)]);
   }
-  const knot = joints.get(l.from);
-  const parent = knot ? null : medals.find((m) => m.person.id === l.from)!;
-  const hidden = (p: Point) =>
-    !parent
-      ? Math.hypot(p.x - knot!.x, p.y - knot!.y) < 46 + l.a
-      : !parent.owner
-      ? Math.hypot(p.x - fork.x, p.y - fork.y) < 200
-      : ((p.x - parent.x) / (parent.w + 14)) ** 2 + ((p.y - parent.y) / (parent.h + 14)) ** 2 < 1;
-  for (const o of others) {
-    const siblings = o.from === l.from;
-    const linked = siblings || o.to === l.from || o.from === l.to;
-    const [p, q] = [box(l), box(o)];
-    if (p[0] > q[1] || q[0] > p[1] || p[2] > q[3] || q[2] > p[3]) continue;
-    for (let i = 1; i <= last; i++)
-      for (let j = 1; j < o.pts.length; j++) {
-        if (!cross(l.pts[i - 1], l.pts[i], o.pts[j - 1], o.pts[j])) continue;
-        if (linked && hidden(l.pts[i])) continue;
-        return 'تقاطع';
+  for (let i = 1; i <= 6; i++) {
+    const t = i / 6, u = 1 - t;
+    side.push([-(u * u * 70 + 2 * u * t * 70), u * u * -3 + 2 * u * t * 39 + t * t * 69]);
+  }
+  return [...side, ...side.slice(1, -1).reverse().map(([x, y]): Pt => [-x, y])].map(([x, y]) => [x / 70, (y + 8.5) / 77.5]);
+})();
+export function outline(p: Spot): Pt[] {
+  if (p.role === 'm') {
+    const c = Math.cos(p.angle), s = Math.sin(p.angle);
+    return BLADE.map(([x, y]) => [p.x + x * p.rx * c - y * p.ry * s, p.y + x * p.rx * s + y * p.ry * c]);
+  }
+  if (p.role === 'a') return [[-1, -0.6], [-0.75, -1], [0.75, -1], [1, -0.6], [1, 0.6], [0.75, 1], [-0.75, 1], [-1, 0.6]].map(([x, y]) => [p.x + x * p.rx, p.y + y * p.ry]);
+  return Array.from({ length: 28 }, (_, i) => [p.x + p.rx * Math.cos((i / 14) * Math.PI), p.y + p.ry * Math.sin((i / 14) * Math.PI)]);
+}
+export function along(c: number[], steps: number): Pt[] {
+  return Array.from({ length: steps + 1 }, (_, j) => {
+    const t = j / steps, u = 1 - t;
+    return [u * u * u * c[0] + 3 * u * u * t * c[2] + 3 * u * t * t * c[4] + t * t * t * c[6], u * u * u * c[1] + 3 * u * u * t * c[3] + 3 * u * t * t * c[5] + t * t * t * c[7]];
+  });
+}
+const inside = (q: Pt[], x: number, y: number) => {
+  let on = false;
+  for (let i = 0, j = q.length - 1; i < q.length; j = i++) if (q[i][1] > y !== q[j][1] > y && x < ((q[j][0] - q[i][0]) * (y - q[i][1])) / (q[j][1] - q[i][1]) + q[i][0]) on = !on;
+  return on;
+};
+const bounds = (q: Pt[], pad: number) => {
+  const xs = q.map((p) => p[0]), ys = q.map((p) => p[1]);
+  return [Math.min(...xs) - pad, Math.min(...ys) - pad, Math.max(...xs) + pad, Math.max(...ys) + pad];
+};
+const meet = (a: number[], b: number[]) => a[0] <= b[2] && b[0] <= a[2] && a[1] <= b[3] && b[1] <= a[3];
+
+/** كل تصادم فعلي بين الأوراق والميداليات والأغصان المنحنية وحدود الورقة. قائمة فارغة تعني لوحة سليمة. */
+export function inspect(l: Pick<Layout, 'spots' | 'limbs' | 'trunk' | 'base'>): Fault[] {
+  const { spots, limbs, trunk } = l, faults: Fault[] = [];
+  const cards = spots.map((p) => {
+    const q = outline(p);
+    return { q, b: bounds(q, 1) };
+  });
+  const arms = limbs.map((e) => {
+    const q = along(e.c, 18);
+    return { e, q, b: bounds(q, e.w * 0.6) };
+  });
+  const near = (q: Pt[], p: Pt[], closed: boolean) => {
+    let d = Infinity;
+    for (let i = 1; i < q.length; i++)
+      for (let j = closed ? 0 : 1; j < p.length; j++) {
+        const o = p[(j || p.length) - 1];
+        d = Math.min(d, apart(q[i - 1][0], q[i - 1][1], q[i][0], q[i][1], o[0], o[1], p[j][0], p[j][1]));
+        if (!d) return 0;
       }
-  }
-  return '';
-}
-
-/**
- * الفحص الأخير المستقل قبل الرسم: تطابق المعرّفات وأزواج النسب مع الاختيار، وعدم تراكب البطاقات،
- * وسلامة كل مسار منحنٍ. يعيد سبب الرفض أو فراغاً.
- */
-export function checkLayout(l: Omit<Layout, 'paper'>, s: Selection): string {
-  const pairs = new Set<string>();
-  const ids = new Set(s.trunk.map((b) => b.id));
-  const walk = (b: Branch, from: string) => {
-    ids.add(b.id);
-    pairs.add(from + '>' + b.id);
-    b.children.forEach((c) => walk(c, b.id));
+    return d;
   };
-  s.branches.forEach((b) => walk(b, s.tip.id));
-  if (l.medals.length !== s.total || ids.size !== s.total) return 'عدد الأسماء';
-  if (l.medals.some((m) => !ids.has(m.person.id)) || new Set(l.medals.map((m) => m.person.id)).size !== s.total) return 'أسماء';
-  // كل شخص له غصن واحد من أبيه، مباشرة أو عبر عُقد تحمل معرّف الأب نفسه
-  const real = l.limbs.filter((e) => jointOf(e.to) === e.to);
-  if (real.length !== pairs.size || real.some((e) => !pairs.has(jointOf(e.from) + '>' + e.to))) return 'روابط';
-  const joints = new Map<string, Point>();
-  for (const e of l.limbs) {
-    if (jointOf(e.to) === e.to) continue;
-    if (joints.has(e.to) || jointOf(e.from) !== jointOf(e.to)) return 'روابط';
-    joints.set(e.to, e.pts[e.pts.length - 1]);
-  }
-  if (l.limbs.some((e) => jointOf(e.from) !== e.from && !joints.has(e.from))) return 'روابط';
-  const at = new Map(l.medals.map((m) => [m.person.id, m]));
-  for (const e of real) {
-    const end = e.pts[e.pts.length - 1];
-    const m = at.get(e.to)!;
-    if (Math.hypot(end.x - m.x, end.y - m.y) > 1) return 'نهاية غصن';
-  }
-  for (let i = 0; i < l.medals.length; i++) {
-    const a = l.medals[i];
-    if (a.x - a.w < 56 || a.x + a.w > W - 56 || a.y - a.h < 350 || a.y + a.h > 1925) return 'خارج الورقة';
-    for (let j = i + 1; j < l.medals.length; j++) {
-      const b = l.medals[j];
-      if (Math.hypot((a.x - b.x) / (a.w + b.w + 4), (a.y - b.y) / (a.h + b.h + 4)) < 1) return 'تراكب';
+  spots.forEach((p, a) => {
+    const A = cards[a];
+    for (let b = 0; b < a; b++) {
+      if (a < trunk && b < trunk) continue;
+      if (meet(A.b, cards[b].b) && (near([...A.q, A.q[0]], cards[b].q, true) < 0.5 || inside(A.q, spots[b].x, spots[b].y))) faults.push({ kind: 'اسمان', a, b });
     }
-  }
-  for (let i = 0; i < l.limbs.length; i++) {
-    const p = limbProblem(l.limbs[i], l.limbs.slice(0, i), l.medals, l.fork, joints);
-    if (p) return p;
-  }
-  return '';
+    if (a < trunk) return;
+    if (A.q.some(([x, y]) => y < TOP - 3 || y > FLOOR + 3 || x < rimAt(y) + 4 || x > W - rimAt(y) - 4)) faults.push({ kind: 'الحدود', a, b: a });
+    if (A.q.some(([x, y]) => y > l.base && Math.abs(x - CX) < 80)) faults.push({ kind: 'الجذع', a, b: a });
+  });
+  arms.forEach(({ e, q, b }, i) => {
+    for (let c = 0; c < spots.length; c++) {
+      if (c === e.child || c === e.father || (c < trunk && e.father === trunk - 1) || !meet(b, cards[c].b)) continue;
+      if (near(q, cards[c].q, true) < e.w * 0.5 || inside(cards[c].q, q[9][0], q[9][1])) faults.push({ kind: 'غصن واسم', a: e.child, b: c });
+    }
+    for (let j = 0; j < i; j++) {
+      const o = arms[j];
+      if (o.e.father === e.father || o.e.child === e.father || o.e.father === e.child || !meet(b, o.b)) continue;
+      if (near(q, o.q, false) < (e.w + o.e.w) * 0.42) faults.push({ kind: 'غصنان', a: e.child, b: o.e.child });
+    }
+    if (q.some(([x, y]) => y > FLOOR || x < rimAt(y) || x > W - rimAt(y))) faults.push({ kind: 'الحدود', a: e.child, b: e.father });
+  });
+  return faults;
 }
 
-/** زاوية كل ورقة، ومدى الامتداد، ومقدار التباعد: توزيعات مختلفة لنفس الأسماء */
-const TRIES = [[0.29, 0.92, 1], [0.24, 1, 0.8], [0.36, 0.85, 0.9], [0.2, 0.8, 0.6], [0.3, 0.7, 0.45]] as const;
-const MORE = [...TRIES, [0.15, 1, 0.7], [0.12, 0.9, 0.5]] as const;
-
-/** يجرّب المقاسات من الأكبر إلى الأصغر، ثم ورقة A1. pause تسمح للصفحة بالاستجابة بين المحاولات. */
-export async function arrange(s: Selection, measure: Measure, pause: () => Promise<void> = async () => {}): Promise<Layout> {
-  const n = Math.max(1, s.total - s.trunk.length);
-  const biggest = Math.min(120, 0.4 * Math.sqrt(1_900_000 / n));
-  for (const paper of ['a2', 'a1'] as const) {
-    const min = MIN_FONT[paper];
-    const from = paper === 'a2' ? biggest : Math.min(biggest, 64);
-    // أولاً توزيع يحترم قواعد النمو كلها، ثم للأشكال النادرة توزيع أخف شرطاً
-    for (const strict of [true, false]) for (let rx = from; rx * 0.6 >= min; rx *= 0.93) {
-      for (const [spread, reach, air] of strict ? TRIES : MORE) {
-        const l = attempt(s, measure, min, rx, spread, reach, air, strict);
-        if (l) return { ...l, paper };
-        await pause();
-      }
+/** توازن التاج: الأسماء يميناً ويساراً، ونسبة الخانات الفارغة في كل جانب داخل محيط التاج */
+export function balance(l: Layout) {
+  const crown = l.spots.slice(l.trunk);
+  const left = crown.filter((p) => p.x < CX).length;
+  const ys = crown.map((p) => p.y), top = Math.min(...ys), bottom = Math.max(...ys);
+  const cell = 95, gaps = [0, 0], cells = [0, 0];
+  for (let y = top; y <= bottom; y += cell) {
+    const row = crown.filter((p) => Math.abs(p.y - y) < cell * 0.75);
+    if (!row.length) continue;
+    const from = Math.min(...row.map((p) => p.x)), to = Math.max(...row.map((p) => p.x));
+    for (let x = from; x <= to; x += cell) {
+      const side = x < CX ? 0 : 1;
+      cells[side]++;
+      const full = crown.some((p) => Math.hypot(p.x - x, p.y - y) < cell * 0.75) || l.limbs.some((e) => along(e.c, 8).some(([u, v]) => Math.hypot(u - x, v - y) < cell * 0.5));
+      if (!full) gaps[side]++;
     }
   }
-  throw Error(TOO_TIGHT);
+  return { left, right: crown.length - left, emptyLeft: cells[0] ? gaps[0] / cells[0] : 0, emptyRight: cells[1] ? gaps[1] / cells[1] : 0 };
 }
+
+/** أصغر خط على الورقة بالنقاط (1 نقطة = 0.353 مم) */
+export const PAPERS = { a2: [420, 594], a1: [594, 841], a0: [841, 1189] } as const;
+export type Paper = keyof typeof PAPERS;
+export const smallest = (l: Layout, paper: Paper) => (Math.min(...l.spots.map((p) => p.font)) * PAPERS[paper][0]) / W / 0.3528;
+/** أصغر مقاس يُقرأ منه أصغر اسم من مسافة قراءة لوحة معلّقة */
+export const suggest = (l: Layout): Paper => (['a2', 'a1', 'a0'] as const).find((p) => smallest(l, p) >= 13) ?? 'a0';
+

@@ -1,59 +1,38 @@
 /**
- * ملف PDF للطباعة: الرسم صورة عالية الدقة، والأسماء والعنوان نص متجه حقيقي بخط أميري المضمّن
- * (رخصة OFL)، فتبقى حادّة مهما كُبّرت، ويمكن البحث عنها داخل الملف.
+ * ملف PDF للطباعة: الرسم صورة عالية الدقة، والأسماء والعنوان نص متجه حقيقي بخط اللوحة
+ * المضمّن (رخصة OFL)، فتبقى حادّة مهما كُبّرت، ويمكن البحث عنها داخل الملف.
  */
-import { H, W, type Layout } from './layout';
-import { paint, texts } from './paint';
+import { base64, compose, drawLarge, fontBytes, measure } from './art';
+import { words } from './ink';
+import { H, PAPERS, TEXT, W, type Layout, type Paper } from './layout';
+import type { Look } from './scene';
 
-export const PAPERS = { a2: [420, 594], a1: [594, 841] } as const;
-export type Paper = keyof typeof PAPERS;
+/** نص عربي خالص يقبله الخط المضمّن. ما سواه يبقى مرسوماً في الصورة. */
+const vector = (t: string) => /^[\u0621-\u064a ]+$/.test(t);
+const phone = () => /iP(hone|ad|od)|Android/.test(navigator.userAgent);
 
-const rgb = (c: string) => c.match(/\d+/g)!.slice(0, 3).map(Number) as [number, number, number];
-
-/** يرسم بأعلى دقة يقبلها الجهاز. متصفحات الهاتف ترفض اللوحات الضخمة فتعيدها فارغة. */
-export async function paintLarge(l: Layout, scales: number[], options: Omit<Parameters<typeof paint>[2], 'scale'>) {
-  for (const scale of scales) {
-    const c = document.createElement('canvas');
-    try {
-      await paint(c, l, { ...options, scale });
-      if (c.getContext('2d')!.getImageData(Math.round(20 * scale), Math.round(900 * scale), 1, 1).data[3] === 255) return c;
-    } catch {
-      /* الذاكرة لا تكفي لهذا المقاس: نجرّب الأصغر */
-    }
-    c.width = c.height = 1;
-  }
-  throw Error('ذاكرة الجهاز لا تكفي لإعداد الملف. جرّب من جهاز آخر.');
-}
-
-export async function posterPdf(l: Layout, paper: Paper, branch: string, qr: HTMLCanvasElement | null, alive: () => boolean) {
+export async function posterPdf(l: Layout, look: Look, paper: Paper, alive: () => boolean) {
   const [w, h] = PAPERS[paper];
-  const canvas = await paintLarge(l, paper === 'a1' && !/iP(hone|ad|od)/.test(navigator.userAgent) ? [2.6, 2, 1.5] : [2, 1.5, 1], { branch, qr, names: false });
+  const canvas = await drawLarge(l, look, phone() ? [2.6, 2, 1.5, 1] : paper === 'a2' ? [3.6, 3, 2, 1.5] : [4.6, 3.6, 2.6, 2, 1.5], vector);
   if (!alive()) return null;
-  const [{ jsPDF }, font] = await Promise.all([
-    import('jspdf'),
-    fetch('/poster/amiri-bold.ttf').then((r) => {
-      if (!r.ok) throw Error('تعذّر تحميل خط الطباعة.');
-      return r.arrayBuffer();
-    }),
-  ]);
+  const [{ jsPDF }, font] = await Promise.all([import('jspdf'), fontBytes()]);
   if (!alive()) return null;
   const doc = new jsPDF({ format: [w, h], unit: 'mm', compress: true, putOnlyUsedFonts: true });
-  let bin = '';
-  const bytes = new Uint8Array(font);
-  for (let i = 0; i < bytes.length; i += 8192) bin += String.fromCharCode(...bytes.subarray(i, i + 8192));
-  doc.addFileToVFS('Amiri-Bold.ttf', btoa(bin));
-  doc.addFont('Amiri-Bold.ttf', 'Amiri', 'normal');
-  doc.setProperties({ title: 'شجرة عائلة الفردان', creator: 'alfardanfamily.com' });
+  doc.addFileToVFS('Majlis.ttf', base64(font));
+  doc.addFont('Majlis.ttf', 'Majlis', 'normal');
+  doc.setProperties({ title: look.title, creator: 'alfardanfamily.com' });
   doc.setLanguage('ar');
-  doc.addImage(canvas.toDataURL('image/jpeg', 0.93), 'JPEG', 0, 0, w, h);
+  doc.addImage(canvas.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, w, h);
   canvas.width = canvas.height = 1;
-  doc.setFont('Amiri', 'normal');
-  const kx = w / W;
-  const ky = h / H;
-  for (const t of texts(l, branch)) {
+  doc.setFont('Majlis', 'normal');
+  const kx = w / W, ky = h / H;
+  for (const t of words(compose(l, look))) {
+    if (!vector(t.text)) continue;
+    const half = (measure(t.text) * t.size) / TEXT / 2;
+    const color = t.fill[0] === '@' ? [15, 60, 45] : t.fill.match(/\d+/g)!.map(Number);
     doc.setFontSize((t.size * kx * 72) / 25.4);
-    doc.setTextColor(...rgb(t.color));
-    doc.text(t.text, t.x * kx, t.y * ky, { align: 'center' });
+    doc.setTextColor(color[0], color[1], color[2]);
+    doc.text(t.text, (t.x - Math.cos(t.angle) * half) * kx, (t.y - Math.sin(t.angle) * half) * ky, { angle: (-t.angle * 180) / Math.PI });
   }
   // نربط كل شكل مرسوم بحرفه الأصلي (ﺣ ← ح) ليجد البحث الاسم كما يُكتب.
   // المكتبة تقبل حرفاً واحداً لكل شكل، فتبقى «لا» المركّبة على رمزها القياسي وبرامج القراءة تفكّها.

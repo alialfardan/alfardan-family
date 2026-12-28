@@ -1,98 +1,57 @@
-// التوزيع: كل اسم مرة واحدة، وكل غصن من أبيه، ولا تراكب ولا تقاطع، على أشكال مختلفة وببيانات مصطنعة.
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
-import { indexTree, select, all, limit } from '../../src/poster/model.ts';
-import { arrange, checkLayout, fitName, jointOf, MIN_FONT, W } from '../../src/poster/layout.ts';
+import { layout, poster, record } from './helper.mjs';
+import { PRESET } from '../../src/poster/preset.ts';
+const { inspect, balance, smallest, suggest, rimAt, TOP, FLOOR, CX } = layout;
 
-const NAMES = 'محمد حسين علي حسن أحمد جاسم سلمان عبدالكريم خالد يوسف جعفر ناصر صالح رضا زاهر مهدي'.split(' ');
-const measure = (t, size) => [...t].length * size * 0.44;
-function tree(total, trunk, seed, wide = 5) {
-  let r = seed;
-  const rnd = () => (r = (r * 16807) % 2147483647) / 2147483647;
-  const map = new Map();
-  const add = (parentKey) => {
-    const key = 'p' + map.size;
-    map.set(key, { key, name: NAMES[map.size % NAMES.length] + (rnd() < 0.1 ? ' جواد' : ''), parentKey, gender: 'm', childrenKeys: [] });
-    if (parentKey) map.get(parentKey).childrenKeys.push(key);
-    return key;
-  };
-  const path = [add(null)];
-  while (path.length < trunk) path.push(add(path.at(-1)));
-  const pool = [];
-  const first = Math.min(total - trunk, 3 + Math.floor(rnd() * 5));
-  for (let i = 0; i < first; i++) pool.push([add(path.at(-1)), 1]);
-  while (map.size < total) {
-    const [id, d] = pool[Math.floor(rnd() * pool.length)];
-    if (d < 4 && map.get(id).childrenKeys.length < wide) pool.push([add(id), d + 1]);
-  }
-  return select(indexTree(map, 'p0', true), 'p0', { path, depth: all, custom: [] });
+function check(l, n, note) {
+  assert.deepEqual(inspect(l), [], note + ' تصادم');
+  assert.deepEqual(l.faults, []);
+  assert.equal(l.spots.length, n);
+  assert.equal(l.limbs.length, n - l.trunk);
+  l.limbs.forEach((e) => assert.equal(e.father, l.spots[e.child].father));
+  // داخل الإطار وتحت العنوان وفوق الأرض
+  for (const p of l.spots.slice(l.trunk)) assert.ok(p.y > TOP && p.y < FLOOR + 1 && Math.abs(p.x - CX) < 620, note + ' خارج الورقة');
+  // الجذع: الأقدم في الأسفل وعلى خط واحد
+  for (let i = 1; i < l.trunk; i++) assert.ok(l.spots[i].y < l.spots[i - 1].y && l.spots[i].x === CX);
+  assert.ok(smallest(l, suggest(l)) >= 12, note + ' اسم صغير ' + smallest(l, suggest(l)));
+  const b = balance(l);
+  assert.ok(Math.min(b.left, b.right) / Math.max(b.left, b.right) > 0.55 || n < 60, `${note} ميل ${b.left}/${b.right}`);
 }
-for (const [total, trunk] of [[1, 1], [4, 4], [9, 4], [26, 1], [49, 4], [50, 1], [50, 4], [50, 6]])
-  test(`توزيع سليم: ${total} اسماً وجذع ${trunk}`, async () => {
-    for (const seed of total < 5 ? [1] : [3, 11, 29]) {
-      const s = tree(total, trunk, seed);
-      assert.equal(s.total, total);
-      const l = await arrange(s, measure);
-      assert.equal(checkLayout(l, s), '');
-      assert.equal(l.medals.length, total);
-      assert.ok(l.medals.every((m) => m.size >= MIN_FONT[l.paper]), 'خط واضح');
-      assert.ok(l.medals.every((m) => m.lines.join(' ') === m.person.name), 'الاسم كامل');
-      for (const m of l.medals) for (const t of m.lines) assert.ok(measure(t, m.size) <= m.w * 1.6, 'لا قص');
+// PART=0..3 يقسم الأحجام على أربع عمليات متوازية
+const part = process.env.PART === undefined ? null : Number(process.env.PART);
+const cases = [[50, 1], [75, 3], [100, 2], [119, 1], [150, 4], [200, 1], [250, 5], [300, 1], [300, 3], [150, 10]];
+cases.forEach(([n, k], i) => {
+  if (part !== null && i % 4 !== part) return;
+  test(`${n} اسماً، ${k} على الجذع: لا تصادم`, () => check(poster(record(n, k, i + 2), k).sheet, n, `${n}/${k}`));
+});
+if (part === null || part === 0)
+  test('من اليمين ومن اليسار: الأبناء بترتيب السجل', () => {
+    for (const order of ['rtl', 'ltr']) {
+      const { sheet: l, job } = poster(record(90, 1, 6), 1, order);
+      check(l, 90, order);
+      const sons = job.nodes.map((_, i) => i).filter((i) => i && job.nodes[i].father === 0);
+      const turn = (i) => { const a = Math.atan2(l.spots[i].y - l.spots[0].y, l.spots[i].x - l.spots[0].x) - Math.PI / 2; return a < 0 ? a + 2 * Math.PI : a; };
+      const angles = sons.map(turn);
+      const sorted = [...angles].sort((a, b) => (order === 'rtl' ? b - a : a - b));
+      assert.deepEqual(angles, sorted, order);
     }
   });
-test('الفحص يكشف التلاعب بالنسب والمسارات', async () => {
-  const s = tree(30, 3, 5);
-  const fresh = () => arrange(s, measure);
-  let l = await fresh();
-  l.limbs[4] = { ...l.limbs[4], from: l.limbs[9].to };
-  assert.equal(checkLayout(l, s), 'روابط');
-  l = await fresh();
-  l.medals[8] = { ...l.medals[8], person: l.medals[9].person };
-  assert.equal(checkLayout(l, s), 'أسماء');
-  l = await fresh();
-  l.medals.pop();
-  assert.equal(checkLayout(l, s), 'عدد الأسماء');
-  l = await fresh();
-  Object.assign(l.medals.at(-1), { x: l.medals.at(-2).x, y: l.medals.at(-2).y });
-  assert.notEqual(checkLayout(l, s), '');
-  l = await fresh();
-  l.medals.at(-1).x = W;
-  assert.notEqual(checkLayout(l, s), '');
-});
-test('الأسماء المركبة تُقسم على سطرين ولا تُقص', () => {
-  const f = fitName('محمد عبدالكريم جواد', 78, measure, 24);
-  assert.equal(f.lines.join(' '), 'محمد عبدالكريم جواد');
-  assert.ok(f.lines.length >= 2 && f.size >= 24);
-  assert.equal(fitName('اسم'.repeat(30), 60, measure, 30), null);
-});
-test('حد الخمسين ثابت', () => assert.equal(limit, 50));
-test('نمو طبيعي: لا يرتد غصن إلى الخلف، وكل عُقدة من غصن أبيها', async () => {
-  for (const seed of [3, 11, 29]) {
-    const s = tree(46, 4, seed);
-    const l = await arrange(s, measure);
-    const into = new Map(l.limbs.map((e) => [e.to, e]));
-    const dir = (e) => Math.atan2(e.pts.at(-1).y - e.pts[0].y, e.pts.at(-1).x - e.pts[0].x);
-    for (const e of l.limbs) {
-      const father = into.get(e.from);
-      if (!father || !into.get(father.from)) continue;
-      const v = dir(e) - dir(father);
-      assert.ok(Math.abs(Math.atan2(Math.sin(v), Math.cos(v))) < 1.9, 'ارتداد');
-    }
-  }
-});
-test('الأب كثير الأبناء: كلهم منسوبون إليه وحده عبر عُقده', async () => {
-  const map = new Map([['a', { key: 'a', name: 'فردان', parentKey: null, gender: 'm', childrenKeys: ['b'] }], ['b', { key: 'b', name: 'علي', parentKey: 'a', gender: 'm', childrenKeys: [] }]]);
-  for (let i = 0; i < 12; i++) {
-    map.get('b').childrenKeys.push('c' + i);
-    map.set('c' + i, { key: 'c' + i, name: NAMES[i], parentKey: 'b', gender: 'm', childrenKeys: [] });
-  }
-  const s = select(indexTree(map, 'a', true), 'a', { path: ['a'], depth: all, custom: [] });
-  const l = await arrange(s, measure);
-  assert.equal(checkLayout(l, s), '');
-  assert.equal(l.medals.length, 14);
-  assert.ok(l.limbs.some((e) => jointOf(e.to) !== e.to), 'عُقد');
-  for (const e of l.limbs.filter((e) => e.to.startsWith('c'))) assert.equal(jointOf(e.from), 'b');
-  const k = l.limbs.findIndex((e) => jointOf(e.from) !== e.from);
-  const from = l.limbs[k].from.replace(/[^~]+$/, 'c3');
-  assert.equal(checkLayout({ ...l, limbs: l.limbs.map((e, i) => (i === k ? { ...e, from } : e)) }, s), 'روابط');
-});
+if (part === null || part === 1)
+  test('بنية اللوحة المعتمدة (١١٩) تأخذ مواضعها نفسها، وأي بنية أخرى تُرتَّب من جديد', () => {
+    const nodes = PRESET.map(([, , f]) => ({ father: f - 1, w: 40 }));
+    const l = layout.arrange({ nodes, trunk: 1, order: 'balance' });
+    assert.equal(l.exact, true);
+    check(l, 119, 'المعتمدة');
+    const drift = PRESET.map(([x, y], i) => Math.hypot(l.spots[i].x - x, l.spots[i].y - y)).slice(1);
+    assert.ok(drift.reduce((a, b) => a + b) / drift.length < 25, 'ابتعدت عن المرجع');
+    assert.equal(layout.arrange({ nodes: nodes.slice(0, 118), trunk: 1, order: 'balance' }).exact, false);
+  });
+if (part === null || part === 2)
+  test('الفحص المستقل يكشف التصادم', () => {
+    const { sheet: l } = poster(record(60, 1, 4), 1);
+    const spots = l.spots.map((p) => ({ ...p }));
+    spots[20].x = spots[30].x;
+    spots[20].y = spots[30].y;
+    assert.ok(inspect({ ...l, spots }).length);
+  });

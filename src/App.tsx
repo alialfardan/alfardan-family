@@ -3188,7 +3188,6 @@ export default function App() {
           <div className={`${PAGE_CLASS} w-full h-full overflow-y-auto`}>
             <React.Suspense fallback={<p className="p-6">جارٍ تجهيز اللوحة…</p>}>
               <Poster registry={registry} root={mainFardanKey} allowed={isFamilyMember || isAuthorized}
-                women={showFemales && !isPrivacyRestricted}
                 unlock={() => { posterWantedRef.current = true; handleTabChange('home'); setFamilyGateRequest(n=>n+1); }}
                 back={() => handleTabChange('tree')} />
             </React.Suspense>
