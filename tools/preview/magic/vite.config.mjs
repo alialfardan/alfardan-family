@@ -4,6 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 const { default: base } = await import(process.env.ADMIN_UI ? '../vite.admin-ui.mjs' : '../vite.preview.mjs');
 const D = path.dirname(fileURLToPath(import.meta.url));
+import { relay } from './relay-edits.mjs';
 // مواضع الحركات الست: تُستبدل وقت بناء المعاينة فقط، ولا يتغير أي ملف في src
 const EDITS = {
   'AboutAndAnalyticsView.tsx': [[/(<span className="block text-2xl font-bold font-\['Alexandria'\] text-slate-900">\s*)\{(registry\.stats\.\w+)\}/g, '$1<RollNumber n={$2} />']],
@@ -22,6 +23,7 @@ base.plugins.unshift({
   transform(code, id) {
     const file = id.split('?')[0];
     if (file.endsWith('src/main.tsx')) return code.replace("import './safe-area.css';", `import './safe-area.css';\nimport '${D}/look.css';\nimport '${D}/effects.ts';`);
+    if (file.endsWith('src/components/TreeCanvas.tsx')) return relay(code);
     if (!process.env.BITS) return;
     if (file.endsWith('src/index.css')) return code.replace(/(@import ["']tailwindcss["'];)/, `$1\n@source "${process.env.BITS}";\n@source "${D}";`);
     const edit = EDITS[path.basename(file)];
