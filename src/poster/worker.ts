@@ -2,5 +2,5 @@
 import { arrange, type Job } from './layout';
 
 self.onmessage = (e: MessageEvent<{ job: Job; seed: number }>) => {
-  self.postMessage({ layout: arrange(e.data.job, (tries) => self.postMessage({ tries }), 16000, e.data.seed) });
+  self.postMessage({ layout: arrange(e.data.job, (tries) => self.postMessage({ tries }), 24000, e.data.seed) });
 };
