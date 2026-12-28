@@ -1,3 +1,4 @@
+import { HeritageButton as PosterButton } from '../design-system';
 import React, { useEffect, useRef, useState, useMemo, useCallback } from 'react';
 import { displayTitle } from '../utils/personTitle';
 import './tree-canvas-bg.css';
@@ -13,7 +14,7 @@ import {
   getChildrenOfSpouse,
   resolveMainFardanKey
 } from '../data/treeManager';
-import { ZoomIn, ZoomOut, RotateCcw, Target, Maximize2, Minimize2, Plus, Search, X, Users, Eye, EyeOff, Network } from '../icons';
+import { ZoomIn, ZoomOut, RotateCcw, Target, Maximize2, Minimize2, Plus, Search, X, Users, Eye, EyeOff, Network, TreeIcon } from '../icons';
 import { MemberAvatar, sanitizeAvatarUrl, markAvatarUrlFailed, getSilhouetteDataUri } from './MemberAvatar';
 
 interface TreeCanvasProps {
@@ -33,6 +34,7 @@ interface TreeCanvasProps {
   showFemales?: boolean;
   onToggleFemales?: () => void;
   isAuthorized?: boolean;
+  onPoster?: () => void;
   onOpenSearchResults?: (query: string) => void;
   isPrivacyRestricted?: boolean;
 }
@@ -142,6 +144,7 @@ export const TreeCanvas: React.FC<TreeCanvasProps> = ({
   onResetTree,
   isFamilyMember,
   isAuthorized = false,
+  onPoster,
   onOpenSearchResults,
   isPrivacyRestricted = false,
   showFemales = true,
@@ -1153,19 +1156,13 @@ export const TreeCanvas: React.FC<TreeCanvasProps> = ({
               </span>
             </button>
 
-            {/* إعادة الضبط */}
-            {onResetTree && (
-              <button
-                type="button"
-                onClick={onResetTree}
-                title="إعادة ضبط الشجرة والتركيز على الجد فردان"
-                aria-label="إعادة ضبط الشجرة"
-                className="group min-h-[44px] min-w-[44px] flex items-center justify-center flex-shrink-0 cursor-pointer rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-500"
-              >
-                <span className="w-[34px] h-[34px] rounded-full border bg-amber-50 border-amber-300 shadow-sm flex items-center justify-center motion-safe:transition-transform group-active:scale-90">
-                  <RotateCcw className="w-4 h-4 text-amber-600 motion-safe:transition-transform motion-safe:duration-500 group-hover:-rotate-180" />
-                </span>
-              </button>
+            {/* لوحة الشجرة للطباعة */}
+            {onPoster && (
+              <PosterButton variant="gold" size="sm" className="flex-shrink-0 !px-2.5 !gap-1.5 !text-[11px] md:!text-xs whitespace-nowrap" onClick={onPoster} title="صمّم لوحة شجرة عائلتك" aria-label="صمّم لوحة شجرة عائلتك">
+                <TreeIcon className="w-4 h-4 flex-shrink-0" />
+                <span className="lg:hidden">صمّم لوحتك</span>
+                <span className="hidden lg:inline">صمّم لوحة شجرة عائلتك</span>
+              </PosterButton>
             )}
 
             {/* أفقي ↔ عمودي (مفتاح منزلق مثل الشمس والقمر) */}
@@ -1228,7 +1225,7 @@ export const TreeCanvas: React.FC<TreeCanvasProps> = ({
           {/* Quick Search Bar */}
           <div
             ref={quickSearchRef}
-            className="w-full md:w-80 lg:w-88 bg-transparent pointer-events-auto relative"
+            className="w-full md:w-auto md:flex-1 md:min-w-0 md:max-w-80 lg:max-w-88 bg-transparent pointer-events-auto relative"
           >
             <div className="relative bg-white/95 backdrop-blur-md rounded-2xl shadow-xl border border-slate-200/90 p-1 transition-all">
               <div className="relative flex items-center">
@@ -1265,6 +1262,20 @@ export const TreeCanvas: React.FC<TreeCanvasProps> = ({
               </div>
             </div>
 
+            {/* إعادة الضبط: تحت طرف البحث، وتختفي أثناء عرض نتائجه */}
+            {onResetTree && !isQuickSearchOpen && (
+              <button
+                type="button"
+                onClick={onResetTree}
+                title="إعادة ضبط الشجرة والتركيز على الجد فردان"
+                aria-label="إعادة ضبط الشجرة"
+                className="absolute top-full left-0 mt-1 group min-h-[44px] min-w-[44px] flex items-center justify-center flex-shrink-0 cursor-pointer rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-500"
+              >
+                <span className="w-[34px] h-[34px] rounded-full border bg-amber-50 border-amber-300 shadow-sm flex items-center justify-center motion-safe:transition-transform group-active:scale-90">
+                  <RotateCcw className="w-4 h-4 text-amber-600 motion-safe:transition-transform motion-safe:duration-500 group-hover:-rotate-180" />
+                </span>
+              </button>
+            )}
             {/* Quick Search Autocomplete Dropdown */}
             {isQuickSearchOpen && quickSearchQuery.trim().length > 0 && (
               <div className="absolute top-full right-0 left-0 mt-2 bg-white rounded-2xl shadow-2xl border border-slate-200 max-h-80 overflow-y-auto z-40 p-1.5 animate-in fade-in">
