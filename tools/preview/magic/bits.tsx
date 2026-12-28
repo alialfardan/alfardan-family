@@ -6,7 +6,7 @@ import FocusLens from '@bits/FocusLens';
 import GlareHover from '@bits/GlareHover';
 import HoldButton from '@bits/HoldButton';
 import StackCards from '@bits/Stack';
-import { Bell, ZoomIn } from 'lucide-react';
+import { Bell, Images, LayoutGrid, ZoomIn } from 'lucide-react';
 
 export const RollNumber = ({ n }) => <bdi dir="ltr"><CountUp key={n} to={n} mode="roll" duration={1.4} /></bdi>;
 
@@ -29,10 +29,18 @@ export const DocLens = ({ src, alt }) => {
   </div>;
 };
 
+// المعرض أولاً للوصول المباشر إلى أي صورة، والتقليب اختيار ثانٍ
 export const MemoryStack = ({ photos }) => {
-  const cards = useMemo(() => photos.slice(0, 6).map((p) => <figure key={p.id} className="mu-shot"><img src={p.url} alt={p.title} draggable={false} /><figcaption dir="rtl">{p.title}</figcaption></figure>), [photos]);
+  const [pile, setPile] = useState(false);
+  const cards = useMemo(() => photos.slice(0, 12).map((p) => <figure key={p.id} className="mu-shot"><img src={p.url} alt={p.title} draggable={false} /><figcaption dir="rtl">{p.title}</figcaption></figure>), [photos]);
   if (cards.length < 3) return null;
-  return <section className="mu-pile" aria-label="قلّب الذكريات"><h2>قلّب الذكريات</h2><p>اسحب الصورة العليا أو اضغطها لترى التالية</p><div dir="ltr"><StackCards cards={cards} layout="pile" radius={18} frame={8} frameColor="#FFFDF7" sendToBackOnClick /></div></section>;
+  return <div className="mu-views" data-pile={pile || undefined}>
+    <div className="mu-switch" role="group" aria-label="طريقة العرض">
+      <button type="button" aria-pressed={!pile} onClick={() => setPile(false)}><LayoutGrid size={20} />معرض</button>
+      <button type="button" aria-pressed={pile} onClick={() => setPile(true)}><Images size={20} />تقليب</button>
+    </div>
+    {pile && <section className="mu-pile" aria-label="تقليب الذكريات"><p>أحدث {cards.length} صور. اسحب الصورة العليا أو اضغطها لترى التالية</p><div dir="ltr"><StackCards cards={cards} layout="pile" radius={18} frame={8} frameColor="#FFFDF7" sendToBackOnClick /></div></section>}
+  </div>;
 };
 
 // صور مرسومة للتجربة، بلا أشخاص حقيقيين
@@ -43,4 +51,6 @@ export const DEMO_MEMORIES = [
   ['نخيل المزرعة', scene('#CFE3DA', '#5F8A55', palm)],
   ['رحلة إلى البحر', scene('#BFDDE6', '#D9BE8B', '<rect y="190" width="400" height="120" fill="#2F7C8A"/><path d="M120 200h130l-24 36h-86z" fill="#5a3a1c"/><path d="M185 194V90l66 92z" fill="#FFF7E3"/>')],
   ['غروب شتاء البحرين', scene('#E9A36B', '#5B3A2E', '<circle cx="200" cy="225" r="62" fill="#FBE3A8"/>')],
+  ['بيت العائلة القديم', scene('#DCE8E4', '#A8794A', '<path d="M90 170L200 95l110 75v125H90z" fill="#F3E6C8"/><rect x="175" y="210" width="50" height="80" fill="#144532"/><path d="M80 172L200 90l120 82" fill="none" stroke="#8B5A2B" stroke-width="12"/>')],
+  ['ليلة العيد', scene('#143A2B', '#0B2418', '<path d="M235 75a75 75 0 1 0 50 125 62 62 0 0 1-50-125z" fill="#E6CC8C"/>')],
 ].map(([title, url], i) => ({ id: `demo-${i}`, title, url, category: 'events', era: 'صورة تجريبية', createdAt: 100 - i }));
