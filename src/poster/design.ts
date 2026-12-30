@@ -19,7 +19,7 @@ export function admit(index: Index, d: Design): Refusal | null {
   return { need, over: need - d.seats, seats: need <= MAX_SEATS ? need : null, depth, wanted: d };
 }
 
-/** الجذع ثابت: من صاحب التفرّع نزولاً إلى فردان في أسفله (قرار المالك) */
+/** أسفل الجذع ثابت: فردان، لقب العائلة. ما فوقه يختاره المستخدم (قرار المالك) */
 export const trunkTo = (tip: Man) => lineage(tip).slice(0, MAX_TRUNK);
 
 /** ينقل صاحب التفرّع ويُبقي كل اختيار سابق ما زال متصلاً به */
@@ -32,7 +32,16 @@ export function retarget(index: Index, d: Design, tip: Man): Design {
     walk(s);
   });
   walk(tip);
-  return { ...d, tip: tip.id, base: trunkTo(tip).at(-1)!.id, chosen };
+  const spine = trunkTo(tip);
+  return { ...d, tip: tip.id, base: spine.at(-1)!.id, chosen, hidden: new Set(spine.slice(1).map((m) => m.id).filter((id) => d.hidden?.has(id))) };
+}
+
+/** يُظهر لوحة اسم في الجذع أو يخفيها. لا تجمع لوحة واحدة أكثر من ثلاثة أسماء، لتبقى مقروءة */
+export function toggle(index: Index, d: Design, m: Man): Design | null {
+  const hidden = new Set(d.hidden);
+  if (!hidden.delete(m.id)) hidden.add(m.id);
+  const next = { ...d, hidden }, trunk = trunkOf(index, next);
+  return trunk.some((x, i) => i && lineage(x).indexOf(trunk[i - 1]) > 3) ? null : next;
 }
 
 /** بداية مناسبة: أكبر فرع من آباء الشخص تتسع له لوحة واضحة بكل ذريته */

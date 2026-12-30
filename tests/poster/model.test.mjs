@@ -113,6 +113,23 @@ test('لكل رجل بداية صالحة ضمن السعة', () => {
     assert.deepEqual(auditLineage(people, buildTree(index, d).nodes, 1), []);
   }
 });
+test('إخفاء اسم من الجذع يضمّه إلى ابنه، وفردان وصاحب التفرّع ثابتان', () => {
+  const people = record(60, 5, 3), index = indexMen(people, 'm0'), chosen = all(index, 'm4');
+  const name = (i) => index.get('m' + i).name;
+  const make = (...ids) => ({ me: 'm4', base: 'm0', tip: 'm4', chosen, hidden: new Set(ids), seats: 100, title: '', order: 'balance' });
+  const t = buildTree(index, make('m1', 'm2'));
+  assert.equal(t.trunk, 3);
+  assert.deepEqual(t.nodes.slice(0, 3).map((n) => n.name), [name(0), `${name(3)} بن ${name(2)} بن ${name(1)}`, name(4)]);
+  assert.deepEqual(auditLineage(people, t.nodes, t.trunk), []);
+  assert.ok(auditLineage(people, t.nodes.map((n, i) => (i === 1 ? { ...n, name: name(3) } : n)), t.trunk).length, 'حذف اسم دون ذكره خطأ');
+  assert.equal(countOf(index, make('m1', 'm2')), countOf(index, make()) - 2);
+  assert.equal(buildTree(index, make('m0', 'm4')).trunk, 5, 'الطرفان لا يُخفيان');
+  assert.equal(design.toggle(index, make('m1', 'm2'), index.get('m3')), null, 'لوحة بأربعة أسماء');
+  assert.deepEqual([...design.toggle(index, make('m1', 'm2'), index.get('m1')).hidden], ['m2']);
+  const back = decodeChoice(index, encodeChoice(index, make('m1', 'm3'), 100));
+  assert.deepEqual([[...back.hidden].sort(), back.base, back.chosen.size], [['m1', 'm3'], 'm0', chosen.size]);
+  assert.deepEqual([...design.retarget(index, make('m1', 'm3'), index.get('m3')).hidden], ['m1'], 'صاحب التفرّع الجديد يظهر');
+});
 test('الرابط يعيد الاختيار نفسه بلا أسماء، ويرفض التالف، وينتبه لتغيّر السجل', () => {
   const people = record(300, 3, 4), index = indexMen(people, 'm0');
   const c = { base: 'm0', tip: 'm2', chosen: without(all(index, 'm2'), index.get('m2').sons[0]) };
