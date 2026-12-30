@@ -2,7 +2,7 @@
 .fd-layout { display:grid; grid-template-columns:minmax(0,1fr); gap:.65rem; }
 .fd-find { position:relative; z-index:30; width:100%; max-width:36rem; margin-inline:auto; }
 .fd-stage { position:relative; isolation:isolate; overflow:hidden; border:1px solid var(--hds-gold); border-radius:var(--hds-radius-card, 20px); height:clamp(340px,56dvh,680px); background:var(--hds-emerald-to); }
-.fd-stage > canvas { width:100%; height:100%; touch-action:none; cursor:grab; }
+.fd-stage > canvas { width:100%; height:100%; cursor:grab; }
 .fd-stage > canvas:active { cursor:grabbing; }
 .fd-stage [hidden] { display:none!important; }
 .fd-stage .fd-tag { position:absolute; left:-200px; top:0; translate:-50% -50%; max-width:102px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; padding-inline:.55rem; }
@@ -22,7 +22,9 @@
 .inspect{display:flex;justify-content:center;flex-wrap:wrap;gap:4px;margin:8px 0}
 .inspect button{min-height:42px;padding:6px 12px;font-size:14px}
 .fd-stage{height:clamp(380px,56dvh,680px)}
-.fd-stage canvas{touch-action:none}
+/* داخل الصفحة: السحب للأعلى والأسفل يمرّر الصفحة، ويميناً ويساراً يدير الشجرة. ملء الشاشة لا صفحة تحته */
+.fd-stage canvas{touch-action:pan-y}
+.fd-stage.movie canvas{touch-action:none}
 .fd-tools button{font-size:14px;padding:8px 12px}
 
 @media(max-width:500px){.inspect button{padding:5px 10px;font-size:13px}}
