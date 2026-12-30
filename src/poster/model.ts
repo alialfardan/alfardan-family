@@ -127,15 +127,22 @@ export function searchMen(index: ReadonlyMap<string, Man>, query: string): Man[]
 }
 
 /** اختيار اللوحة: سلسلة الجذع من الأعلى قدراً إلى صاحب التفرّع، ومن اختير من ذريته. */
-export type Choice = { base: string; tip: string; chosen: ReadonlySet<string> };
+export type Choice = { base: string; tip: string; chosen: ReadonlySet<string>; /** من أُخفيت لوحته من الجذع: يُذكر مع اسم ابنه «حسين بن محمد»، فلا ينقطع النسب */ hidden?: ReadonlySet<string> };
 
-/** أسماء الجذع من أسفل إلى أعلى، متصلة بلا حذف من وسطها */
-export function trunkOf(index: ReadonlyMap<string, Man>, c: Pick<Choice, 'base' | 'tip'>): Man[] {
+/** سلسلة الجذع كاملة من أسفل إلى أعلى */
+export function spineOf(index: ReadonlyMap<string, Man>, c: Pick<Choice, 'base' | 'tip'>): Man[] {
   const up = lineage(index.get(c.tip) ?? null);
   const at = up.findIndex((m) => m.id === c.base);
   if (at < 0) throw Error('تغيّر تسلسل النسب');
   return up.slice(0, at + 1).reverse();
 }
+/** لوحات الجذع: الأصل وصاحب التفرّع ثابتان، وما بينهما بحسب الاختيار */
+export const trunkOf = (index: ReadonlyMap<string, Man>, c: Omit<Choice, 'chosen'>) => spineOf(index, c).filter((m, i, all) => i === 0 || i === all.length - 1 || !c.hidden?.has(m.id));
+/** اسم لوحة الجذع: يُكمَل بمن أُخفي بينها وبين التي تحتها */
+export const plateName = (m: Man, below?: Man) => {
+  const up = lineage(m);
+  return up.slice(0, below ? up.indexOf(below) : 1).map((x) => x.name).join(' بن ');
+};
 export const countOf = (index: ReadonlyMap<string, Man>, c: Choice) => trunkOf(index, c).length + c.chosen.size;
 
 /** إضافة أشخاص مع آبائهم حتى صاحب التفرّع، فلا يُربط حفيد بجدّه مباشرة. */
@@ -160,11 +167,9 @@ export type Tree = { nodes: Leafy[]; trunk: number };
 export function buildTree(index: ReadonlyMap<string, Man>, c: Choice): Tree {
   const trunk = trunkOf(index, c);
   const nodes: Leafy[] = [];
-  const put = (m: Man, father: number) => nodes.push({ id: m.id, name: m.name, dead: m.dead, father }) - 1;
-  trunk.forEach((m, i) => {
-    if (m.bad && i < trunk.length - 1) throw Error(MISMATCH);
-    put(m, i - 1);
-  });
+  const put = (m: Man, father: number, name = m.name) => nodes.push({ id: m.id, name, dead: m.dead, father }) - 1;
+  if (spineOf(index, c).slice(0, -1).some((m) => m.bad)) throw Error(MISMATCH);
+  trunk.forEach((m, i) => put(m, i - 1, plateName(m, trunk[i - 1])));
   const grow = (m: Man, at: number) => {
     const sons = m.sons.filter((s) => c.chosen.has(s.id));
     if (m.bad && sons.length) throw Error(MISMATCH);
@@ -187,11 +192,18 @@ export function auditLineage(people: ReadonlyMap<string, Person>, nodes: Leafy[]
     seen.add(n.id);
     if (!p || p.deleted) return faults.push('اسم غير موجود في السجل');
     if (p.gender !== 'm' || p.isSibtLineage) faults.push('اسم خارج خط الأب');
-    if (p.name.trim().replace(/\s+/g, ' ') !== n.name) faults.push('اسم مختلف عن السجل');
+    // لوحة الجذع قد تجمع أكثر من أب: نتتبّع السجل الخام من ابن إلى أبيه حتى اللوحة التي تحتها
+    let top = p;
+    const said = [p.name];
+    for (let up = people.get(top.parentKey ?? ''); i && i < trunk && up && up.key !== nodes[n.father]?.id && up.childrenKeys.includes(top.key) && said.length < MAX_TRUNK; up = people.get(top.parentKey ?? '')) {
+      top = up;
+      said.push(up.name);
+    }
+    if (said.map((x) => x.trim().replace(/\s+/g, ' ')).join(' بن ') !== n.name) faults.push('اسم مختلف عن السجل');
     if (!!p.isDeceased !== n.dead) faults.push('حالة وفاة مختلفة عن السجل');
     if (i === 0) return;
     const father = nodes[n.father];
-    if (!father || n.father >= i || p.parentKey !== father.id || !people.get(father.id)?.childrenKeys.includes(n.id)) faults.push('رابط أب غير مطابق');
+    if (!father || n.father >= i || top.parentKey !== father.id || !people.get(father.id)?.childrenKeys.includes(top.key)) faults.push('رابط أب غير مطابق');
     if (i < trunk && n.father !== i - 1) faults.push('جذع غير متصل');
   });
   return faults;
@@ -225,9 +237,11 @@ export function encodeChoice(index: ReadonlyMap<string, Man>, c: Choice, seats: 
     if (on) walk(s);
   });
   walk(tip);
+  // من أُخفي من الجذع: بتّ لكل موضع بين طرفيه
+  const mask = spineOf(index, c).slice(1, -1).reduce((n, m, i) => n | (c.hidden?.has(m.id) ? 1 << i : 0), 0);
   let packed = '';
   for (let i = 0; i < bits.length; i += 6) packed += B64[bits.slice(i, i + 6).reduce((n, b, j) => n | (b << j), 0)];
-  return btoa(unescape(encodeURIComponent(JSON.stringify([2, c.base, c.tip, seats, digest(all), packed])))).replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '');
+  return btoa(unescape(encodeURIComponent(JSON.stringify([2, c.base, c.tip, seats, digest(all), packed, ...(mask ? [mask] : [])])))).replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '');
 }
 const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
 /** يعيد الاختيار نفسه، أو الأصل والتفرّع وحدهما (`stale`) إن تغيّر السجل بعد إعداد الرابط. */
@@ -240,13 +254,15 @@ export function decodeChoice(index: ReadonlyMap<string, Man>, code: string): Cho
   } catch {
     throw bad();
   }
-  if (!Array.isArray(raw) || raw.length !== 6 || raw[0] !== 2) throw bad();
-  const [, base, tip, seats, mark, packed] = raw as unknown[];
-  if (typeof base !== 'string' || typeof tip !== 'string' || typeof packed !== 'string' || packed.length > 400 || typeof seats !== 'number' || !Number.isInteger(seats) || seats < MIN_SEATS || seats > MAX_SEATS) throw bad();
+  if (!Array.isArray(raw) || (raw.length !== 6 && raw.length !== 7) || raw[0] !== 2) throw bad();
+  const [, base, tip, seats, mark, packed, mask = 0] = raw as unknown[];
+  if (typeof base !== 'string' || typeof tip !== 'string' || typeof packed !== 'string' || packed.length > 400 || typeof seats !== 'number' || !Number.isInteger(seats) || seats < MIN_SEATS || seats > MAX_SEATS || typeof mask !== 'number' || !Number.isInteger(mask) || mask < 0 || mask >= 1 << MAX_TRUNK) throw bad();
   const man = index.get(tip);
-  if (!man || trunkOf(index, { base, tip }).length > MAX_TRUNK) throw bad();
+  const spine = man ? spineOf(index, { base, tip }) : [];
+  if (!man || spine.length > MAX_TRUNK) throw bad();
+  const hidden = new Set(spine.slice(1, -1).filter((_, i) => (mask >> i) & 1).map((m) => m.id));
   const chosen = new Set<string>();
-  if (digest(descendants(man)) !== mark) return { base, tip, chosen, seats, stale: true };
+  if (digest(descendants(man)) !== mark) return { base, tip, chosen, hidden, seats, stale: true };
   let at = 0;
   const walk = (m: Man) => m.sons.forEach((s) => {
     const on = (B64.indexOf(packed[Math.floor(at / 6)] ?? 'A') >> at % 6) & 1;
@@ -257,7 +273,7 @@ export function decodeChoice(index: ReadonlyMap<string, Man>, code: string): Cho
     }
   });
   walk(man);
-  const c = { base, tip, chosen, seats, stale: false };
+  const c = { base, tip, chosen, hidden, seats, stale: false };
   if (countOf(index, c) > seats) throw bad();
   // رابط قديم بجذع أقصر: يُكمَل إلى فردان، إلا إن ضاقت أكبر لوحة عن ذلك
   const whole = { ...c, base: lineage(man).slice(0, MAX_TRUNK).at(-1)!.id }, need = countOf(index, whole);

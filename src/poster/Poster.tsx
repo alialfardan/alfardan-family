@@ -4,8 +4,8 @@ import type { FamilyTreeProcessed } from '../types/family';
 import { BackButton, HeritageAlert, HeritageButton as Button, HeritageCard, HeritageField, HeritageInput, HeritageSearch, HeritageSelect, HeritageTabs, PageHeader } from '../design-system';
 import { ChevronDown, ChevronUp, Copy, Download, FileDown, Image as ImageIcon, Printer, RotateCcw, Undo2 } from '../icons';
 import { useBackLayers } from '../fardan3d/useBackLayers';
-import { buildTree, chosenIn, decodeChoice, descendants, encodeChoice, EVERY, fullName, ideas, indexMen, lineage, linkCode, MAX_SEATS, MIN_SEATS, MISMATCH, rootsOf, searchMen, trunkOf, without, withPath, type Man, type Tree } from './model';
-import { admit, begin, cleanTitle, count, deepest, depthName, retarget, SCOPES, titleOf, type Design, type Index, type Refusal } from './design';
+import { buildTree, chosenIn, decodeChoice, descendants, encodeChoice, EVERY, fullName, ideas, indexMen, lineage, linkCode, MAX_SEATS, MIN_SEATS, MISMATCH, rootsOf, searchMen, spineOf, without, withPath, type Man, type Tree } from './model';
+import { admit, begin, cleanTitle, count, deepest, depthName, retarget, SCOPES, titleOf, toggle, type Design, type Index, type Refusal } from './design';
 import { PAPERS, smallest, suggest, type Order, type Paper } from './layout';
 import { drawLarge, svgFile } from './art';
 import type { Look } from './scene';
@@ -84,8 +84,8 @@ function fromLink(index: Index): { design: Design | null; error: string } {
   const code = linkCode(location.hash);
   if (!code) return { design: null, error: '' };
   try {
-    const { stale, seats, base, tip, chosen } = decodeChoice(index, code);
-    const design: Design = { me: tip, base, tip, chosen, seats, title: '', order: 'balance' };
+    const { stale, seats, base, tip, chosen, hidden } = decodeChoice(index, code);
+    const design: Design = { me: tip, base, tip, chosen, hidden, seats, title: '', order: 'balance' };
     if (!stale) return { design, error: '' };
     return { design, error: 'تغيّر سجل هذا الفرع بعد إعداد الرابط. فتحنا الفرع نفسه، فاختر الأسماء من جديد.' };
   } catch (e) {
@@ -171,7 +171,7 @@ function Designer({ index, root, roots, photoOf }: { index: Index; root: string;
       const text = arabic(e, '');
       return { tree: null, problem: text === MISMATCH ? text : 'تغيّر السجل منذ إعداد هذه اللوحة. ابدأ الاختيار من جديد.' };
     }
-  }, [index, design?.base, design?.tip, design?.chosen]);
+  }, [index, design?.base, design?.tip, design?.chosen, design?.hidden]);
   const held = useRef<{ key: string; tree: Tree | null }>({ key: '', tree: null });
   const key = raw ? JSON.stringify(raw) : '';
   if (held.current.key !== key) held.current = { key, tree: raw };
@@ -349,7 +349,6 @@ function Family({ index, root, design, pick, change, notice, next }: { index: In
   const me = design ? index.get(design.me) : undefined;
   const tip = design ? index.get(design.tip) : undefined;
   const choose = (m: Man) => { pick(m); setQuery(''); setMore(8); };
-  const forks = me && tip ? (lineage(me).includes(tip) ? lineage(me) : [tip, ...lineage(me)]).filter((m) => m.sons.length || m === tip) : [];
   return (
     <>
       <div className="space-y-3">
@@ -386,7 +385,7 @@ function Family({ index, root, design, pick, change, notice, next }: { index: In
             {ideas(me).map((o) => {
               const on = o.tip === tip;
               return (
-                <Button key={o.tip.id} block variant={on ? 'primary' : 'secondary'} aria-pressed={on} onClick={() => change({ ...design, tip: o.tip.id, base: o.base.id, seats: Math.max(design.seats, o.seats), chosen: new Set(descendants(o.tip).map((m) => m.id)) })}>
+                <Button key={o.tip.id} block variant={on ? 'primary' : 'secondary'} aria-pressed={on} onClick={() => change({ ...design, tip: o.tip.id, base: o.base.id, hidden: undefined, seats: Math.max(design.seats, o.seats), chosen: new Set(descendants(o.tip).map((m) => m.id)) })}>
                   <span className="flex-1 min-w-0 text-right">
                     <span className="block font-bold">{fullName(o.tip, 3)}</span>
                     <span className="block text-sm font-normal opacity-80">كل ذريته في لوحة من {names(o.tip.total + lineage(o.tip).findIndex((m) => m === o.base))}</span>
@@ -396,11 +395,7 @@ function Family({ index, root, design, pick, change, notice, next }: { index: In
             })}
           </div>
           <div className="grid sm:grid-cols-2 gap-4">
-            <HeritageField label="تتفرّع الأغصان من" htmlFor="poster-tip" hint="أبناؤه أول الأغصان. ما سبق اختياره من ذريته يبقى.">
-              <HeritageSelect id="poster-tip" value={design.tip} onChange={(e) => change(retarget(index, design, index.get(e.target.value)!))}>
-                {forks.map((m) => <option key={m.id} value={m.id}>{fullName(m, 3)} ({num(m.total)})</option>)}
-              </HeritageSelect>
-            </HeritageField>
+            <Fork index={index} design={design} change={change} />
             <Generations design={design} tip={tip} change={change} />
             <Seats design={design} change={change} />
           </div>
@@ -409,6 +404,45 @@ function Family({ index, root, design, pick, change, notice, next }: { index: In
         </>
       )}
     </>
+  );
+}
+
+/** آخر اسم في الجذع: منه تبدأ الأغصان */
+function Fork({ index, design, change }: { index: Index; design: Design; change: Edit }) {
+  const tip = index.get(design.tip)!, up = lineage(index.get(design.me) ?? tip);
+  const forks = (up.includes(tip) ? up : [tip, ...up]).filter((m) => m.sons.length || m === tip);
+  return (
+    <HeritageField label="تتفرّع الأغصان من" htmlFor="poster-tip" hint="هو آخر اسم في الجذع، وأبناؤه أول الأغصان.">
+      <HeritageSelect id="poster-tip" value={design.tip} onChange={(e) => change(retarget(index, design, index.get(e.target.value)!))}>
+        {forks.map((m) => <option key={m.id} value={m.id}>{fullName(m, 3)} ({num(m.total)})</option>)}
+      </HeritageSelect>
+    </HeritageField>
+  );
+}
+/** أسماء الجذع كما تظهر في اللوحة: فردان في الأسفل ثابت، ومن فوقه بالاختيار */
+function Trunk({ index, design, change }: { index: Index; design: Design; change: Edit }) {
+  const spine = spineOf(index, design), last = spine.length - 1;
+  return (
+    <fieldset className="rounded-2xl p-3 space-y-3 min-w-0" style={{ border: '1px solid var(--hds-gold-border)' }}>
+      <legend className="font-bold px-2">أسماء الجذع</legend>
+      <Fork index={index} design={design} change={change} />
+      <ul className="flex flex-col-reverse">
+        {spine.map((m, i) => {
+          const fixed = i === 0 || i === last, on = fixed || !design.hidden?.has(m.id);
+          const next = fixed ? null : toggle(index, design, m);
+          return (
+            <li key={m.id}>
+              <label className={`flex items-center gap-3 min-h-11 ${next ? 'cursor-pointer' : ''}`}>
+                <input type="checkbox" className="w-5 h-5 shrink-0" checked={on} disabled={!next} onChange={() => next && change(next)} />
+                <span className="font-bold">{m.name}</span>
+                {!next && <span className="text-sm opacity-80">{i === 0 ? 'ثابت، لقب العائلة' : fixed ? 'منه تبدأ الأغصان' : 'أظهر اسماً مجاوراً لتتمكن من إخفائه'}</span>}
+              </label>
+            </li>
+          );
+        })}
+      </ul>
+      {last > 1 && <p className="text-sm opacity-90">من تخفيه يُكتب مع اسم ابنه، مثل «{spine[2].name} بن {spine[1].name}»، فيبقى النسب متصلاً.</p>}
+    </fieldset>
   );
 }
 
@@ -453,8 +487,8 @@ function Shape({ index, design, change, notice, undo, canUndo, reset, next, pick
           <Button size="sm" variant="ghost" onClick={reset}><RotateCcw className="w-4 h-4" />إعادة ضبط</Button>
         </div>
       </div>
-      <p className="text-sm">على الجذع: {trunkOf(index, design).map((m) => m.name).join('، ثم ')}</p>
       {notice}
+      <Trunk index={index} design={design} change={change} />
       {tip.bad && <HeritageAlert tone="gold">{MISMATCH}</HeritageAlert>}
       <ul className="space-y-3">
         {tip.sons.map((m) => <Branch key={m.id} m={m} tip={tip} design={design} change={change} level={0} />)}

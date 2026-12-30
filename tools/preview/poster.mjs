@@ -113,10 +113,16 @@ if (only.includes('flow')) await section('المسار', async () => {
   await ready(p);
   const n1 = await total(p);
   ok('بداية مناسبة لمن اختار اسمه', n1 > 1 && n1 <= 300, String(n1));
-  ok('الجذع ثابت من أصل العائلة، بلا خيار لتقصيره', (await p.locator('#poster-base').count()) === 0);
   if (await p.getByRole('button', { name: /ارفع السعة/ }).count()) await p.getByRole('button', { name: /ارفع السعة/ }).click();
   const n2 = await total(p);
   await stage(p, 2);
+  const plates = p.locator('fieldset').filter({ hasText: 'أسماء الجذع' }).locator('input[type=checkbox]');
+  const k = await plates.count();
+  ok('الجذع: الطرفان ثابتان', k > 2 && (await plates.first().isDisabled()) && (await plates.last().isDisabled()));
+  await plates.nth(1).uncheck();
+  ok('إخفاء اسم من الجذع', (await total(p)) === n2 - 1, String(await total(p)));
+  await plates.nth(1).check();
+  ok('وإظهاره من جديد', (await total(p)) === n2, String(await total(p)));
   // استبعاد ثم تراجع
   await p.getByRole('button', { name: 'استبعاد' }).first().click();
   const n3 = await total(p);
