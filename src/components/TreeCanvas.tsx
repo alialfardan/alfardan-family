@@ -357,7 +357,7 @@ export const TreeCanvas: React.FC<TreeCanvasProps> = ({
 
     const tree = buildNode(rootPerson);
     return tree ? d3.hierarchy(tree) : null;
-  }, [registry, expandedKeys, filterBranch, collapsedGroupKeys, isPrivacyRestricted]);
+  }, [registry, expandedKeys, filterBranch, collapsedGroupKeys, isPrivacyRestricted, showFemales]);
 
   // Compute D3 Tree layout
   const { nodes, links } = useMemo(() => {
@@ -1192,7 +1192,12 @@ export const TreeCanvas: React.FC<TreeCanvasProps> = ({
                 type="button"
                 role="switch"
                 aria-checked={showFemales !== false}
-                onClick={onToggleFemales}
+                onClick={() => {
+                  // مواضع الشجرة تتغيّر: يبقى الشخص المحدد أمام المشاهد (وإن كانت بنتاً ستختفي فأبوها)
+                  const p = registry.people.get(selectedKey);
+                  pendingCenterKeyRef.current = { key: (p?.gender === 'f' ? p.parentKey : p?.key) || defaultFardanKey };
+                  onToggleFemales();
+                }}
                 title={showFemales === false ? 'إظهار البنات في الشجرة' : 'إخفاء البنات في الشجرة'}
                 aria-label={showFemales === false ? 'البنات مخفيّات — إظهار البنات' : 'البنات ظاهرات — إخفاء البنات'}
                 className="min-h-[44px] flex items-center justify-center flex-shrink-0 cursor-pointer rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-500"
