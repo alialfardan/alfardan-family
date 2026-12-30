@@ -45,6 +45,8 @@ import {
 import { BackButton, OVERLAY_CLASS, PAGE_CLASS } from './design-system';
 import { Navbar } from './components/Navbar';
 const Poster = React.lazy(() => import('./poster/Poster'));
+const openCrown = () => import('./crown/Crown');
+const Crown = React.lazy(openCrown);
 import { TreeCanvas } from './components/TreeCanvas';
 import { BranchLegend } from './components/BranchLegend';
 import { PersonDetailDrawer } from './components/PersonDetailDrawer';
@@ -629,9 +631,10 @@ export default function App() {
   }, [registry.people]);
 
   // Navigation State - defaults to 'home'
-  // زر الرجوع في صفحة اللوحة يعيد إلى الصفحة التي فُتحت منها
-  const [posterFromHome, setPosterFromHome] = useState(false);
+  // الشجرة المصوّرة بدل التفاعلية، ما دام المستخدم في صفحة الشجرة
+  const [crown, setCrown] = useState(false);
   const [currentTab, setCurrentTab] = useState<ActiveTab>(() => location.hash.startsWith('#poster=') ? 'poster' : 'home');
+  useEffect(() => { if (currentTab !== 'tree') setCrown(false); }, [currentTab]);
   // لوحة الشجرة: رابط مشارك يُفتح والموقع مفتوح، والعودة إليها بعد «أنا من العائلة»
   const posterWantedRef = useRef(false);
   useEffect(() => {
@@ -1129,6 +1132,8 @@ export default function App() {
       setIsDrawerOpen(true);
     }
 
+    // «اعرضه في الشجرة» يقصد الشجرة التفاعلية
+    if (opts?.openDrawer === false) setCrown(false);
     if (opts?.reveal) {
       setExpandedKeys(prev => {
         const next = new Set(prev);
@@ -3179,7 +3184,6 @@ export default function App() {
               videos={familyVideos}
               onOpenMemories={() => { setMemoriesOrigin('home'); setCurrentTab('memories'); }}
               onQuickNav={(tab) => {
-                if (tab === 'poster') setPosterFromHome(true);
                 if (tab === 'memories') setMemoriesOrigin('home');
                 handleTabChange(tab);
               }}
@@ -3192,15 +3196,26 @@ export default function App() {
             <React.Suspense fallback={<p className="p-6">جارٍ تجهيز اللوحة…</p>}>
               <Poster registry={registry} root={mainFardanKey} allowed={isFamilyMember || isAuthorized}
                 unlock={() => { posterWantedRef.current = true; handleTabChange('home'); setFamilyGateRequest(n=>n+1); }}
-                from={posterFromHome ? 'الرئيسية' : 'الشجرة التفاعلية'} back={() => handleTabChange(posterFromHome ? 'home' : 'tree')} />
+                from="الرئيسية" back={() => handleTabChange('home')} />
             </React.Suspense>
           </div>
         )}
         {currentTab === 'tree' && (
           <div className="hds-skin relative w-full h-full">
-            {/* Tree Canvas */}
+            {crown ? (
+              <React.Suspense fallback={null}>
+                <Crown
+                  registry={registry}
+                  family={isFamilyMember && !isPrivacyRestricted}
+                  showFemales={showFemales}
+                  onToggleFemales={handleToggleFemales}
+                  onOpenPerson={handleSelectPerson}
+                  onSwitch={async () => { setIsDrawerOpen(false); setCrown(false); }}
+                />
+              </React.Suspense>
+            ) : (
             <TreeCanvas
-              onPoster={() => { setPosterFromHome(false); setIsDrawerOpen(false); handleTabChange('poster'); }}
+              onCrown={() => openCrown().then(() => { setIsDrawerOpen(false); setCrown(true); }, (e) => { showToast('تعذّر فتح الشجرة المصوّرة. تحقق من الاتصال ثم أعد المحاولة.', 'warning'); throw e; })}
               registry={registry}
               selectedKey={selectedKey}
               onSelectPerson={handleSelectPerson}
@@ -3222,6 +3237,7 @@ export default function App() {
               isPrivacyRestricted={isPrivacyRestricted}
               onOpenSearchResults={(q) => setSearchResultsModal({ isOpen: true, query: q })}
             />
+            )}
 
             {/* Selected Person Details Drawer (Right side on desktop, adapted on mobile) */}
             {isDrawerOpen && selectedKey && (
