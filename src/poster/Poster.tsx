@@ -14,7 +14,7 @@ import { face, type FaceMap } from './faces';
 import { useLayout } from './useLayout';
 import { FullScreen, Viewer } from './Viewer';
 
-type Props = { registry: FamilyTreeProcessed; root: string; allowed: boolean; unlock: () => void; back: () => void };
+type Props = { registry: FamilyTreeProcessed; root: string; allowed: boolean; unlock: () => void; /** الصفحة التي جاء منها */ from: string; back: () => void };
 
 const SITE = 'https://alfardanfamily.com/';
 const num = (n: number) => n.toLocaleString('en-US');
@@ -48,7 +48,7 @@ const FullTree = () => (
 export default function Poster(props: Props) {
   return (
     <section dir="rtl" className="max-w-7xl mx-auto p-3 md:p-6 space-y-4 pb-32">
-      <BackButton label="الشجرة التفاعلية" onClick={props.back} />
+      <BackButton label={props.from} onClick={props.back} />
       <PageHeader title="صمّم لوحة شجرة عائلتك" subtitle="اختر فرع عائلتك، ورتّب أغصانه، ثم نزّله لوحة جاهزة للطباعة." />
       {props.allowed ? (
         <>

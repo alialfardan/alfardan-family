@@ -24,6 +24,7 @@ import {
   Check,
   Edit3,
   FileText,
+  FileDown,
   Share2,
   Compass,
   X,
@@ -42,8 +43,6 @@ import { SmartVoiceAdvisor } from './SmartVoiceAdvisor';
 import LatestUpdatesCard from './LatestUpdatesCard';
 import { FamilyInstagramCard } from './FamilyInstagramCard';
 import { InstallAppButton } from './InstallAppButton';
-import { MushafIcon } from '../khatma/ui/MushafIcon';
-import { openKhatmaList } from '../khatma/nav';
 import { TermsOfUseModal } from './TermsOfUseModal';
 
 interface FamilyExplorerViewProps {
@@ -87,7 +86,7 @@ interface FamilyExplorerViewProps {
   onOpenGraves?: (personKey: string) => void;
   onOpenMemories?: () => void;
   /** أزرار الوصول السريع تحت البحث */
-  onQuickNav?: (tab: 'tree' | 'memories' | 'doc' | 'graves' | 'fardan3d') => void;
+  onQuickNav?: (tab: 'tree' | 'memories' | 'doc' | 'graves' | 'fardan3d' | 'poster') => void;
 }
 
 const PROTECTED_TRUNK_KEYS = new Set(['ot0', 'ot1', 'ot2', 'am_mvzm8u6pyafp', 'ot3', 'oF']);
@@ -622,13 +621,13 @@ export const FamilyExplorerView: React.FC<FamilyExplorerViewProps> = ({
               )}
             </div>
 
-            {/* أزرار الوصول السريع: الشجرة · الذكريات · الختمات · الراحلون (الختمات بدل الوثائق بطلب المالك 15 ديسمبر 2026؛ الوثائق في الشريط العلوي) */}
+            {/* أزرار الوصول السريع: الشجرة · الذكريات · الشجرة الورقية · الراحلون (الشجرة الورقية بدل الختمات بطلب المالك 30 ديسمبر 2026؛ زر الختمات في سجل الراحلين) */}
             {onQuickNav && (
               <nav aria-label="وصول سريع" className="grid grid-cols-4 gap-2 sm:gap-3 max-w-xl mx-auto w-full pt-1">
                 {[
                   { key: 'tree', label: 'الشجرة', icon: <GitBranch className="w-5 h-5 text-amber-300 flex-shrink-0 group-hover:scale-110 transition-transform" />, go: () => onQuickNav('tree') },
                   { key: 'memories', label: 'الذكريات', icon: <span className="relative inline-flex shrink-0 text-amber-300" aria-hidden="true"><Images className="w-5 h-5" /><CirclePlay className="absolute -bottom-0.5 -right-0.5 w-3 h-3 bg-emerald-900 rounded-full" /></span>, go: () => onQuickNav('memories') },
-                  { key: 'khatma', label: 'الختمات', icon: <MushafIcon className="w-6 h-6 flex-shrink-0 group-hover:scale-110 transition-transform" />, go: () => openKhatmaList() },
+                  { key: 'poster', label: <><span className="sm:hidden whitespace-nowrap max-[385px]:text-[12px]">شجرة ورقية</span><span className="hidden sm:inline">الشجرة الورقية</span></>, icon: <FileDown className="w-5 h-5 text-amber-300 flex-shrink-0 group-hover:scale-110 transition-transform" />, go: () => onQuickNav('poster') },
                   { key: 'graves', label: 'الراحلون', icon: <Flower2 className="w-5 h-5 text-amber-300 flex-shrink-0 group-hover:scale-110 transition-transform" />, go: () => onQuickNav('graves') }
                 ].map(({ key, label, icon, go }) => (
                   <button
