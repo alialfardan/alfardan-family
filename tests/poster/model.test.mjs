@@ -123,6 +123,11 @@ test('الرابط يعيد الاختيار نفسه بلا أسماء، وير
   const back = decodeChoice(index, code);
   assert.deepEqual([back.base, back.tip, back.seats, back.stale], ['m0', 'm2', 300, false]);
   assert.deepEqual([...back.chosen].sort(), [...c.chosen].sort());
+  // رابط قديم بجذع أقصر يُفتح بجذع كامل من الأصل، وتُرفع السعة إن لزم
+  const few = new Set(index.get('m2').sons.slice(0, 1).map((m) => m.id));
+  assert.equal(decodeChoice(index, encodeChoice(index, { base: 'm2', tip: 'm2', chosen: few }, 50)).base, 'm0');
+  const tight = all(index, 'm2'), old = decodeChoice(index, encodeChoice(index, { base: 'm2', tip: 'm2', chosen: tight }, tight.size + 1));
+  assert.deepEqual([old.base, old.seats, old.chosen.size], ['m0', tight.size + 3, tight.size]);
   for (const bad of ['zzzz', '', code.slice(0, -9), code + '!', Buffer.from('[2,"m0","w0",50,"x",""]').toString('base64url'), Buffer.from('[2,"m0","m2",9999,"x",""]').toString('base64url')]) assert.throws(() => decodeChoice(index, bad), undefined, bad);
   people.get('m5').childrenKeys.push('n1');
   people.set('n1', { key: 'n1', name: 'جديد', parentKey: 'm5', childrenKeys: [], gender: 'm' });

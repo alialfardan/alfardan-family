@@ -5,7 +5,7 @@ import { BackButton, HeritageAlert, HeritageButton as Button, HeritageCard, Heri
 import { ChevronDown, ChevronUp, Copy, Download, FileDown, Image as ImageIcon, Printer, RotateCcw, Undo2 } from '../icons';
 import { useBackLayers } from '../fardan3d/useBackLayers';
 import { buildTree, chosenIn, decodeChoice, descendants, encodeChoice, EVERY, fullName, ideas, indexMen, lineage, linkCode, MAX_SEATS, MIN_SEATS, MISMATCH, rootsOf, searchMen, trunkOf, without, withPath, type Man, type Tree } from './model';
-import { admit, bases, begin, cleanTitle, count, deepest, depthName, retarget, SCOPES, titleOf, type Design, type Index, type Refusal } from './design';
+import { admit, begin, cleanTitle, count, deepest, depthName, retarget, SCOPES, titleOf, type Design, type Index, type Refusal } from './design';
 import { PAPERS, smallest, suggest, type Order, type Paper } from './layout';
 import { drawLarge, svgFile } from './art';
 import type { Look } from './scene';
@@ -401,7 +401,6 @@ function Family({ index, root, design, pick, change, notice, next }: { index: In
                 {forks.map((m) => <option key={m.id} value={m.id}>{fullName(m, 3)} ({num(m.total)})</option>)}
               </HeritageSelect>
             </HeritageField>
-            <TrunkField design={design} tip={tip} change={change} />
             <Generations design={design} tip={tip} change={change} />
             <Seats design={design} change={change} />
           </div>
@@ -413,15 +412,6 @@ function Family({ index, root, design, pick, change, notice, next }: { index: In
   );
 }
 
-function TrunkField({ design, tip, change }: { design: Design; tip: Man; change: Edit }) {
-  return (
-    <HeritageField label="أسماء الجذع" htmlFor="poster-base" hint="الأقدم في الأسفل، ولا يسقط أحد من وسط السلسلة.">
-      <HeritageSelect id="poster-base" value={design.base} onChange={(e) => change({ ...design, base: e.target.value })}>
-        {bases(tip).map((m, i) => <option key={m.id} value={m.id}>{i ? `${names(i + 1)}، من ${m.name}` : `${m.name} وحده`}</option>)}
-      </HeritageSelect>
-    </HeritageField>
-  );
-}
 function Generations({ design, tip, change }: { design: Design; tip: Man; change: Edit }) {
   const levels = deepest(tip);
   const now = Array.from({ length: levels }, (_, i) => i + 1).find((d) => {
@@ -471,7 +461,6 @@ function Shape({ index, design, change, notice, undo, canUndo, reset, next, pick
         {!tip.sons.length && <li>لا أبناء مسجلون له، وتقتصر اللوحة على الجذع.</li>}
       </ul>
       <div className="grid sm:grid-cols-2 gap-4">
-        <TrunkField design={design} tip={tip} change={change} />
         <Generations design={design} tip={tip} change={change} />
         <Seats design={design} change={change} />
         <HeritageField label="ترتيب الأغصان" htmlFor="poster-order">
