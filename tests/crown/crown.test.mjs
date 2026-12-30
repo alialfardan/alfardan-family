@@ -24,11 +24,12 @@ test('كل رجل مرة واحدة تحت أبيه الصحيح، وفرع ال
   assert.equal(leaves[job.stem - 1].id, FARDAN);
   assert.equal(leaves.find((l) => l.id === 'b').father, 2);
 });
-test('الوردة بلا اسم ولا معرّف ولا صورة، ولا وردة للزائر، ولا ذرية بنات', () => {
+test('الوردة باسمها لأفراد العائلة، بلا معرّف ولا صورة، ولا وردة ولا اسم للزائر، ولا ذرية بنات', () => {
   const people = family(400, 3), roses = build(people, true).leaves.filter((l) => l.rose);
   assert.ok(roses.length > 20);
-  for (const r of roses) assert.deepEqual([r.id, r.name, r.photo], ['', '', null]);
-  assert.doesNotMatch(JSON.stringify(build(people, true).leaves), /محجوب|"[ws]\d/);
+  for (const r of roses) assert.deepEqual([r.id, r.name, r.photo], ['', 'اسم محجوب', null]);
+  assert.doesNotMatch(JSON.stringify(build(people, true).leaves), /سبط|"[ws]\d/);
+  assert.doesNotMatch(JSON.stringify(build(people, false).leaves), /محجوب/);
   assert.equal(build(people, false).leaves.filter((l) => l.rose).length, 0);
 });
 for (const [n, seed] of [[12, 1], [150, 4], [900, 5]]) test(`لا تداخل بين الأسماء: ${n}`, () => {
