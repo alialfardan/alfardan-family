@@ -13,7 +13,7 @@ export function stemOf(people: ReadonlyMap<string, Person>, fardan: string): str
 }
 
 /**
- * الرجال بأسمائهم من خط الأب وحده، والبنات وردات بلا اسم ولا معرّف، ولا تُضاف إلا لأفراد العائلة (`roses`).
+ * الرجال بأسمائهم من خط الأب وحده، والبنات وردات بأسمائهن بلا صورة ولا معرّف، ولا تُضاف إلا لأفراد العائلة (`roses`).
  * ذرية البنات لا تدخل، ومن في رابطه التباس لا يُرسم.
  */
 export function familyOf(people: ReadonlyMap<string, Person>, fardan: string, roses: boolean, photoOf: (id: string) => string | null): Family {
@@ -26,7 +26,7 @@ export function familyOf(people: ReadonlyMap<string, Person>, fardan: string, ro
       const c = people.get(key);
       if (!c || c.deleted || c.isSibtLineage || c.parentKey !== id || stem.includes(key)) continue;
       if (index.get(key)?.father?.id === id) walk(key, man(key, at));
-      else if (roses && c.gender === 'f') leaves.push({ id: '', name: '', father: at, rose: true, photo: null });
+      else if (roses && c.gender === 'f') leaves.push({ id: '', name: c.name.trim().replace(/\s+/g, ' '), father: at, rose: true, photo: null });
     }
   };
   stem.forEach(walk);

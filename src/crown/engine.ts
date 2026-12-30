@@ -1,11 +1,11 @@
 /**
  * رسم الشجرة المصوّرة على لوحة واحدة: التاج والجذع واللوحات والورود، والكاميرا، ورحلة النسب.
- * يقرأ فقط. الوردة لا تحمل اسماً ولا معرّفاً في أي مرحلة. وصور الرجال من صور الشجرة نفسها، وتُطلب لمن يظهر على الشاشة وحده.
+ * يقرأ فقط. الوردة تحمل اسمها فقط (ولا تصل إلى هنا أصلاً لغير أفراد العائلة)، بلا معرّف ولا صورة، ولا تُضغط. وصور الرجال من صور الشجرة نفسها، وتُطلب لمن يظهر على الشاشة وحده.
  */
 import { face } from '../poster/faces';
 import { plaqueY, type Placed } from './layout';
 
-/** id وname فارغان للوردة */
+/** id فارغ للوردة */
 export type Leaf = { id: string; name: string; father: number; rose: boolean; photo: string | null };
 export type Scene = { leaves: Leaf[]; stem: number; at: Placed };
 type Node = { i: number; name: string; id: string; f: number; x: number; y: number; r: number; w: number; g: number; rose: boolean; photo: string | null; kids: Node[]; c: number[]; dir: [number, number]; box: number[]; kind: 'gold' | 'deep' | 'coral' | 'leaf' | 'rose' };
@@ -173,6 +173,7 @@ export function mountCrown(canvas: HTMLCanvasElement, map: HTMLCanvasElement | n
       c.drawImage(art.sprites[p.kind], p.x - q, p.y - q, q * 2, q * 2);
     }
     if (!p.name || r * s < 8) return;
+    if (p.kind === 'rose') return text(c, p.name, p.x, p.y, r * 1.62, r * 0.66, 'rgb(112,20,62)', 'rgba(255,246,250,.94)');
     if (pic) {
       const R = p.kind === 'leaf' ? r * 0.74 : r * 0.9;
       c.save();
