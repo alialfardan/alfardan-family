@@ -1,12 +1,8 @@
-import React, { useState, useEffect } from 'react';
-
-interface BeforeInstallPromptEvent extends Event {
-  prompt: () => Promise<void>;
-  userChoice: Promise<{ outcome: 'accepted' | 'dismissed'; platform: string }>;
-}
+import React, { useState, useEffect, useSyncExternalStore } from 'react';
+import { clearInstallPrompt, installState, onInstallChange } from '../pwa/installPrompt';
 
 export const InstallAppButton: React.FC = () => {
-  const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
+  const { prompt: deferredPrompt, installed } = useSyncExternalStore(onInstallChange, installState);
   const [isStandalone, setIsStandalone] = useState<boolean>(false);
   const [isIOS, setIsIOS] = useState<boolean>(false);
   const [showIOSInstructions, setShowIOSInstructions] = useState<boolean>(false);
@@ -27,27 +23,9 @@ export const InstallAppButton: React.FC = () => {
       /iPad|iPhone|iPod/i.test(ua) ||
       (window.navigator.platform === 'MacIntel' && window.navigator.maxTouchPoints > 1);
     setIsIOS(iosDevice);
-
-    const handleBeforeInstallPrompt = (e: Event) => {
-      e.preventDefault();
-      setDeferredPrompt(e as BeforeInstallPromptEvent);
-    };
-
-    const handleAppInstalled = () => {
-      setDeferredPrompt(null);
-      setIsStandalone(true);
-    };
-
-    window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
-    window.addEventListener('appinstalled', handleAppInstalled);
-
-    return () => {
-      window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
-      window.removeEventListener('appinstalled', handleAppInstalled);
-    };
   }, []);
 
-  if (isStandalone) {
+  if (isStandalone || installed) {
     return null;
   }
 
@@ -57,15 +35,13 @@ export const InstallAppButton: React.FC = () => {
 
   const handleInstallClick = async () => {
     if (deferredPrompt) {
-      await deferredPrompt.prompt();
       try {
-        const { outcome } = await deferredPrompt.userChoice;
-        if (outcome === 'accepted') {
-          setDeferredPrompt(null);
-        }
+        await deferredPrompt.prompt();
+        await deferredPrompt.userChoice;
       } catch {
         // Ignore prompt errors
       }
+      clearInstallPrompt();
     } else if (isIOS) {
       setShowIOSInstructions((prev) => !prev);
     }
