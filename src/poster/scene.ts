@@ -3,9 +3,9 @@
  * الألوان والخامات من حزمة التصميم المعتمدة، وثابتة في الوضعين النهاري والليلي.
  */
 import { circle, move, type Grads, type Op } from './ink';
-import { CX, H, W, type Layout, type Limb, type Spot } from './layout';
+import { CX, H, TEXT, W, type Layout, type Limb, type Spot } from './layout';
 
-const INK = 'rgb(37,24,15)', LEGEND = 'rgb(26,68,51)';
+const INK = 'rgb(37,24,15)', INK_TITLE = 'rgb(15,60,45)', GILT = 'rgb(196,146,56)';
 const RIM: [number, string][] = [[0, 'rgb(128,81,20)'], [0.18, 'rgb(220,165,56)'], [0.28, 'rgb(255,248,187)'], [0.5, 'rgb(169,105,18)'], [0.68, 'rgb(255,232,135)'], [0.82, 'rgb(177,122,21)'], [1, 'rgb(105,64,17)']];
 const PEARL: [number, string][] = [[0, 'rgb(255,254,250)'], [0.7, 'rgb(255,246,218)'], [0.95, 'rgb(243,211,150)'], [1, 'rgb(195,143,72)']];
 export const GRADS: Grads = {
@@ -139,10 +139,25 @@ function label(p: Spot, name: string): Label {
 }
 const drop = (l: Label) => l.size * (l.angle || l.halo ? 0.3 : 0.31);
 
-export type Look = { title: string; note: string; names: string[]; dead: boolean[]; qr?: { d: string; n: number } | null };
+/** `roots` الأجداد فوق أصل الشجرة، و`faces` صورة تحل محل اسم الأب في ميداليته */
+export type Look = { title: string; roots: string; names: string[]; dead: boolean[]; faces?: (HTMLImageElement | null)[]; qr?: { d: string; n: number } | null };
 const digits = (n: number) => n.toLocaleString('ar-BH', { useGrouping: false });
 
+/** ميدالية فيها صورة: دائرة كاملة لا تتعدّى موضع الاسم، وإطارها يحفظ لون الأب المتوفّى */
+const portrait = (i: number, face: HTMLImageElement, dead: boolean): Op[] => {
+  const k = 95 / Math.min(face.naturalWidth, face.naturalHeight), w = face.naturalWidth * k, h = face.naturalHeight * k;
+  return [
+    shade(66, 67, 5),
+    { t: 'p', d: circle(56), fill: '@rim', stroke: 'rgb(134,81,20)', sw: 1.6 },
+    { t: 'p', d: circle(52), fill: dead ? '@amber' : '@pearl', stroke: 'rgb(255,242,181)', sw: 1.2 },
+    { t: 'g', clip: circle(47), kids: [{ t: 'i', src: 'face' + i, x: -w / 2, y: -47.5 - (h - 95) * 0.2, w, h }] },
+    { t: 'p', d: circle(47), stroke: 'rgb(155,100,29)', sw: 1.4 },
+  ];
+};
+
 function member(l: Layout, i: number, look: Look): Op {
+  const face = l.spots[i].role === 'p' && look.faces?.[i];
+  if (face) return { t: 'g', m: move(l.spots[i].x, l.spots[i].y, 0, l.spots[i].ry / 56), kids: portrait(i, face, look.dead[i]) };
   const p = l.spots[i], t = label(p, look.names[i]);
   const text: Op = { t: 'w', text: t.text, x: 0, y: drop(t), size: t.size, fill: t.fill, halo: t.halo, haloWidth: t.haloWidth };
   const shape: Op =
@@ -160,14 +175,14 @@ export function trail(l: Layout, look: Look, ids: Set<number>): Op[] {
   return [...layers(l.limbs.filter((e) => ids.has(e.child))).map(wood), ...l.spots.flatMap((_, i) => (ids.has(i) ? [member(l, i, look)] : []))];
 }
 
-export function scene(l: Layout, look: Look, titleWidth: number): Op[] {
+export function scene(l: Layout, look: Look, width: { title: number; roots: number }): Op[] {
   const ops: Op[] = [];
   const text = (t: string, x: number, y: number, size: number, fill: string, latin = false) => ops.push({ t: 'w', text: t, x, y, size, fill, latin });
-  ops.push({ t: 'i', src: 'frame', x: 0, y: 0, w: W, h: H }, { t: 'i', src: 'logo', x: 631, y: 66, w: 138, h: 138 });
-  const titleSize = 58 * Math.min(1, 640 / ((titleWidth * 58) / 23));
-  text(look.title, CX, 266, titleSize, '@letter');
+  ops.push({ t: 'i', src: 'frame', x: 0, y: 0, w: W, h: H }, { t: 'i', src: 'logo', x: 631, y: 57, w: 138, h: 138 });
+  const size = Math.min(68, (650 * TEXT) / width.title);
+  ops.push({ t: 'w', text: look.title, x: CX, y: 267 + size * 0.24, size, fill: '@letter', halo: GILT, haloWidth: size * 0.055, title: true });
   for (const side of [1, -1])
-    ops.push({ t: 'g', m: [0.42 * side, 0, 0, 0.42, side === 1 ? 284 : 1116, 244], kids: [
+    ops.push({ t: 'g', m: [0.42 * side, 0, 0, 0.42, side === 1 ? 284 : 1116, 260], kids: [
       { t: 'p', d: 'M0 0Q80 -2 145 0Q80 2 0 0', fill: 'rgb(174,120,41)' },
       { t: 'p', d: 'M140 0l13 -6 13 6-13 6ZM153 0Q123 -17 122 -9Q131 -3 153 0M153 0Q123 17 122 9Q131 3 153 0', fill: 'rgb(177,122,21)' },
     ] });
@@ -176,23 +191,22 @@ export function scene(l: Layout, look: Look, titleWidth: number): Op[] {
   ops.push(...layers(l.limbs).map(wood));
   l.spots.forEach((p, i) => p.role !== 'a' && ops.push(member(l, i, look)));
   l.spots.forEach((p, i) => p.role === 'a' && ops.push(member(l, i, look)));
-  // مفتاح الرموز
+  // ركن الأسماء وركن الآباء
   for (const x of [1152, 248]) {
-    const a = x - 152, lines = x === 248 ? [1685, 1780] : [1654, 1732];
-    const shown = look.qr && x === 248 ? [] : lines;
-    ops.push({ t: 'p', d: shown.map((y) => `M${a} ${y}h300`).join(''), stroke: 'rgb(187,149,83)', sw: 1.3, dash: [2, 5] }, { t: 'p', d: `M${a} 1578h300`, stroke: 'rgb(187,149,83)', sw: 2 }, { t: 'p', d: `M${x} 1572l10 6-10 6-10-6Z`, fill: 'rgb(172,125,49)' });
+    ops.push({ t: 'p', d: `M${x - 118} 1600Q${x - 60} 1597 ${x - 20} 1600Q${x - 60} 1603 ${x - 118} 1600ZM${x + 118} 1600Q${x + 60} 1597 ${x + 20} 1600Q${x + 60} 1603 ${x + 118} 1600ZM${x} 1591l9 9-9 9-9-9Z`, fill: 'rgb(177,122,21)' });
   }
-  ops.push({ t: 'g', m: move(1254, 1615, 0, 0.26), kids: plate(false) }, { t: 'g', m: move(1254, 1693, 0, 0.37), kids: medal(false) }, { t: 'g', m: move(1254, 1771, 0, 0.37), kids: medal(true) }, { t: 'g', m: move(374, 1618, Math.PI / 6, 0.215, 0.41), kids: blade() });
-  const key = (t: string, right: number, y: number) => ops.push({ t: 'g', kids: [{ t: 'w', text: t, x: right, y, size: 27, fill: LEGEND }] });
-  key('أسماء الجذع', 1128, 1625);
-  key('أب له فرع ظاهر', 1110, 1703);
-  key('أب متوفّى', 1138, 1781);
-  key('طرف الغصن', 256, 1628);
-  if (look.qr) ops.push({ t: 'g', m: move(178, 1694, 0, 1), kids: [{ t: 'p', d: 'M0 0H140V140H0Z', fill: 'rgb(255,255,255)' }, { t: 'g', m: move(0, 0, 0, 140 / look.qr.n), kids: [{ t: 'p', d: look.qr.d, fill: 'rgb(6,62,44)' }] }] });
-  else text(digits(l.spots.length) + ' ' + noun(l.spots.length), 248, 1744, 34, INK);
-  text(look.note, CX, 1853, 26, 'rgb(112,83,45)');
-  text('alfardanfamily.com', CX, 1896, 26, 'rgb(24,65,52)', true);
+  const fancy = (t: string, x: number, y: number, size: number) => ops.push({ t: 'w', text: t, x, y, size, fill: INK_TITLE, title: true });
+  for (const [x, dead, t] of [[1214, false, 'أب'], [1090, true, 'أب متوفّى']] as const) {
+    ops.push({ t: 'g', m: move(x, 1668, 0, 0.62), kids: medal(dead) });
+    fancy(t, x, 1743, 33);
+  }
+  if (look.qr) ops.push({ t: 'g', m: move(173, 1622, 0, 1), kids: [{ t: 'p', d: 'M0 0H150V150H0Z', fill: 'rgb(255,255,255)' }, { t: 'g', m: move(0, 0, 0, 150 / look.qr.n), kids: [{ t: 'p', d: look.qr.d, fill: 'rgb(6,62,44)' }] }] });
+  else {
+    fancy(digits(l.spots.length), 248, 1692, 78);
+    fancy(noun(l.spots.length), 248, 1743, 36);
+  }
+  if (look.roots) ops.push({ t: 'w', text: look.roots, x: CX, y: 1871, size: Math.min(38, (640 * TEXT) / width.roots), fill: INK_TITLE, title: true });
+  text('alfardanfamily.com', CX, 1907, 22, 'rgb(24,65,52)', true);
   return ops;
 }
 const noun = (n: number) => (n % 100 > 2 && n % 100 < 11 ? 'أسماء' : n % 100 < 3 ? 'اسم' : 'اسماً');
-export const noteFor = (l: Pick<Layout, 'trunk'>, total: number) => `الرجال من خط الأب • ${digits(total)} ${noun(total)} • ${digits(l.trunk)} على الجذع`;

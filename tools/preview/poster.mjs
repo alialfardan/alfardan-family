@@ -1,6 +1,6 @@
 // فحص صفحة «صمّم لوحة شجرة عائلتك» في متصفح حقيقي ببيانات مصطنعة ودون أي اتصال بـ Firebase.
 // الاستعمال: node tools/preview/poster.mjs http://127.0.0.1:4300/ /tmp/out
-// متغيرات: SIZES="360x780,..."  THEMES="light,dark"  ONLY="views,flow,files"  SCALE=2
+// متغيرات: SIZES="360x780,..."  THEMES="light,dark"  ONLY="views,flow,faces,files"  SCALE=2
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
 const require = createRequire(new URL('../../package.json', import.meta.url));
@@ -9,7 +9,7 @@ const [, , url, out] = process.argv;
 fs.mkdirSync(out, { recursive: true });
 const sizes = (process.env.SIZES || '360x780,390x844,768x1024,1440x900,1920x1080').split(',').map((s) => s.split('x').map(Number));
 const themes = (process.env.THEMES || 'light,dark').split(',');
-const only = (process.env.ONLY || 'views,flow,files').split(',');
+const only = (process.env.ONLY || 'views,flow,faces,files').split(',');
 const browser = await chromium.launch();
 let bad = 0;
 const ok = (name, pass, note = '') => { if (!pass) bad++; console.log(pass ? '✅' : '❌', name, note); };
@@ -169,6 +169,46 @@ if (only.includes('flow')) await section('المسار', async () => {
   ok('ثم إلى الشجرة', (await p.getByRole('button', { name: 'صمّم لوحة شجرة عائلتك' }).count()) === 1);
   ok('لا أخطاء', !p.errors.length, String(p.errors));
   await ctx.close();
+});
+
+if (only.includes('faces')) await section('الأسماء أو الصور', async () => {
+  // صورة مصطنعة مكان كل صورة شخصية، وواحدة لا تُفتح
+  for (const [w, h, theme] of [[360, 780, 'light'], [1440, 900, 'dark']]) {
+    const ctx = await context(w, h, theme);
+    let asked = 0;
+    const sent = [];
+    // مواضع الصور من لقطة الشجرة، ومحتواها كله مستبدل
+    await ctx.route('**/tree-snapshot.json', (r) => r.continue());
+    await ctx.route(/\/avatars\/.*\.(jpe?g|png|webp)|\/p\/\w+\//, (r) => (++asked === 2 ? r.abort() : r.fulfill({ contentType: 'image/svg+xml', headers: { 'Access-Control-Allow-Origin': '*' }, body: '<svg xmlns="http://www.w3.org/2000/svg" width="300" height="400"><path d="M0 0H300V400H0Z" fill="red"/></svg>' })));
+    const p = await page(ctx);
+    await enter(p);
+    await me(p);
+    await stage(p, 2);
+    asked = 0;
+    // قناة الاستماع محاولة اتصال من الموقع نفسه، ومحجوبة هنا
+    p.on('request', (r) => r.method() !== 'GET' && !/\/Listen\/channel/.test(r.url()) && sent.push(r.url()));
+    const pick = p.locator('#poster-faces');
+    await pick.selectOption('1');
+    const note = p.getByText(/^ظهرت [1-9]\d* من \d+/);
+    await note.waitFor();
+    const [some, all] = (await note.innerText()).match(/\d+/g).map(Number);
+    ok(`${theme} ${w} الصور، ومن تعذّرت صورته يبقى اسمه`, some === asked - 1 && some > 0 && some < all && !(await wide(p)) && !(await small(p)).length && !p.errors.length, `${some} من ${all}، طُلبت ${asked} ${p.errors}`);
+    await p.screenshot({ path: `${out}/faces-${theme}-${w}.png` });
+    await stage(p, 3);
+    await ready(p);
+    await p.waitForTimeout(500);
+    const red = () => board(p).evaluate((c) => { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i] > 240 && d[i + 1] < 20 && d[i + 2] < 20) n++; return n; });
+    const shown = await red();
+    const l = await link(p);
+    await stage(p, 2);
+    await pick.selectOption('0');
+    await stage(p, 3);
+    await ready(p);
+    await p.waitForTimeout(500);
+    ok(`${theme} ${w} الصور في اللوحة، والعودة إلى الأسماء`, shown > 1000 && (await red()) === 0, String(shown));
+    ok(`${theme} ${w} لا رفع، ولا صور في الرابط`, l.length < 600 && !sent.length, String(sent));
+    await ctx.close();
+  }
 });
 
 if (only.includes('files')) await section('الملفات', async () => {

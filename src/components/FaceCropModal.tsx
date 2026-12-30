@@ -294,7 +294,7 @@ export const FaceCropModal: React.FC<FaceCropModalProps> = ({
                 transformOrigin: 'center center',
                 transition: isDragging ? 'none' : 'transform 0.08s ease-out'
               }}
-              className="absolute pointer-events-none"
+              className="absolute left-0 top-0 pointer-events-none"
             />
 
             {/* Circular Avatar Mask Overlay */}

@@ -4,6 +4,7 @@
  *  1) ملفات الهوية المقفلة (تنسيقات الرئيسية، ألوان النظام) لم تتغير: بصماتها في design-system/LOCKED-SOURCES.
  *  2) كل نافذة منبثقة (fixed inset-0) ترث الهوية: تحمل hds-overlay أو OVERLAY_CLASS (أو hds-skin لصفحة ملء الشاشة).
  *  3) لا خطوط خارج النظام (Alexandria، Readex Pro، Amiri، والخط النسخي الموجود سابقاً لأسماء الشجرة).
+ *     استثناء واحد: Aref Ruqaa داخل لوحة الطباعة src/poster (طلب المالك 30 ديسمبر 2026: عنوان بخط فخم).
  *  4) لا ألوان hex جديدة خارج tokens.css: عدد الألوان في كل ملف لا يزيد على خط الأساس design-system/hex-baseline.json
  *     (خط الأساس يسجّل ما كان موجوداً عند اعتماد النظام؛ يمكن أن ينقص ولا يزيد).
  * التشغيل: node scripts/check-design-identity.mjs        (يخرج برمز 1 عند أي مخالفة)
@@ -60,7 +61,7 @@ for (const f of files) {
   // 3) الخطوط
   for (const m of txt.matchAll(/font-\['([^']+)'\]|font-family:\s*([^;}]+)/g)) {
     const list = (m[1] || m[2]).split(',').map((s) => s.trim().replace(/^['"]|['"]$/g, '').replace(/\s*!important$/, ''));
-    for (const fam of list) if (fam && !fam.startsWith('var(') && !FONTS_OK.includes(fam)) errs.push(`${r}: خط خارج النظام «${fam}»`);
+    for (const fam of list) if (fam && !fam.startsWith('var(') && !FONTS_OK.includes(fam) && !(fam === 'Aref Ruqaa' && r.startsWith('src/poster/'))) errs.push(`${r}: خط خارج النظام «${fam}»`);
   }
   // 4) الألوان
   if (!HEX_EXEMPT.has(r)) {

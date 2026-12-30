@@ -5,13 +5,16 @@ import { GRADS, scene, trail, type Look } from './scene';
 
 const FILES = { frame: '/poster/frame.webp', root: '/poster/root.webp', bark: '/poster/bark.webp', leaf: '/poster/leaf.webp', sprig: '/poster/sprig.webp', logo: '/heritage/logo-family-sm.webp' };
 const FONT_FILE = '/poster/majlis.ttf';
+const TITLE_FILE = '/poster/title.woff2';
 const FACE = '"Majlis Poster", "Noto Naskh Arabic", serif';
+const TITLE_FACE = '"Majlis Title", ' + FACE;
 export type Art = { images: Record<string, HTMLImageElement> };
 
 let art: Promise<Art> | null = null;
 export function loadArt(): Promise<Art> {
   art ??= (async () => {
     const font = new FontFace('Majlis Poster', `url(${FONT_FILE})`, { weight: '700' });
+    const fancy = new FontFace('Majlis Title', `url(${TITLE_FILE})`, { weight: '700' });
     const [list] = await Promise.all([
       Promise.all(Object.entries(FILES).map(async ([id, src]) => {
         const i = new Image();
@@ -19,7 +22,7 @@ export function loadArt(): Promise<Art> {
         await i.decode();
         return [id, i] as const;
       })),
-      font.load().then((f) => document.fonts.add(f)),
+      ...[font, fancy].map((x) => x.load().then((f) => document.fonts.add(f))),
     ]);
     return { images: Object.fromEntries(list) };
   })();
@@ -29,22 +32,29 @@ export function loadArt(): Promise<Art> {
 
 let ruler: CanvasRenderingContext2D | null = null;
 /** عرض النص بحجم TEXT. يُستدعى بعد تحميل الخط */
-export function measure(text: string) {
+export function measure(text: string, title = false) {
   ruler ??= document.createElement('canvas').getContext('2d')!;
-  ruler.font = `700 100px ${FACE}`;
+  ruler.font = `700 100px ${title ? TITLE_FACE : FACE}`;
   return (ruler.measureText(text).width * TEXT) / 100;
 }
 
-export async function drawOps(canvas: HTMLCanvasElement, ops: Op[], scale: number, skip?: (text: string) => boolean) {
+export async function drawOps(canvas: HTMLCanvasElement, ops: Op[], look: Look, scale: number, skip?: (text: string) => boolean) {
   const { images } = await loadArt();
   canvas.width = Math.round(W * scale);
   canvas.height = Math.round(H * scale);
   const g = canvas.getContext('2d')!;
   g.scale(scale, scale);
   g.imageSmoothingQuality = 'high';
-  toCanvas(g, ops, GRADS, images, FACE, skip);
+  toCanvas(g, ops, GRADS, { ...images, ...faces(look) }, FACE, TITLE_FACE, skip);
 }
-export const compose = (l: Layout, look: Look) => scene(l, look, measure(look.title));
+/** الصور الشخصية المختارة، برقم صاحبها في اللوحة لا بمعرّفه */
+const faces = (look: Look): Record<string, HTMLImageElement> => Object.fromEntries((look.faces ?? []).flatMap((f, i) => (f ? [['face' + i, f]] : [])));
+/** الخط الفخم يقرّب الكلمات، فنوسّع ما بينها */
+const airy = (t: string) => t.replace(/ /g, ' \u00a0');
+export function compose(l: Layout, look: Look) {
+  const title = airy(look.title), roots = airy(look.roots);
+  return scene(l, { ...look, title, roots }, { title: measure(title, true), roots: measure(roots, true) });
+}
 
 /** مسار نسب شخص حتى أصل اللوحة، ليُرسم وحده فوق لوحة معتّمة */
 export function path(l: Layout, look: Look, person: number) {
@@ -59,7 +69,7 @@ export async function drawLarge(l: Layout, look: Look, scales: number[], skip?: 
   for (const scale of scales) {
     const c = document.createElement('canvas');
     try {
-      await drawOps(c, ops, scale, skip);
+      await drawOps(c, ops, look, scale, skip);
       if (c.getContext('2d')!.getImageData(Math.round(c.width / 2), c.height - Math.round(90 * scale), 1, 1).data[3] === 255) return c;
     } catch {
       /* الذاكرة لا تكفي لهذا المقاس: نجرّب الأصغر */
@@ -85,9 +95,10 @@ export const fontBytes = () => fetchFile(FONT_FILE);
 export async function svgFile(l: Layout, look: Look) {
   const { images } = await loadArt();
   const ids = Object.keys(FILES) as (keyof typeof FILES)[];
-  const [font, ...raw] = await Promise.all([fontBytes(), ...ids.map((id) => fetchFile(FILES[id]))]);
-  const files = Object.fromEntries(ids.map((id, i) => [id, 'data:image/webp;base64,' + base64(raw[i])]));
-  const size = Object.fromEntries(ids.map((id) => [id, [images[id].naturalWidth, images[id].naturalHeight] as [number, number]]));
-  const text = toSvg(compose(l, look), GRADS, files, size, 'data:font/ttf;base64,' + base64(font), W, H, look.title);
+  const [font, fancy, ...raw] = await Promise.all([fontBytes(), fetchFile(TITLE_FILE), ...ids.map((id) => fetchFile(FILES[id]))]);
+  const extra = faces(look);
+  const files = { ...Object.fromEntries(ids.map((id, i) => [id, 'data:image/webp;base64,' + base64(raw[i])])), ...Object.fromEntries(Object.entries(extra).map(([id, f]) => [id, f.src])) };
+  const size = Object.fromEntries(Object.entries({ ...images, ...extra }).map(([id, f]) => [id, [f.naturalWidth, f.naturalHeight] as [number, number]]));
+  const text = toSvg(compose(l, look), GRADS, files, size, 'data:font/ttf;base64,' + base64(font), 'data:font/woff2;base64,' + base64(fancy), W, H, look.title);
   return new Blob([text], { type: 'image/svg+xml;charset=utf-8' });
 }

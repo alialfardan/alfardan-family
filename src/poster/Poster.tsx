@@ -4,12 +4,13 @@ import type { FamilyTreeProcessed } from '../types/family';
 import { BackButton, HeritageAlert, HeritageButton as Button, HeritageCard, HeritageField, HeritageInput, HeritageSearch, HeritageSelect, HeritageTabs, PageHeader } from '../design-system';
 import { ChevronDown, ChevronUp, Copy, Download, FileDown, Image as ImageIcon, Printer, RotateCcw, Undo2 } from '../icons';
 import { useBackLayers } from '../fardan3d/useBackLayers';
-import { buildTree, chosenIn, decodeChoice, descendants, encodeChoice, EVERY, fullName, ideas, indexMen, lineage, linkCode, MAX_SEATS, MIN_SEATS, MISMATCH, searchMen, trunkOf, without, withPath, type Man, type Tree } from './model';
+import { buildTree, chosenIn, decodeChoice, descendants, encodeChoice, EVERY, fullName, ideas, indexMen, lineage, linkCode, MAX_SEATS, MIN_SEATS, MISMATCH, rootsOf, searchMen, trunkOf, without, withPath, type Man, type Tree } from './model';
 import { admit, bases, begin, cleanTitle, count, deepest, depthName, retarget, SCOPES, titleOf, type Design, type Index, type Refusal } from './design';
 import { PAPERS, smallest, suggest, type Order, type Paper } from './layout';
 import { drawLarge, svgFile } from './art';
-import { noteFor, type Look } from './scene';
+import type { Look } from './scene';
 import { posterPdf } from './pdf';
+import { face, type FaceMap } from './faces';
 import { useLayout } from './useLayout';
 import { FullScreen, Viewer } from './Viewer';
 
@@ -75,7 +76,7 @@ function Studio({ registry, root }: Pick<Props, 'registry' | 'root'>) {
     }
   }, [registry, root]);
   if (!index) return <HeritageCard className="p-5"><p role="status">{problem}</p></HeritageCard>;
-  return <Designer index={index} root={root} />;
+  return <Designer index={index} root={root} roots={rootsOf(registry.people, root)} photoOf={(id) => registry.people.get(id)?.photo || null} />;
 }
 
 /** لوحة الرابط إن وُجد وصحّ */
@@ -92,7 +93,10 @@ function fromLink(index: Index): { design: Design | null; error: string } {
   }
 }
 
-function Designer({ index, root }: { index: Index; root: string }) {
+function Designer({ index, root, roots, photoOf }: { index: Index; root: string; roots: string; photoOf: (id: string) => string | null }) {
+  const [withFaces, setWithFaces] = useState(false);
+  const [faces, setFaces] = useState<FaceMap>(new Map());
+  const [loading, setLoading] = useState(false);
   const [opened] = useState(() => fromLink(index));
   const [design, setDesign] = useState<Design | null>(opened.design);
   const [past, setPast] = useState<(Design | null)[]>([]);
@@ -191,18 +195,49 @@ function Designer({ index, root }: { index: Index; root: string }) {
   const shown = sheet ?? last;
   const look = useMemo<Look | null>(() => shown && {
     title,
-    note: noteFor(shown.layout, shown.tree.nodes.length),
+    roots,
     names: shown.tree.nodes.map((n) => n.name),
     dead: shown.tree.nodes.map((n) => n.dead),
+    faces: shown.tree.nodes.map((n) => (withFaces && faces.get(n.id)) || null),
     qr: onSheet ? qr : null,
-  }, [shown, title, onSheet, qr]);
+  }, [shown, title, roots, withFaces, faces, onSheet, qr]);
   const clean = !!sheet && !sheet.layout.faults.length;
+
+  // أصحاب الميداليات: كل أب فوق الجذع له ابن في اللوحة
+  const fathers = useMemo(() => {
+    if (!tree) return [];
+    const has = new Set(tree.nodes.map((n) => n.father));
+    return tree.nodes.flatMap((n, i) => (i >= tree.trunk && has.has(i) && index.get(n.id)) || []);
+  }, [tree, index]);
+
+  // «الصور بدون أسماء»: صور الشجرة نفسها. من لا صورة له، أو تعذّر فتحها، يبقى اسمه
+  const pictured = fathers.filter((m) => photoOf(m.id));
+  const missing = withFaces ? pictured.filter((m) => !faces.has(m.id)).map((m) => m.id).join(' ') : '';
+  const tried = useRef(new Set<string>());
+  useEffect(() => {
+    const list = missing.split(' ').filter((id) => id && !tried.current.has(id));
+    if (!list.length) return;
+    list.forEach((id) => tried.current.add(id));
+    setLoading(true);
+    Promise.all(list.map((id) => face(photoOf(id)!).then((i) => [id, i] as const, () => null))).then((done) => {
+      setFaces((f) => new Map([...f, ...done.flatMap((d) => (d ? [d] : []))]));
+      setLoading(false);
+    });
+  }, [missing]);
+  const choice = (
+    <HeritageField label="في دوائر الآباء" htmlFor="poster-faces" hint={!withFaces ? 'الجذع والأوراق تبقى بالأسماء.' : loading ? 'نجهّز الصور…' : `ظهرت ${num(pictured.filter((m) => faces.has(m.id)).length)} من ${num(fathers.length)}. من لا صورة له في الشجرة يبقى اسمه.`}>
+      <HeritageSelect id="poster-faces" value={withFaces ? '1' : '0'} onChange={(e) => { tried.current.clear(); setWithFaces(e.target.value === '1'); }}>
+        <option value="0">الأسماء فقط</option>
+        <option value="1">الصور بدون أسماء</option>
+      </HeritageSelect>
+    </HeritageField>
+  );
 
   const total = design && !problem ? count(index, design) : 0;
   const viewer = shown && look && (
     <Viewer layout={shown.layout} look={look} focus={sheet ? focus : null} onFocus={setFocus} busy={!sheet} onFull={() => setFull(true)} />
   );
-  const state = error ? <HeritageAlert tone="gold">{error}</HeritageAlert>
+  const state = loading ? <p role="status" className="text-sm text-center py-2">نجهّز الصور…</p> : error ? <HeritageAlert tone="gold">{error}</HeritageAlert>
     : tree && !sheet ? <p role="status" className="text-sm text-center py-2">{tries ? 'نجرّب ترتيباً آخر حتى لا يتلامس اسمان…' : 'نرتّب الأسماء على الأغصان…'}</p>
     : sheet && !clean ? (
       <HeritageAlert tone="gold">
@@ -254,7 +289,7 @@ function Designer({ index, root }: { index: Index; root: string }) {
         design && !problem && (
           <div className="grid gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] items-start">
             <HeritageCard className="p-3 md:p-4 space-y-3 min-w-0">{state}{line}{viewer}{sheet && <p className="text-sm text-center opacity-80">اضغط أي اسم لإبراز نسبه حتى أصل اللوحة. الإبراز لا يظهر في الملفات.</p>}</HeritageCard>
-            <Exports sheet={clean ? sheet : null} look={look} link={link} qr={qr} mark={mark} setMark={setMark} onSheet={onSheet} setOnSheet={setOnSheet} back={() => go('2')} />
+            <Exports sheet={clean && !loading ? sheet : null} look={look} link={link} qr={qr} mark={mark} setMark={setMark} onSheet={onSheet} setOnSheet={setOnSheet} back={() => go('2')} />
           </div>
         )
       ) : (
@@ -262,7 +297,7 @@ function Designer({ index, root }: { index: Index; root: string }) {
           <HeritageCard className="p-4 md:p-6 space-y-5 min-w-0">
             {stage === '1'
               ? <Family index={index} root={root} design={design} pick={(m) => change(begin(m, order))} change={change} notice={notice} next={() => go('2')} />
-              : design && !problem && <Shape index={index} design={design} change={change} notice={notice} undo={undo} canUndo={past.length > 0} reset={() => change(begin(index.get(design.me) ?? index.get(design.tip)!, 'balance'))} next={() => go('3')} />}
+              : design && !problem && <Shape index={index} design={design} change={change} notice={notice} undo={undo} canUndo={past.length > 0} reset={() => change(begin(index.get(design.me) ?? index.get(design.tip)!, 'balance'))} next={() => go('3')} picker={choice} />}
           </HeritageCard>
           {design && !problem && desk && (
             <HeritageCard className="p-4 space-y-3 min-w-0 lg:sticky lg:top-2">{counter}{state}{line}{viewer}</HeritageCard>
@@ -337,7 +372,7 @@ function Family({ index, root, design, pick, change, notice, next }: { index: In
             {!found.length && <p role="status">لم نجد هذا الاسم. جرّب الاسم الأول مع اسم الأب فقط.</p>}
           </div>
         )}
-        {!design && !query.trim() && <Button variant="ghost" onClick={() => choose(index.get(root)!)}>أو ابدأ من {index.get(root)!.name} أصل العائلة</Button>}
+        {!design && !query.trim() && <Button variant="ghost" onClick={() => choose(index.get(root)!)}>شجرة الجد {index.get(root)!.name}، ومنه لقب العائلة</Button>}
       </div>
       {design && me && tip && (
         <>
@@ -415,7 +450,7 @@ function Seats({ design, change }: { design: Design; change: Edit }) {
 const ORDERS: [Order, string][] = [['balance', 'توازن تلقائي'], ['rtl', 'البداية من اليمين'], ['ltr', 'البداية من اليسار']];
 
 /** المرحلة الثانية: اختيار كل غصن، والعنوان والترتيب */
-function Shape({ index, design, change, notice, undo, canUndo, reset, next }: { index: Index; design: Design; change: Edit; notice: React.ReactNode; undo: () => void; canUndo: boolean; reset: () => void; next: () => void }) {
+function Shape({ index, design, change, notice, undo, canUndo, reset, next, picker }: { index: Index; design: Design; change: Edit; notice: React.ReactNode; undo: () => void; canUndo: boolean; reset: () => void; next: () => void; picker: React.ReactNode }) {
   const tip = index.get(design.tip)!;
   const typing = useRef(false);
   return (
@@ -443,6 +478,7 @@ function Shape({ index, design, change, notice, undo, canUndo, reset, next }: { 
             {ORDERS.map(([v, t]) => <option key={v} value={v}>{t}</option>)}
           </HeritageSelect>
         </HeritageField>
+        {picker}
         <HeritageField className="sm:col-span-2" label="عنوان اللوحة" htmlFor="poster-title">
           <HeritageInput id="poster-title" value={design.title} placeholder={titleOf(tip)} maxLength={60} onFocus={() => { typing.current = false; }} onChange={(e) => { change({ ...design, title: cleanTitle(e.target.value) }, typing.current); typing.current = true; }} />
         </HeritageField>
