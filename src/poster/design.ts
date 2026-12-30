@@ -19,8 +19,8 @@ export function admit(index: Index, d: Design): Refusal | null {
   return { need, over: need - d.seats, seats: need <= MAX_SEATS ? need : null, depth, wanted: d };
 }
 
-/** أصل الجذع الممكن: من صاحب التفرّع صعوداً، حتى أقصى عدد لأسماء الجذع */
-export const bases = (tip: Man) => lineage(tip).slice(0, MAX_TRUNK);
+/** الجذع ثابت: من صاحب التفرّع نزولاً إلى فردان في أسفله (قرار المالك) */
+export const trunkTo = (tip: Man) => lineage(tip).slice(0, MAX_TRUNK);
 
 /** ينقل صاحب التفرّع ويُبقي كل اختيار سابق ما زال متصلاً به */
 export function retarget(index: Index, d: Design, tip: Man): Design {
@@ -32,8 +32,7 @@ export function retarget(index: Index, d: Design, tip: Man): Design {
     walk(s);
   });
   walk(tip);
-  const base = bases(tip).some((m) => m.id === d.base) ? d.base : bases(tip).at(-1)!.id;
-  return { ...d, tip: tip.id, base, chosen };
+  return { ...d, tip: tip.id, base: trunkTo(tip).at(-1)!.id, chosen };
 }
 
 /** بداية مناسبة: أكبر فرع من آباء الشخص تتسع له لوحة واضحة بكل ذريته */
@@ -43,7 +42,7 @@ export function begin(me: Man, order: Order = 'balance'): Design {
   if (best) return { me: me.id, base: best.base.id, tip: best.tip.id, chosen: new Set(descendants(best.tip).map((m) => m.id)), seats: best.seats, title: '', order };
   // فرع كبير لا تسعه لوحة كاملة: نأخذ الأجيال التي تتسع
   const tip = me.sons.length || !me.father ? me : me.father;
-  const trunk = bases(tip), room = MAX_SEATS - trunk.length;
+  const trunk = trunkTo(tip), room = MAX_SEATS - trunk.length;
   let depth = 0;
   while (depth < EVERY && descendants(tip, depth + 1).length <= room && descendants(tip, depth + 1).length > descendants(tip, depth).length) depth++;
   const chosen = new Set(descendants(tip, depth).map((m) => m.id));

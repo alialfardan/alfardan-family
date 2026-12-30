@@ -259,6 +259,8 @@ export function decodeChoice(index: ReadonlyMap<string, Man>, code: string): Cho
   walk(man);
   const c = { base, tip, chosen, seats, stale: false };
   if (countOf(index, c) > seats) throw bad();
-  return c;
+  // رابط قديم بجذع أقصر: يُكمَل إلى فردان، إلا إن ضاقت أكبر لوحة عن ذلك
+  const whole = { ...c, base: lineage(man).slice(0, MAX_TRUNK).at(-1)!.id }, need = countOf(index, whole);
+  return need > MAX_SEATS ? c : { ...whole, seats: Math.max(seats, need) };
 }
 export const linkCode = (hash: string) => /^#poster=([\w-]+)/.exec(hash)?.[1] ?? null;
