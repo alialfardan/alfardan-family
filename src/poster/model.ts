@@ -57,14 +57,14 @@ export function indexMen(people: ReadonlyMap<string, Person>, root: string) {
   return index;
 }
 
-/** سلسلة الأجداد من أصل الشجرة صعوداً كما في السجل: «فردان بن … بن الشيخ …». للعرض فقط */
-export function rootsOf(people: ReadonlyMap<string, Person>, root: string) {
+/** أسماء الأجداد فوق أصل الشجرة صعوداً كما في السجل. للعرض فقط */
+export function rootsOf(people: ReadonlyMap<string, Person>, root: string): string[] {
   const names: string[] = [], seen = new Set<string>();
   for (let p = people.get(root); p && !outside(p) && !seen.has(p.key); p = p.parentKey ? people.get(p.parentKey) : undefined) {
     seen.add(p.key);
     names.push(p.name.trim().replace(/\s+/g, ' '));
   }
-  return names.length > 1 ? names.join(' بن ') : '';
+  return names.slice(1);
 }
 
 /** من الشخص صعوداً إلى الجد المؤسس */
@@ -197,13 +197,14 @@ export function auditLineage(people: ReadonlyMap<string, Person>, nodes: Leafy[]
   return faults;
 }
 
-/** اقتراحات تناسب حجم كل فرع: أكبر جد تتسع ذريته كلها في كل سعة. */
+/** اقتراحات تناسب حجم كل فرع: أكبر جد تتسع ذريته كلها في كل سعة، مع جذع يصل إلى أصل العائلة. */
 export function ideas(me: Man) {
   const chain = lineage(me);
-  const out: { tip: Man; seats: number }[] = [];
+  const out: { tip: Man; base: Man; seats: number }[] = [];
+  const above = (m: Man) => chain.slice(chain.indexOf(m) + 1).slice(0, MAX_TRUNK - 1);
   for (const seats of [50, 100, 150, 200, 300]) {
-    const tip = chain.filter((m) => m.total <= seats).at(-1);
-    if (tip && tip.total > 1 && !out.some((o) => o.tip === tip)) out.push({ tip, seats: Math.max(MIN_SEATS, tip.total) });
+    const tip = chain.filter((m) => m.total + above(m).length <= seats).at(-1);
+    if (tip && tip.total > 1 && !out.some((o) => o.tip === tip)) out.push({ tip, base: above(tip).at(-1) ?? tip, seats: Math.max(MIN_SEATS, tip.total + above(tip).length) });
   }
   return out;
 }

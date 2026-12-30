@@ -116,8 +116,11 @@ if (only.includes('flow')) await section('المسار', async () => {
   // الجذع يطول ولا يسقط أحد، والاختيار يبقى
   const base = p.locator('#poster-base');
   const count = await base.locator('option').count();
-  await base.selectOption({ index: Math.min(3, count - 1) });
-  ok('زيادة أسماء الجذع تُحسب من السعة', (await total(p)) === n1 + Math.min(3, count - 1) || (await p.getByText('لم نغيّر شيئاً من اختياراتك').count()) === 1, String(await total(p)));
+  ok('الجذع يبدأ من أصل العائلة', count > 1 && (await base.evaluate((e) => e.selectedIndex)) === count - 1);
+  await base.selectOption({ index: 0 });
+  ok('تقصير الجذع يُنقص العدد', (await total(p)) === n1 - (count - 1), String(await total(p)));
+  await base.selectOption({ index: count - 1 });
+  ok('زيادة أسماء الجذع تُحسب من السعة', (await total(p)) === n1, String(await total(p)));
   if (await p.getByRole('button', { name: /ارفع السعة/ }).count()) await p.getByRole('button', { name: /ارفع السعة/ }).click();
   const n2 = await total(p);
   await stage(p, 2);

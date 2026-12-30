@@ -108,6 +108,7 @@ test('لكل رجل بداية صالحة ضمن السعة', () => {
   for (const m of index.values()) {
     const d = design.begin(m);
     assert.equal(design.admit(index, d), null);
+    if (model.lineage(m).length <= 10) assert.equal(d.base, 'm0');
     assert.ok(d.seats >= 50 && d.seats <= 300);
     assert.deepEqual(auditLineage(people, buildTree(index, d).nodes, 1), []);
   }

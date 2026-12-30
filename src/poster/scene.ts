@@ -180,7 +180,7 @@ export function scene(l: Layout, look: Look, width: { title: number; roots: numb
   const text = (t: string, x: number, y: number, size: number, fill: string, latin = false) => ops.push({ t: 'w', text: t, x, y, size, fill, latin });
   ops.push({ t: 'i', src: 'frame', x: 0, y: 0, w: W, h: H }, { t: 'i', src: 'logo', x: 631, y: 57, w: 138, h: 138 });
   const size = Math.min(68, (650 * TEXT) / width.title);
-  ops.push({ t: 'w', text: look.title, x: CX, y: 267 + size * 0.24, size, fill: '@letter', halo: GILT, haloWidth: size * 0.055, title: true });
+  ops.push({ t: 'w', text: look.title, x: CX, y: 267 + size * 0.24, size, fill: '@letter', halo: GILT, haloWidth: size * 0.055, type: 'title' });
   for (const side of [1, -1])
     ops.push({ t: 'g', m: [0.42 * side, 0, 0, 0.42, side === 1 ? 284 : 1116, 260], kids: [
       { t: 'p', d: 'M0 0Q80 -2 145 0Q80 2 0 0', fill: 'rgb(174,120,41)' },
@@ -195,7 +195,7 @@ export function scene(l: Layout, look: Look, width: { title: number; roots: numb
   for (const x of [1152, 248]) {
     ops.push({ t: 'p', d: `M${x - 118} 1600Q${x - 60} 1597 ${x - 20} 1600Q${x - 60} 1603 ${x - 118} 1600ZM${x + 118} 1600Q${x + 60} 1597 ${x + 20} 1600Q${x + 60} 1603 ${x + 118} 1600ZM${x} 1591l9 9-9 9-9-9Z`, fill: 'rgb(177,122,21)' });
   }
-  const fancy = (t: string, x: number, y: number, size: number) => ops.push({ t: 'w', text: t, x, y, size, fill: INK_TITLE, title: true });
+  const fancy = (t: string, x: number, y: number, size: number) => ops.push({ t: 'w', text: t, x, y, size, fill: INK_TITLE, type: 'title' });
   for (const [x, dead, t] of [[1214, false, 'أب'], [1090, true, 'أب متوفّى']] as const) {
     ops.push({ t: 'g', m: move(x, 1668, 0, 0.62), kids: medal(dead) });
     fancy(t, x, 1743, 33);
@@ -205,7 +205,7 @@ export function scene(l: Layout, look: Look, width: { title: number; roots: numb
     fancy(digits(l.spots.length), 248, 1692, 78);
     fancy(noun(l.spots.length), 248, 1743, 36);
   }
-  if (look.roots) ops.push({ t: 'w', text: look.roots, x: CX, y: 1871, size: Math.min(38, (640 * TEXT) / width.roots), fill: INK_TITLE, title: true });
+  if (look.roots) ops.push({ t: 'w', text: look.roots, x: CX, y: 1871, size: Math.min(36, (640 * TEXT) / width.roots), fill: INK_TITLE, type: 'roots' });
   text('alfardanfamily.com', CX, 1907, 22, 'rgb(24,65,52)', true);
   return ops;
 }
