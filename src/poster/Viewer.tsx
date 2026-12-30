@@ -77,7 +77,8 @@ export function Viewer({ layout, look, focus, onFocus, busy, onClose, onFull }: 
       <div
         ref={box}
         dir="ltr"
-        className={`overflow-auto overscroll-contain rounded-xl ${full ? 'flex-1 min-h-0' : ''}`}
+        // داخل الصفحة لا يحبس الإطار الإصبع: يمرّر الصفحة، وعند التكبير يمرّر اللوحة ثم الصفحة عند حافتها
+        className={`rounded-xl ${full ? 'flex-1 min-h-0 overflow-auto overscroll-contain' : zoom > 1 ? 'overflow-auto' : 'overflow-hidden'}`}
         style={{ touchAction: 'pan-x pan-y', maxHeight: full ? undefined : 'calc(100dvh - 12rem)' }}
         onTouchStart={(e) => { if (e.touches.length === 2) pinch.current = { d: span(e.touches), z: zoom }; }}
         onTouchMove={(e) => { if (e.touches.length === 2 && pinch.current) to((pinch.current.z * span(e.touches)) / pinch.current.d); }}
