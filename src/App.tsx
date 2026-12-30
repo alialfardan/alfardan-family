@@ -629,6 +629,8 @@ export default function App() {
   }, [registry.people]);
 
   // Navigation State - defaults to 'home'
+  // زر الرجوع في صفحة اللوحة يعيد إلى الصفحة التي فُتحت منها
+  const [posterFromHome, setPosterFromHome] = useState(false);
   const [currentTab, setCurrentTab] = useState<ActiveTab>(() => location.hash.startsWith('#poster=') ? 'poster' : 'home');
   // لوحة الشجرة: رابط مشارك يُفتح والموقع مفتوح، والعودة إليها بعد «أنا من العائلة»
   const posterWantedRef = useRef(false);
@@ -3177,6 +3179,7 @@ export default function App() {
               videos={familyVideos}
               onOpenMemories={() => { setMemoriesOrigin('home'); setCurrentTab('memories'); }}
               onQuickNav={(tab) => {
+                if (tab === 'poster') setPosterFromHome(true);
                 if (tab === 'memories') setMemoriesOrigin('home');
                 handleTabChange(tab);
               }}
@@ -3189,7 +3192,7 @@ export default function App() {
             <React.Suspense fallback={<p className="p-6">جارٍ تجهيز اللوحة…</p>}>
               <Poster registry={registry} root={mainFardanKey} allowed={isFamilyMember || isAuthorized}
                 unlock={() => { posterWantedRef.current = true; handleTabChange('home'); setFamilyGateRequest(n=>n+1); }}
-                back={() => handleTabChange('tree')} />
+                from={posterFromHome ? 'الرئيسية' : 'الشجرة التفاعلية'} back={() => handleTabChange(posterFromHome ? 'home' : 'tree')} />
             </React.Suspense>
           </div>
         )}
@@ -3197,7 +3200,7 @@ export default function App() {
           <div className="hds-skin relative w-full h-full">
             {/* Tree Canvas */}
             <TreeCanvas
-              onPoster={() => { setIsDrawerOpen(false); handleTabChange('poster'); }}
+              onPoster={() => { setPosterFromHome(false); setIsDrawerOpen(false); handleTabChange('poster'); }}
               registry={registry}
               selectedKey={selectedKey}
               onSelectPerson={handleSelectPerson}
