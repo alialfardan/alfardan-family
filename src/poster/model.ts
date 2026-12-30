@@ -57,6 +57,16 @@ export function indexMen(people: ReadonlyMap<string, Person>, root: string) {
   return index;
 }
 
+/** سلسلة الأجداد من أصل الشجرة صعوداً كما في السجل: «فردان بن … بن الشيخ …». للعرض فقط */
+export function rootsOf(people: ReadonlyMap<string, Person>, root: string) {
+  const names: string[] = [], seen = new Set<string>();
+  for (let p = people.get(root); p && !outside(p) && !seen.has(p.key); p = p.parentKey ? people.get(p.parentKey) : undefined) {
+    seen.add(p.key);
+    names.push(p.name.trim().replace(/\s+/g, ' '));
+  }
+  return names.length > 1 ? names.join(' بن ') : '';
+}
+
 /** من الشخص صعوداً إلى الجد المؤسس */
 export function lineage(m: Man | null): Man[] {
   const all: Man[] = [];

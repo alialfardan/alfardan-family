@@ -51,7 +51,8 @@ export function begin(me: Man, order: Order = 'balance'): Design {
 
 /** العنوان: حروف عربية وأرقام وعلامات بسيطة، ليطابق خط اللوحة في كل ملف */
 export const cleanTitle = (t: string) => t.replace(/[^\u0621-\u064a\u0660-\u0669\d\s().،:•-]/g, '').replace(/\s+/g, ' ').slice(0, 60);
-export const titleOf = (tip: Man) => (tip.father ? 'ذرية ' : 'شجرة عائلة ') + lineage(tip).slice(0, 4).map((m) => m.name).join(' بن ');
+/** «الفردان» لقب العائلة، فلوحة الأصل باسم العائلة لا باسم الجد وحده */
+export const titleOf = (tip: Man) => (tip.father ? 'ذرية ' + lineage(tip).slice(0, 4).map((m) => m.name).join(' بن ') : 'شجرة عائلة الفردان');
 
 export const SCOPES = [
   { depth: 0, label: 'الشخص فقط' },

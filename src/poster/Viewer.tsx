@@ -30,7 +30,7 @@ export function Viewer({ layout, look, focus, onFocus, busy, onClose, onFull }: 
     // الرسم في لوحة خفية ثم نقله، فلا تومض المعاينة
     let alive = true;
     const c = document.createElement('canvas');
-    drawOps(c, compose(layout, look), sharp)
+    drawOps(c, compose(layout, look), look, sharp)
       .then(() => {
         const t = base.current;
         if (!alive || !t) return;
@@ -45,7 +45,7 @@ export function Viewer({ layout, look, focus, onFocus, busy, onClose, onFull }: 
   }, [layout, look, sharp]);
   useEffect(() => {
     const c = top.current;
-    if (c && focus !== null && focus < layout.spots.length) drawOps(c, path(layout, look, focus), sharp).catch(() => {});
+    if (c && focus !== null && focus < layout.spots.length) drawOps(c, path(layout, look, focus), look, sharp).catch(() => {});
   }, [layout, look, focus, sharp]);
 
   const to = (z: number) => {
