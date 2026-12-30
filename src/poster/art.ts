@@ -7,7 +7,8 @@ const FILES = { frame: '/poster/frame.webp', root: '/poster/root.webp', bark: '/
 const FONT_FILE = '/poster/majlis.ttf';
 const TITLE_FILE = '/poster/title.woff2';
 const FACE = '"Majlis Poster", "Noto Naskh Arabic", serif';
-const TITLE_FACE = '"Majlis Title", ' + FACE;
+const ROOTS_FILE = '/poster/roots.woff2';
+const TYPES = { title: '"Majlis Title", ' + FACE, roots: '"Majlis Roots", ' + FACE };
 export type Art = { images: Record<string, HTMLImageElement> };
 
 let art: Promise<Art> | null = null;
@@ -15,6 +16,7 @@ export function loadArt(): Promise<Art> {
   art ??= (async () => {
     const font = new FontFace('Majlis Poster', `url(${FONT_FILE})`, { weight: '700' });
     const fancy = new FontFace('Majlis Title', `url(${TITLE_FILE})`, { weight: '700' });
+    const base = new FontFace('Majlis Roots', `url(${ROOTS_FILE})`, { weight: '700' });
     const [list] = await Promise.all([
       Promise.all(Object.entries(FILES).map(async ([id, src]) => {
         const i = new Image();
@@ -22,7 +24,7 @@ export function loadArt(): Promise<Art> {
         await i.decode();
         return [id, i] as const;
       })),
-      ...[font, fancy].map((x) => x.load().then((f) => document.fonts.add(f))),
+      ...[font, fancy, base].map((x) => x.load().then((f) => document.fonts.add(f))),
     ]);
     return { images: Object.fromEntries(list) };
   })();
@@ -32,9 +34,9 @@ export function loadArt(): Promise<Art> {
 
 let ruler: CanvasRenderingContext2D | null = null;
 /** عرض النص بحجم TEXT. يُستدعى بعد تحميل الخط */
-export function measure(text: string, title = false) {
+export function measure(text: string, type?: keyof typeof TYPES) {
   ruler ??= document.createElement('canvas').getContext('2d')!;
-  ruler.font = `700 100px ${title ? TITLE_FACE : FACE}`;
+  ruler.font = `700 100px ${type ? TYPES[type] : FACE}`;
   return (ruler.measureText(text).width * TEXT) / 100;
 }
 
@@ -45,15 +47,15 @@ export async function drawOps(canvas: HTMLCanvasElement, ops: Op[], look: Look, 
   const g = canvas.getContext('2d')!;
   g.scale(scale, scale);
   g.imageSmoothingQuality = 'high';
-  toCanvas(g, ops, GRADS, { ...images, ...faces(look) }, FACE, TITLE_FACE, skip);
+  toCanvas(g, ops, GRADS, { ...images, ...faces(look) }, FACE, TYPES, skip);
 }
 /** الصور الشخصية المختارة، برقم صاحبها في اللوحة لا بمعرّفه */
 const faces = (look: Look): Record<string, HTMLImageElement> => Object.fromEntries((look.faces ?? []).flatMap((f, i) => (f ? [['face' + i, f]] : [])));
 /** الخط الفخم يقرّب الكلمات، فنوسّع ما بينها */
 const airy = (t: string) => t.replace(/ /g, ' \u00a0');
 export function compose(l: Layout, look: Look) {
-  const title = airy(look.title), roots = airy(look.roots);
-  return scene(l, { ...look, title, roots }, { title: measure(title, true), roots: measure(roots, true) });
+  const title = airy(look.title);
+  return scene(l, { ...look, title }, { title: measure(title, 'title'), roots: measure(look.roots, 'roots') });
 }
 
 /** مسار نسب شخص حتى أصل اللوحة، ليُرسم وحده فوق لوحة معتّمة */
@@ -95,10 +97,10 @@ export const fontBytes = () => fetchFile(FONT_FILE);
 export async function svgFile(l: Layout, look: Look) {
   const { images } = await loadArt();
   const ids = Object.keys(FILES) as (keyof typeof FILES)[];
-  const [font, fancy, ...raw] = await Promise.all([fontBytes(), fetchFile(TITLE_FILE), ...ids.map((id) => fetchFile(FILES[id]))]);
+  const [font, fancy, base, ...raw] = await Promise.all([fontBytes(), fetchFile(TITLE_FILE), fetchFile(ROOTS_FILE), ...ids.map((id) => fetchFile(FILES[id]))]);
   const extra = faces(look);
   const files = { ...Object.fromEntries(ids.map((id, i) => [id, 'data:image/webp;base64,' + base64(raw[i])])), ...Object.fromEntries(Object.entries(extra).map(([id, f]) => [id, f.src])) };
   const size = Object.fromEntries(Object.entries({ ...images, ...extra }).map(([id, f]) => [id, [f.naturalWidth, f.naturalHeight] as [number, number]]));
-  const text = toSvg(compose(l, look), GRADS, files, size, 'data:font/ttf;base64,' + base64(font), 'data:font/woff2;base64,' + base64(fancy), W, H, look.title);
+  const text = toSvg(compose(l, look), GRADS, files, size, 'data:font/ttf;base64,' + base64(font), { title: 'data:font/woff2;base64,' + base64(fancy), roots: 'data:font/woff2;base64,' + base64(base) }, W, H, look.title);
   return new Blob([text], { type: 'image/svg+xml;charset=utf-8' });
 }

@@ -93,7 +93,7 @@ function fromLink(index: Index): { design: Design | null; error: string } {
   }
 }
 
-function Designer({ index, root, roots, photoOf }: { index: Index; root: string; roots: string; photoOf: (id: string) => string | null }) {
+function Designer({ index, root, roots, photoOf }: { index: Index; root: string; roots: string[]; photoOf: (id: string) => string | null }) {
   const [withFaces, setWithFaces] = useState(false);
   const [faces, setFaces] = useState<FaceMap>(new Map());
   const [loading, setLoading] = useState(false);
@@ -195,12 +195,13 @@ function Designer({ index, root, roots, photoOf }: { index: Index; root: string;
   const shown = sheet ?? last;
   const look = useMemo<Look | null>(() => shown && {
     title,
-    roots,
+    // ما فوق أسفل الجذع مباشرة، فلا يتكرر اسم ولا يسقط من السلسلة أحد
+    roots: [...lineage(index.get(shown.tree.nodes[0].id) ?? null).slice(1).map((m) => m.name), ...roots].join(' بن '),
     names: shown.tree.nodes.map((n) => n.name),
     dead: shown.tree.nodes.map((n) => n.dead),
     faces: shown.tree.nodes.map((n) => (withFaces && faces.get(n.id)) || null),
     qr: onSheet ? qr : null,
-  }, [shown, title, roots, withFaces, faces, onSheet, qr]);
+  }, [shown, index, title, roots, withFaces, faces, onSheet, qr]);
   const clean = !!sheet && !sheet.layout.faults.length;
 
   // أصحاب الميداليات: كل أب فوق الجذع له ابن في اللوحة
@@ -385,10 +386,10 @@ function Family({ index, root, design, pick, change, notice, next }: { index: In
             {ideas(me).map((o) => {
               const on = o.tip === tip;
               return (
-                <Button key={o.tip.id} block variant={on ? 'primary' : 'secondary'} aria-pressed={on} onClick={() => change({ ...design, tip: o.tip.id, base: o.tip.id, seats: Math.max(design.seats, o.seats), chosen: new Set(descendants(o.tip).map((m) => m.id)) })}>
+                <Button key={o.tip.id} block variant={on ? 'primary' : 'secondary'} aria-pressed={on} onClick={() => change({ ...design, tip: o.tip.id, base: o.base.id, seats: Math.max(design.seats, o.seats), chosen: new Set(descendants(o.tip).map((m) => m.id)) })}>
                   <span className="flex-1 min-w-0 text-right">
                     <span className="block font-bold">{fullName(o.tip, 3)}</span>
-                    <span className="block text-sm font-normal opacity-80">كل ذريته في لوحة من {names(o.tip.total)}</span>
+                    <span className="block text-sm font-normal opacity-80">كل ذريته في لوحة من {names(o.tip.total + lineage(o.tip).findIndex((m) => m === o.base))}</span>
                   </span>
                 </Button>
               );

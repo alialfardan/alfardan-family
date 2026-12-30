@@ -32,7 +32,7 @@ export function retarget(index: Index, d: Design, tip: Man): Design {
     walk(s);
   });
   walk(tip);
-  const base = bases(tip).some((m) => m.id === d.base) ? d.base : tip.id;
+  const base = bases(tip).some((m) => m.id === d.base) ? d.base : bases(tip).at(-1)!.id;
   return { ...d, tip: tip.id, base, chosen };
 }
 
@@ -40,13 +40,14 @@ export function retarget(index: Index, d: Design, tip: Man): Design {
 export function begin(me: Man, order: Order = 'balance'): Design {
   const list = ideas(me);
   const best = list.filter((o) => o.seats <= 150).at(-1) ?? list[0];
-  if (best) return { me: me.id, base: best.tip.id, tip: best.tip.id, chosen: new Set(descendants(best.tip).map((m) => m.id)), seats: best.seats, title: '', order };
+  if (best) return { me: me.id, base: best.base.id, tip: best.tip.id, chosen: new Set(descendants(best.tip).map((m) => m.id)), seats: best.seats, title: '', order };
   // فرع كبير لا تسعه لوحة كاملة: نأخذ الأجيال التي تتسع
   const tip = me.sons.length || !me.father ? me : me.father;
+  const trunk = bases(tip), room = MAX_SEATS - trunk.length;
   let depth = 0;
-  while (depth < EVERY && descendants(tip, depth + 1).length + 1 <= MAX_SEATS && descendants(tip, depth + 1).length > descendants(tip, depth).length) depth++;
+  while (depth < EVERY && descendants(tip, depth + 1).length <= room && descendants(tip, depth + 1).length > descendants(tip, depth).length) depth++;
   const chosen = new Set(descendants(tip, depth).map((m) => m.id));
-  return { me: me.id, base: tip.id, tip: tip.id, chosen, seats: Math.max(MIN_SEATS, chosen.size + 1), title: '', order };
+  return { me: me.id, base: trunk.at(-1)!.id, tip: tip.id, chosen, seats: Math.max(MIN_SEATS, chosen.size + trunk.length), title: '', order };
 }
 
 /** العنوان: حروف عربية وأرقام وعلامات بسيطة، ليطابق خط اللوحة في كل ملف */
