@@ -132,7 +132,7 @@ test('لا نساء ولا معرّفات في أي ملف، وكل الأسما
   const people = record(119, 2, 9);
   const { tree, sheet } = poster(people, 2);
   const look = { title: 'ذرية سالم', roots: 'سالم بن ناصر', names: tree.nodes.map((n) => n.name), dead: tree.nodes.map((n) => n.dead), qr: null };
-  const ops = scene.scene(sheet, look, { title: 100, roots: 100 });
+  const ops = scene.scene(sheet, look, { title: 100, up: 40, down: 15, roots: 100 });
   const files = Object.fromEntries(['frame', 'root', 'bark', 'leaf', 'sprig', 'logo'].map((k) => [k, 'data:,']));
   const sizes = Object.fromEntries(Object.keys(files).map((k) => [k, [10, 10]]));
   const svg = ink.toSvg(ops, scene.GRADS, files, sizes, 'data:,', 'data:,', 1400, 1980, look.title);
