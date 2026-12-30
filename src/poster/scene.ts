@@ -175,12 +175,13 @@ export function trail(l: Layout, look: Look, ids: Set<number>): Op[] {
   return [...layers(l.limbs.filter((e) => ids.has(e.child))).map(wood), ...l.spots.flatMap((_, i) => (ids.has(i) ? [member(l, i, look)] : []))];
 }
 
-export function scene(l: Layout, look: Look, width: { title: number; roots: number }): Op[] {
+export function scene(l: Layout, look: Look, width: { title: number; up: number; down: number; roots: number }): Op[] {
   const ops: Op[] = [];
   const text = (t: string, x: number, y: number, size: number, fill: string, latin = false) => ops.push({ t: 'w', text: t, x, y, size, fill, latin });
   ops.push({ t: 'i', src: 'frame', x: 0, y: 0, w: W, h: H }, { t: 'i', src: 'logo', x: 631, y: 57, w: 138, h: 138 });
-  const size = Math.min(68, (650 * TEXT) / width.title);
-  ops.push({ t: 'w', text: look.title, x: CX, y: 267 + size * 0.24, size, fill: '@letter', halo: GILT, haloWidth: size * 0.055, type: 'title' });
+  // بين الشعار وأعلى الشجرة مهما علا الحرف أو نزل
+  const size = Math.min(62, (650 * TEXT) / width.title, (106 * TEXT) / (width.up + width.down));
+  ops.push({ t: 'w', text: look.title, x: CX, y: 254 + (size * (width.up - width.down)) / TEXT / 2, size, fill: '@letter', halo: GILT, haloWidth: size * 0.045, type: 'title' });
   for (const side of [1, -1])
     ops.push({ t: 'g', m: [0.42 * side, 0, 0, 0.42, side === 1 ? 284 : 1116, 260], kids: [
       { t: 'p', d: 'M0 0Q80 -2 145 0Q80 2 0 0', fill: 'rgb(174,120,41)' },
@@ -195,7 +196,7 @@ export function scene(l: Layout, look: Look, width: { title: number; roots: numb
   for (const x of [1152, 248]) {
     ops.push({ t: 'p', d: `M${x - 118} 1600Q${x - 60} 1597 ${x - 20} 1600Q${x - 60} 1603 ${x - 118} 1600ZM${x + 118} 1600Q${x + 60} 1597 ${x + 20} 1600Q${x + 60} 1603 ${x + 118} 1600ZM${x} 1591l9 9-9 9-9-9Z`, fill: 'rgb(177,122,21)' });
   }
-  const fancy = (t: string, x: number, y: number, size: number) => ops.push({ t: 'w', text: t, x, y, size, fill: INK_TITLE, type: 'title' });
+  const fancy = (t: string, x: number, y: number, size: number) => ops.push({ t: 'w', text: t, x, y, size, fill: INK_TITLE, type: 'roots' });
   for (const [x, dead, t] of [[1214, false, 'أب'], [1090, true, 'أب متوفّى']] as const) {
     ops.push({ t: 'g', m: move(x, 1668, 0, 0.62), kids: medal(dead) });
     fancy(t, x, 1743, 33);

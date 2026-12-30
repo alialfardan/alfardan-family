@@ -51,11 +51,17 @@ export async function drawOps(canvas: HTMLCanvasElement, ops: Op[], look: Look, 
 }
 /** الصور الشخصية المختارة، برقم صاحبها في اللوحة لا بمعرّفه */
 const faces = (look: Look): Record<string, HTMLImageElement> => Object.fromEntries((look.faces ?? []).flatMap((f, i) => (f ? [['face' + i, f]] : [])));
-/** الخط الفخم يقرّب الكلمات، فنوسّع ما بينها */
-const airy = (t: string) => t.replace(/ /g, ' \u00a0');
+/** خط العنوان يقرّب الكلمات ويترك فراغاً بعد راء «ذرية»، فنوسّع الأول ونسدّ الثاني */
+const airy = (t: string) => t.replace(/ /g, ' \u00a0').replace(/ذرية/g, 'ذر\u200dية');
+/** ارتفاع العنوان فوق السطر ونزوله تحته بحجم TEXT: يختلفان كثيراً من اسم إلى آخر في هذا الخط */
+function tall(text: string) {
+  measure(text, 'title');
+  const m = ruler!.measureText(text);
+  return { up: (m.actualBoundingBoxAscent * TEXT) / 100, down: (m.actualBoundingBoxDescent * TEXT) / 100 };
+}
 export function compose(l: Layout, look: Look) {
   const title = airy(look.title);
-  return scene(l, { ...look, title }, { title: measure(title, 'title'), roots: measure(look.roots, 'roots') });
+  return scene(l, { ...look, title }, { title: measure(title, 'title'), ...tall(title), roots: measure(look.roots, 'roots') });
 }
 
 /** مسار نسب شخص حتى أصل اللوحة، ليُرسم وحده فوق لوحة معتّمة */
