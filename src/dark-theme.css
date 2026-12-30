@@ -119,8 +119,6 @@ html.dark input, html.dark textarea, html.dark select { color: #e6efe9; }
 :where(html.dark) :where(.hds-skin, .hds-overlay) .bg-white\/20{background-color:color-mix(in srgb, var(--dk-bg-white, #0f1f19) 20%, transparent)}
 :where(html.dark) .bg-white\/5{background-color:rgba(15,31,25,0.05)}
 :where(html.dark) :where(.hds-skin, .hds-overlay) .bg-white\/5{background-color:color-mix(in srgb, var(--dk-bg-white, #0f1f19) 5%, transparent)}
-:where(html.dark) .bg-white\/60{background-color:rgba(15,31,25,0.60)}
-:where(html.dark) :where(.hds-skin, .hds-overlay) .bg-white\/60{background-color:color-mix(in srgb, var(--dk-bg-white, #0f1f19) 60%, transparent)}
 :where(html.dark) .bg-white\/80{background-color:rgba(15,31,25,0.80)}
 :where(html.dark) :where(.hds-skin, .hds-overlay) .bg-white\/80{background-color:color-mix(in srgb, var(--dk-bg-white, #0f1f19) 80%, transparent)}
 :where(html.dark) .bg-white\/85{background-color:rgba(15,31,25,0.85)}

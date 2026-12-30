@@ -1,0 +1,7 @@
+/* خلفيات الشجرة المصوّرة: مناظر مولّدة بلا أشخاص. يُحمَّل منها ما يناسب الشاشة والوضع وحده. */
+.crown-sky { background: rgb(214 226 222) url(/crown/day-wide.webp) center bottom / cover no-repeat; }
+.dark .crown-sky { background-color: rgb(7 18 43); background-image: url(/crown/night-wide.webp); }
+@media (orientation: portrait) {
+  .crown-sky { background-image: url(/crown/day-tall.webp); }
+  .dark .crown-sky { background-image: url(/crown/night-tall.webp); }
+}

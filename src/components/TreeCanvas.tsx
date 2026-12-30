@@ -1,4 +1,4 @@
-import { HeritageButton as PosterButton } from '../design-system';
+import { ViewSwitch } from '../crown/ViewSwitch';
 import React, { useEffect, useRef, useState, useMemo, useCallback } from 'react';
 import { displayTitle } from '../utils/personTitle';
 import './tree-canvas-bg.css';
@@ -14,7 +14,7 @@ import {
   getChildrenOfSpouse,
   resolveMainFardanKey
 } from '../data/treeManager';
-import { ZoomIn, ZoomOut, RotateCcw, Target, Maximize2, Minimize2, Plus, Search, X, Users, Eye, EyeOff, Network, TreeIcon } from '../icons';
+import { ZoomIn, ZoomOut, RotateCcw, Target, Maximize2, Minimize2, Plus, Search, X, Users, Eye, EyeOff, Network } from '../icons';
 import { MemberAvatar, sanitizeAvatarUrl, markAvatarUrlFailed, getSilhouetteDataUri } from './MemberAvatar';
 
 interface TreeCanvasProps {
@@ -34,7 +34,8 @@ interface TreeCanvasProps {
   showFemales?: boolean;
   onToggleFemales?: () => void;
   isAuthorized?: boolean;
-  onPoster?: () => void;
+  /** التبديل إلى الشجرة المصوّرة */
+  onCrown?: () => Promise<void>;
   onOpenSearchResults?: (query: string) => void;
   isPrivacyRestricted?: boolean;
 }
@@ -144,7 +145,7 @@ export const TreeCanvas: React.FC<TreeCanvasProps> = ({
   onResetTree,
   isFamilyMember,
   isAuthorized = false,
-  onPoster,
+  onCrown,
   onOpenSearchResults,
   isPrivacyRestricted = false,
   showFemales = true,
@@ -1156,14 +1157,8 @@ export const TreeCanvas: React.FC<TreeCanvasProps> = ({
               </span>
             </button>
 
-            {/* لوحة الشجرة للطباعة */}
-            {onPoster && (
-              <PosterButton variant="gold" size="sm" className="flex-shrink-0 !px-2.5 !gap-1.5 !text-[11px] md:!text-xs whitespace-nowrap" onClick={onPoster} title="صمّم لوحة شجرة عائلتك" aria-label="صمّم لوحة شجرة عائلتك">
-                <TreeIcon className="w-4 h-4 flex-shrink-0" />
-                <span className="lg:hidden">صمّم لوحتك</span>
-                <span className="hidden lg:inline">صمّم لوحة شجرة عائلتك</span>
-              </PosterButton>
-            )}
+            {/* الشجرة التفاعلية ↔ الشجرة المصوّرة */}
+            {onCrown && <ViewSwitch crown={false} onSwitch={onCrown} />}
 
             {/* أفقي ↔ عمودي (مفتاح منزلق مثل الشمس والقمر) */}
             <button
