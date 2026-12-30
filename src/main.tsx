@@ -6,6 +6,7 @@ import './mobile-nav.css';
 import './safe-area.css';
 import './look.css';
 import './look.ts';
+import './pwa/installPrompt';
 import { unregisterServiceWorkersAndClearCaches, registerServiceWorker } from './pwa/registerServiceWorker';
 
 unregisterServiceWorkersAndClearCaches();

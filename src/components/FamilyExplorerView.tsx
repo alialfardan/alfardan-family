@@ -495,8 +495,8 @@ export const FamilyExplorerView: React.FC<FamilyExplorerViewProps> = ({
               </span>
             </div>
 
-            {/* Mobile PWA Install Button directly under the 'أنا من العائلة' button */}
-            <InstallAppButton />
+            {/* زر تثبيت التطبيق: لأفراد العائلة فقط، ولا يظهر للزائر (طلب المالك 30 ديسمبر 2026) */}
+            {(isFamilyMember || isAuthorized) && <InstallAppButton />}
 
             {/* Prominent Search Bar directly under the 'أنا من العائلة' button */}
             <div ref={heroSearchRef} className="pt-2 max-w-xl mx-auto w-full relative z-50 text-right">
