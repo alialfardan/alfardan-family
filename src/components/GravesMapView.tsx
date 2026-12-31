@@ -264,7 +264,7 @@ const GravesMapView: React.FC<GravesMapViewProps> = ({ people, lineageOf, isAuth
 
   const chip = (on: boolean) =>
     `min-h-[40px] px-3 rounded-full inline-flex items-center gap-1.5 text-xs font-bold border transition-colors cursor-pointer ${
-      on ? 'bg-amber-300 text-amber-950 border-amber-300' : 'bg-white/10 text-white border-white/25 hover:bg-white/20'
+      on ? 'bg-amber-300 text-[var(--hds-gold-ink)] border-amber-300' : 'bg-white/10 text-white border-white/25 hover:bg-white/20'
     }`;
 
   return (
