@@ -11,7 +11,7 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { X, Search, LocateFixed, MapPin, Navigation, Eye, EyeOff } from '../icons';
 import type { ProcessedPerson } from '../types/family';
-import { BRANCH_COLORS } from '../data/treeManager';
+import { BRANCH_COLORS, normalizeArabic } from '../data/treeManager';
 import { formatGregorianAr, formatHijriAr } from '../utils/hijri';
 
 type GravePerson = ProcessedPerson & { spouseOwnerKey?: string };
@@ -59,8 +59,8 @@ function distanceMeters(a: [number, number], b: [number, number]): number {
 
 const honorific = (p: GravePerson) => (p.gender === 'f' ? 'المرحومة' : 'المرحوم');
 const deathLine = (p: GravePerson) => formatGregorianAr(p.deathDate) || (p.deathYear ? `${p.deathYear}م` : null);
-const normalize = (s: string) =>
-  s.replace(/[إأآا]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/\s+/g, ' ').trim();
+// مطابقة الأسماء كبقية الموقع: «عبدالرؤوف» = «عبد الرؤوف»
+const normalize = normalizeArabic;
 
 const GravesMapView: React.FC<GravesMapViewProps> = ({ people, lineageOf, isAuthorized, onOpenCard, onSaveLocation, onClose }) => {
   const mapEl = useRef<HTMLDivElement>(null);
@@ -314,7 +314,8 @@ const GravesMapView: React.FC<GravesMapViewProps> = ({ people, lineageOf, isAuth
                 className="w-full min-h-[44px] px-4 rounded-2xl bg-white text-slate-900 text-sm placeholder:text-slate-400 outline-none focus:ring-2 focus:ring-amber-300"
               />
               {query && (
-                <div className="absolute z-[1000] mt-1 w-full bg-white text-slate-900 rounded-2xl shadow-xl border border-slate-200 overflow-hidden">
+                // ضمن اللافتة لا فوقها: اللافتة تقصّ ما يخرج عنها فكانت النتائج لا تُرى
+                <div className="mt-2 w-full max-h-72 overflow-y-auto overscroll-contain bg-white text-slate-900 rounded-2xl border border-slate-200">
                   {searchResults.length === 0 ? (
                     <p className="p-3 text-xs text-slate-500">لا يوجد قبر محدد الموقع بهذا الاسم.</p>
                   ) : (
