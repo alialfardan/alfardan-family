@@ -29,7 +29,7 @@ function check(l, n, note) {
 }
 // PART=0..3 يقسم الأحجام على أربع عمليات متوازية
 const part = process.env.PART === undefined ? null : Number(process.env.PART);
-const cases = [[50, 1], [75, 3], [100, 2], [119, 1], [150, 4], [200, 1], [250, 5], [300, 1], [300, 3], [150, 10]];
+const cases = [[50, 1], [75, 3], [100, 2], [119, 1], [150, 4], [200, 1], [250, 5], [300, 1], [300, 3], [150, 10], [350, 2], [400, 1], [400, 3], [375, 5]];
 cases.forEach(([n, k], i) => {
   if (part !== null && i % 4 !== part) return;
   test(`${n} اسماً، ${k} على الجذع: لا تصادم`, () => check(poster(record(n, k, i + 2), k).sheet, n, `${n}/${k}`));

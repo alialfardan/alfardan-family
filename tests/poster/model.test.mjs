@@ -58,7 +58,7 @@ test('رابط متضارب يوقف الفرع نفسه ولا يخمّن', () 
     if (!index.get('c').bad) assert.equal(buildTree(index, { base: 'a', tip: 'a', chosen: new Set(['c', 'f']) }).nodes.length, 3, 'بقية الفروع تعمل');
   }
 });
-for (const n of [50, 75, 100, 119, 150, 200, 250, 300])
+for (const n of [50, 75, 100, 119, 150, 200, 250, 300, 350, 400])
   test(`كل رابط أب وابن مطابق للسجل: ${n}`, () => {
     for (const k of [1, 4]) {
       const people = record(n, k, n);
@@ -79,21 +79,21 @@ test('المراجعة المستقلة تكشف الخلل', () => {
   assert.ok(spoiled((n) => n.push({ ...n[last], id: 'w0', name: 'اسم محجوب' })));
   assert.ok(spoiled((n) => n.push({ ...n[last] })));
 });
-test('الاسم ٣٠١ مرفوض في كل موضع، ولا يُحذف اختيار سابق', () => {
-  const index = indexMen(record(301, 1, 3), 'm0');
+test('الاسم ٤٠١ مرفوض في كل موضع، ولا يُحذف اختيار سابق', () => {
+  const index = indexMen(record(401, 1, 3), 'm0');
   const chosen = all(index, 'm0');
   assert.throws(() => buildTree(index, { base: 'm0', tip: 'm0', chosen }), /أكبر من سعة/);
-  const d = { me: 'm0', base: 'm0', tip: 'm0', chosen, seats: 300, title: '', order: 'balance' };
+  const d = { me: 'm0', base: 'm0', tip: 'm0', chosen, seats: 400, title: '', order: 'balance' };
   const no = design.admit(index, d);
-  assert.deepEqual([no.need, no.over, no.seats], [301, 1, null]);
+  assert.deepEqual([no.need, no.over, no.seats], [401, 1, null]);
   assert.ok(no.depth > 0);
   const leaf = [...chosen].find((id) => !index.get(id).sons.length);
   const ok = { ...d, chosen: without(chosen, index.get(leaf)) };
   assert.equal(design.admit(index, ok), null);
-  assert.equal(countOf(index, ok), 300);
+  assert.equal(countOf(index, ok), 400);
   const tight = design.admit(index, { ...ok, seats: 120 });
-  assert.deepEqual([tight.over, tight.seats], [180, 300]);
-  assert.equal(ok.chosen.size, 299);
+  assert.deepEqual([tight.over, tight.seats], [280, 400]);
+  assert.equal(ok.chosen.size, 399);
 });
 test('تغيير صاحب التفرّع يبقي ما لا يتعارض', () => {
   const index = indexMen(small(), 'a');
@@ -131,14 +131,14 @@ test('إخفاء اسم من الجذع يضمّه إلى ابنه، وفردا�
   assert.deepEqual([...design.retarget(index, make('m1', 'm3'), index.get('m3')).hidden], ['m1'], 'صاحب التفرّع الجديد يظهر');
 });
 test('الرابط يعيد الاختيار نفسه بلا أسماء، ويرفض التالف، وينتبه لتغيّر السجل', () => {
-  const people = record(300, 3, 4), index = indexMen(people, 'm0');
+  const people = record(400, 3, 4), index = indexMen(people, 'm0');
   const c = { base: 'm0', tip: 'm2', chosen: without(all(index, 'm2'), index.get('m2').sons[0]) };
-  const code = encodeChoice(index, c, 300);
+  const code = encodeChoice(index, c, 400);
   assert.ok(code.length < 400);
   assert.ok(!/[\u0600-\u06ff]/.test(Buffer.from(code, 'base64url').toString()));
   assert.equal(linkCode('#poster=' + code), code);
   const back = decodeChoice(index, code);
-  assert.deepEqual([back.base, back.tip, back.seats, back.stale], ['m0', 'm2', 300, false]);
+  assert.deepEqual([back.base, back.tip, back.seats, back.stale], ['m0', 'm2', 400, false]);
   assert.deepEqual([...back.chosen].sort(), [...c.chosen].sort());
   // رابط قديم بجذع أقصر يُفتح بجذع كامل من الأصل، وتُرفع السعة إن لزم
   const few = new Set(index.get('m2').sons.slice(0, 1).map((m) => m.id));

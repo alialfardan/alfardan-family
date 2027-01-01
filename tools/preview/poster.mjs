@@ -42,8 +42,8 @@ async function page(ctx, at = url) {
   return p;
 }
 async function enter(p) {
-  await p.locator('aside[aria-label="التنقل الرئيسي"] button[title="الشجرة التفاعلية"]').first().click();
-  await p.getByRole('button', { name: 'صمّم لوحة شجرة عائلتك' }).click();
+  // مدخلها زر «الشجرة الورقية» في الرئيسية
+  await p.locator('button:visible', { hasText: /شجرة ورقية|الشجرة الورقية/ }).first().click();
   await p.getByRole('heading', { name: 'صمّم لوحة شجرة عائلتك' }).waitFor();
 }
 const board = (p) => p.locator('canvas[aria-label^="معاينة "][aria-busy="false"]:visible').first();

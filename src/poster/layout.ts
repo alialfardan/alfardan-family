@@ -598,7 +598,8 @@ export function arrange(job: Job, note: (tries: number) => void = () => {}, budg
   const n = job.nodes.length, { plate, gap, base } = trunkPlan(job.trunk);
   const preset = first ? null : approved(job);
   const t0 = performance.now();
-  const start = Math.min(1.2, Math.sqrt(100 / (n - job.trunk + 7)) * Math.sqrt(Math.min(1, (base - 250) / 1160)));
+  // فوق ٣٠٠ اسم نبدأ بمقاس أصغر قليلاً، فيكتمل الترتيب أسرع
+  const start = (n > 300 ? 0.94 : 1) * Math.min(1.2, Math.sqrt(100 / (n - job.trunk + 7)) * Math.sqrt(Math.min(1, (base - 250) / 1160)));
   const plans: [number, number][] = preset ? [[1, 0]] : [];
   for (const m of [1, 0.94, 0.88, 0.82, 0.76]) for (const seed of [0, 1]) plans.push([start * m, plans.length + seed + first * 97]);
   let best: Layout | null = null;
