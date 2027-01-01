@@ -44,14 +44,17 @@ export function toggle(index: Index, d: Design, m: Man): Design | null {
   return trunk.some((x, i) => i && lineage(x).indexOf(trunk[i - 1]) > 3) ? null : next;
 }
 
+/** البداية التلقائية لا تتجاوز هذا العدد، فتظهر سريعاً. ما فوقه باختيار المستخدم */
+const EASY = 300;
+
 /** بداية مناسبة: أكبر فرع من آباء الشخص تتسع له لوحة واضحة بكل ذريته */
 export function begin(me: Man, order: Order = 'balance'): Design {
-  const list = ideas(me);
+  const list = ideas(me).filter((o) => o.seats <= EASY);
   const best = list.filter((o) => o.seats <= 150).at(-1) ?? list[0];
   if (best) return { me: me.id, base: best.base.id, tip: best.tip.id, chosen: new Set(descendants(best.tip).map((m) => m.id)), seats: best.seats, title: '', order };
   // فرع كبير لا تسعه لوحة كاملة: نأخذ الأجيال التي تتسع
   const tip = me.sons.length || !me.father ? me : me.father;
-  const trunk = trunkTo(tip), room = MAX_SEATS - trunk.length;
+  const trunk = trunkTo(tip), room = EASY - trunk.length;
   let depth = 0;
   while (depth < EVERY && descendants(tip, depth + 1).length <= room && descendants(tip, depth + 1).length > descendants(tip, depth).length) depth++;
   const chosen = new Set(descendants(tip, depth).map((m) => m.id));

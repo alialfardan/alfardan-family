@@ -17,7 +17,7 @@ export type Man = {
   bad?: boolean;
 };
 export const MIN_SEATS = 50;
-export const MAX_SEATS = 300;
+export const MAX_SEATS = 400;
 export const MAX_TRUNK = 10;
 export const EVERY = 99;
 
@@ -214,7 +214,7 @@ export function ideas(me: Man) {
   const chain = lineage(me);
   const out: { tip: Man; base: Man; seats: number }[] = [];
   const above = (m: Man) => chain.slice(chain.indexOf(m) + 1).slice(0, MAX_TRUNK - 1);
-  for (const seats of [50, 100, 150, 200, 300]) {
+  for (const seats of [50, 100, 150, 200, 300, 400]) {
     const tip = chain.filter((m) => m.total + above(m).length <= seats).at(-1);
     if (tip && tip.total > 1 && !out.some((o) => o.tip === tip)) out.push({ tip, base: above(tip).at(-1) ?? tip, seats: Math.max(MIN_SEATS, tip.total + above(tip).length) });
   }

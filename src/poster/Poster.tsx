@@ -239,11 +239,12 @@ function Designer({ index, root, roots, photoOf }: { index: Index; root: string;
     <Viewer layout={shown.layout} look={look} focus={sheet ? focus : null} onFocus={setFocus} busy={!sheet} onFull={() => setFull(true)} />
   );
   const state = loading ? <p role="status" className="text-sm text-center py-2">نجهّز الصور…</p> : error ? <HeritageAlert tone="gold">{error}</HeritageAlert>
-    : tree && !sheet ? <p role="status" className="text-sm text-center py-2">{tries ? 'نجرّب ترتيباً آخر حتى لا يتلامس اسمان…' : 'نرتّب الأسماء على الأغصان…'}</p>
+    : tree && !sheet ? <p role="status" className="text-sm text-center py-2">{tries ? 'نجرّب ترتيباً آخر حتى لا يتلامس اسمان…' : 'نرتّب الأسماء على الأغصان…'}{total > 300 && ' لوحة كبيرة، وقد تحتاج دقيقة أو أكثر على الهاتف.'}</p>
     : sheet && !clean ? (
       <HeritageAlert tone="gold">
         <p>لم نجد لهذا العدد ترتيباً خالياً من التلامس، فأوقفنا التنزيل.</p>
         <Button size="sm" variant="secondary" className="mt-2" onClick={() => setSeed(seed + 1)}>جرّب ترتيباً آخر</Button>
+        {design && design.order !== 'balance' && <Button size="sm" className="mt-2 ms-2" onClick={() => change({ ...design, order: 'balance' })}>استخدم التوازن التلقائي</Button>}
       </HeritageAlert>
     ) : null;
   const focused = sheet && focus !== null ? index.get(sheet.tree.nodes[focus]?.id) : undefined;
@@ -462,7 +463,7 @@ function Generations({ design, tip, change }: { design: Design; tip: Man; change
   );
 }
 function Seats({ design, change }: { design: Design; change: Edit }) {
-  const list = [...new Set([50, 75, 100, 125, 150, 175, 200, 225, 250, 275, 300, design.seats])].sort((a, b) => a - b);
+  const list = [...new Set([50, 75, 100, 125, 150, 175, 200, 225, 250, 275, 300, 325, 350, 375, 400, design.seats])].sort((a, b) => a - b);
   return (
     <HeritageField label="سعة اللوحة" htmlFor="poster-seats" hint={`من ${MIN_SEATS} إلى ${MAX_SEATS} اسماً مع الجذع.`}>
       <HeritageSelect id="poster-seats" value={design.seats} onChange={(e) => change({ ...design, seats: Number(e.target.value) })}>
