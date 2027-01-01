@@ -5,7 +5,8 @@ import { todayYMD, nextGregorianAnniversary, anniversaryOrdinal, daysUntilLabel,
 import type { MemorialInfo } from './memorialShare';
 import { getSilhouetteDataUri } from '../components/MemberAvatar';
 
-const directUrl = (u?: string | null) => (typeof u === 'string' && (/^https?:\/\//.test(u) || u.startsWith('/')) ? u : null);
+// رابط مباشر، أو صورة مضمّنة في بيانات الشجرة (data:image)؛ كلاهما يمكن رسمه في البطاقة
+const directUrl = (u?: string | null) => (typeof u === 'string' && (/^https?:\/\//.test(u) || u.startsWith('/') || u.startsWith('data:image/')) ? u : null);
 
 export function buildMemorialInfo(person: ProcessedPerson, registry: FamilyTreeProcessed, hidePhoto = false): MemorialInfo {
   let anniversaryTitle: string | null = null;
@@ -34,7 +35,8 @@ export function buildMemorialInfo(person: ProcessedPerson, registry: FamilyTreeP
     shortName,
     burialPlace: (person as any).burialPlace || null,
     mapUrl: getGraveMapLink((person as any).graveMapUrl),
-    photoUrl: hidePhoto ? null : directUrl(person.photo),
+    // لا تظهر صورة شخصية للمرأة في البطاقة (كما في سجل الراحلين)
+    photoUrl: hidePhoto || person.gender === 'f' ? null : directUrl(person.photo),
     // بلا صورة: الصورة الافتراضية للرجل أو المرأة (كما في بقية الموقع)
     defaultPhotoUrl: getSilhouetteDataUri(person.gender === 'f' ? 'f' : 'm'),
     graveUrl: directUrl(person.graveImageUrl)
